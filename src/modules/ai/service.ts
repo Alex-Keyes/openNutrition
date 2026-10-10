@@ -167,7 +167,14 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: {
       return { row, error: new HttpError(status, e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response', message + '. You can still add the foods manually.', { analysisId: id }) }
     }
     const candidates: CandidateWithMatches[] = []
-    for (const c of dedupe(parsed.foods)) candidates.push({ ...c, matches: (await matchCandidate(db, user.id, c)).map((f) => matchDto(foodDto(f))) })
+    try {
+      for (const c of dedupe(parsed.foods)) candidates.push({ ...c, matches: (await matchCandidate(db, user.id, c)).map((f) => matchDto(foodDto(f))) })
+    } catch (e) {
+      // the catalogue failed us, not the model: still a finished, failed analysis, not a stuck one
+      const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: 'Could not look up the foods' }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()
+      console.error('photo matching:', (e as Error).message)
+      return { row, error: new HttpError(500, 'internal', 'Something went wrong', { analysisId: id }) }
+    }
     const result = { isFood: parsed.isFood, uncertainties: parsed.uncertainties, candidates }
     // a user who discarded it while it was running keeps it discarded
     const [row] = await db.update(aiAnalyses).set({ status: 'done', result }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()
@@ -178,7 +185,8 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: {
   const settled = await Promise.race([job, new Promise<null>((r) => (timer = setTimeout(() => r(null), opts.wait ?? config().AI_INLINE_WAIT_MS)))])
   clearTimeout(timer)
   if (!settled) {
-    job.then((j) => j.row && opts.onLate?.(j.row)).catch(() => {})
+    // no "done" or "failed" push for an analysis the user cancelled
+    job.then((j) => j.row && !cancel.signal.aborted && opts.onLate?.(j.row)).catch(() => {})
     return { analysis: analysisDto(pending), done: false }
   }
   if (settled.error) throw settled.error
@@ -195,8 +203,8 @@ export async function getAnalysis(db: Db, userId: string, id: string): Promise<A
   const [a] = await db.select().from(aiAnalyses).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.userId, userId))).limit(1)
   if (!a) throw notFound('analysis')
   if (a.status === 'pending' && Date.now() - a.createdAt.getTime() > timeoutFor(a.provider) + 60_000) {
-    const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: 'The analysis was interrupted. Try the photo again.' }).where(eq(aiAnalyses.id, a.id)).returning()
-    return row
+    const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: 'The analysis was interrupted. Try the photo again.' }).where(and(eq(aiAnalyses.id, a.id), eq(aiAnalyses.status, 'pending'))).returning()
+    return row ?? (await db.select().from(aiAnalyses).where(eq(aiAnalyses.id, a.id)))[0]
   }
   return a
 }

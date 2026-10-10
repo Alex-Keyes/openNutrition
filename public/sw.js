@@ -6,7 +6,7 @@
 // Writes are queued by the app itself (src/lib/client/outbox.ts), not here: iOS has no
 // background sync, so the page sends them when it is open and online again.
 // After sign-in the app asks the worker to warm the main screens, so they open offline too.
-const VERSION = 'on-v4'
+const VERSION = 'on-v5'
 const STATIC = `${VERSION}-static`
 const PAGES = `${VERSION}-pages`
 const API = `${VERSION}-api`
@@ -24,8 +24,18 @@ const READABLE_API = [
 ]
 const SCREENS = ['/', '/add', '/foods', '/stats', '/calendar', '/supplements', '/settings', '/photo', '/scan']
 
-// the signed-in app asks for this once per load: keep a fresh copy of each main screen
+// the signed-in app asks for this once per load: keep a fresh copy of each main screen.
+// On sign-out it asks to forget the account: cached answers and screens are dropped.
 self.addEventListener('message', (e) => {
+  if (e.data?.type === 'forget') {
+    e.waitUntil(
+      Promise.all([
+        caches.delete(API),
+        caches.open(PAGES).then(async (c) => Promise.all((await c.keys()).filter((r) => new URL(r.url).pathname !== '/offline').map((r) => c.delete(r)))),
+      ]),
+    )
+    return
+  }
   if (e.data?.type !== 'warm') return
   e.waitUntil(
     caches.open(PAGES).then((c) =>
@@ -67,13 +77,14 @@ async function networkFirst(req, cacheName, fallback) {
 /** A page: the network, else this page cached, else the same screen without its query, else /offline. */
 async function navigate(req) {
   const cache = await caches.open(PAGES)
+  const url = new URL(req.url)
   try {
     const res = await fetch(req)
-    if (res.ok && !res.redirected) cache.put(req, res.clone())
+    // one copy per screen (the page reads ?date= itself), so the cache stays small
+    if (res.ok && !res.redirected) cache.put(url.pathname, res.clone())
     return res
   } catch {
-    const url = new URL(req.url)
-    return (await cache.match(req)) ?? (await cache.match(url.pathname)) ?? (await cache.match('/offline')) ?? Response.error()
+    return (await cache.match(url.pathname)) ?? (await cache.match('/offline')) ?? Response.error()
   }
 }
 
@@ -165,7 +176,8 @@ self.addEventListener('notificationclick', (e) => {
           fetch('/api/v1/intakes', {
             method: 'POST',
             credentials: 'same-origin',
-            headers: { 'content-type': 'application/json', accept: 'application/json', 'idempotency-key': `push:${k.date}:${it.time}:${it.supplementId}` },
+            // a fresh key per tap; a second tap is answered "already taken" by the server
+            headers: { 'content-type': 'application/json', accept: 'application/json', 'idempotency-key': `push:${Date.now()}:${it.supplementId}` },
             body: JSON.stringify({ supplementId: it.supplementId, servings: it.servings, date: k.date, scheduledTime: it.time }),
           }).then((res) => {
             if (!res.ok && res.status !== 409) throw new Error(String(res.status))

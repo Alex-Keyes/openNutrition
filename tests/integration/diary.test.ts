@@ -240,3 +240,17 @@ describe('offline retries (Idempotency-Key)', () => {
     expect((await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'k-2' } })).status).toBe(201)
   })
 })
+
+describe('idempotency: concurrency and accounts', () => {
+  it('a key that is being worked on answers "in progress"; a write from another account is refused', async () => {
+    const { idempotencyKeys } = await import('@/db/schema')
+    const body = { date: '2026-03-04', mealSlot: 'breakfast', foodId: oats, amount: 40, unit: 'g', sourceKind: 'search' }
+    await h.db.insert(idempotencyKeys).values({ userId: alice.id, key: 'busy-1', status: 0, response: null })
+    const r = await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'busy-1' } })
+    expect(r.status).toBe(409)
+    expect(r.json.error.code).toBe('in_progress')
+    const w = await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'k-9', 'x-outbox-user': bob.id } })
+    expect(w.status).toBe(409)
+    expect(w.json.error.code).toBe('wrong_account')
+  })
+})

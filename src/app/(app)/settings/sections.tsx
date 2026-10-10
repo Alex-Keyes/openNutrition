@@ -2,7 +2,7 @@
 // The settings pages. The root (settings/page.tsx) lists them; settings/[page] renders one.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
@@ -483,7 +483,19 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   const [ollamaModel, setOllamaModel] = useState(cur.ollamaModel || 'gemma3:4b')
   // the address the model list was fetched for: updated when the field loses focus
   const [probe, setProbe] = useState(cur.ollamaBaseUrl || 'http://ollama:11434')
-  const models = useApi<{ ok: boolean; models: { name: string; size: number; vision: boolean | null }[] }>(provider === 'ollama' && probe ? `/api/v1/admin/ai/models?url=${encodeURIComponent(probe)}` : null)
+  // a POST (not a cacheable GET), so no other site can make the admin's browser probe addresses
+  const [listed, setListed] = useState<{ probe: string; data: { ok: boolean; models: { name: string; size: number; vision: boolean | null }[] } } | null>(null)
+  useEffect(() => {
+    if (provider !== 'ollama' || !probe) return
+    let live = true
+    api<{ ok: boolean; models: { name: string; size: number; vision: boolean | null }[] }>('/api/v1/admin/ai/models', { body: { url: probe } })
+      .then((data) => live && setListed({ probe, data }))
+      .catch(() => live && setListed({ probe, data: { ok: false, models: [] } }))
+    return () => {
+      live = false
+    }
+  }, [provider, probe])
+  const models = { loading: provider === 'ollama' && !!probe && listed?.probe !== probe, data: listed?.probe === probe ? listed.data : undefined }
   const seeing = (models.data?.models ?? []).filter((m) => m.vision !== false)
   const [baseUrl, setBaseUrl] = useState(cur.baseUrl)
   const [model, setModel] = useState(cur.model)

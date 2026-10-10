@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { enqueue, entryPreview, overlay, pendingOps, setOutboxUser, type Op } from '@/lib/client/outbox'
 import type { Day } from '@/lib/client/types'
 
@@ -64,5 +64,31 @@ describe('offline outbox', () => {
     const stack = { items: [{ supplementId: 's1', today: { doses: [{ time: '08:00', servings: 1, taken: false }, { time: '20:00', servings: 1, taken: false }], intakeCount: 0 } }] }
     const v = overlay('/api/v1/stack?date=2026-05-01', stack) as typeof stack
     expect(v.items[0].today.doses.map((d) => d.taken)).toEqual([true, false])
+  })
+})
+
+describe('sending', () => {
+  it('a pending entry deleted while it is being sent: nothing else is lost, the delete follows with the real id', async () => {
+    const { flush } = await import('@/lib/client/outbox')
+    const calls: string[] = []
+    let releaseFirst: () => void = () => {}
+    const firstDone = new Promise<void>((r) => (releaseFirst = r))
+    const fetchMock = vi.fn(async (path: string, init: RequestInit) => {
+      calls.push(`${init.method} ${path}`)
+      if (calls.length === 1) await firstDone
+      return new Response(JSON.stringify(path === '/api/v1/diary/entries' ? { entry: { id: 'srv-a' } } : { ok: true }), { status: 201 })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const body = { date: '2026-05-01', mealSlot: 'drinks', amount: 250, unit: 'ml', snapshot: { name: 'Wasser', basisUnit: 'ml', nutrients: { energy: 0 } } }
+    const a = enqueue(op({ body, preview: entryPreview(body) })) as { entry: { id: string } }
+    enqueue(op({ path: '/api/v1/body-weights', body: { date: '2026-05-01', weightKg: 80 } }))
+    const sending = flush(true)
+    await new Promise((r) => setTimeout(r, 10)) // the first request is on its way
+    enqueue(op({ method: 'DELETE', path: `/api/v1/diary/entries/${encodeURIComponent(a.entry.id)}`, preview: { kind: 'remove', id: a.entry.id } }))
+    releaseFirst()
+    await sending
+    expect(calls).toEqual(['POST /api/v1/diary/entries', 'POST /api/v1/body-weights', 'DELETE /api/v1/diary/entries/srv-a'])
+    expect(pendingOps()).toHaveLength(0)
+    vi.unstubAllGlobals()
   })
 })

@@ -23,6 +23,14 @@ export default function SettingsPage() {
     const waiting = pendingOps().length
     if (waiting && !window.confirm(t('sync.logoutPending', { n: waiting }))) return
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => {})
+    // the next person on this phone must not see this account's days offline
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration()
+      reg?.active?.postMessage({ type: 'forget' })
+      for (const k of await caches.keys()) if (k.endsWith('-api')) await caches.delete(k)
+    } catch {
+      // no worker or no cache API: nothing cached to forget
+    }
     // a full load: nothing of this account stays in memory, and no late request can send the
     // next sign-in back to this page
     window.location.replace('/login')

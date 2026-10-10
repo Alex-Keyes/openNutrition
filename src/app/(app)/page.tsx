@@ -82,7 +82,8 @@ export default function TodayPage() {
   async function removeEntry(e: Entry) {
     try {
       await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
-      toast(t('common.deleted'), false, { label: t('common.undo'), run: () => void restoreEntry(e) })
+      // an entry that never reached the server is simply gone (its placeholder cannot be re-logged)
+      toast(t('common.deleted'), false, e.pending ? undefined : { label: t('common.undo'), run: () => void restoreEntry(e) })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
     } catch (err) {
       toast(errorText(err, t), true)
@@ -580,7 +581,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
   const undo = async (e: Entry) => {
     try {
       await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
-      toast(t('common.deleted'), false, { label: t('common.undo'), run: () => void logAgain(e).catch((err) => toast(errorText(err, t), true)) })
+      toast(t('common.deleted'), false, e.pending ? undefined : { label: t('common.undo'), run: () => void logAgain(e).catch((err) => toast(errorText(err, t), true)) })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
     } catch (e) {
       toast(errorText(e, t), true)

@@ -23,6 +23,8 @@ export interface Op {
   preview?: Preview
   /** a short name for messages: "Banane" */
   label?: string
+  /** on its way to the server right now (from this or another tab) */
+  sending?: boolean
 }
 
 export const PENDING = 'pending:'
@@ -41,63 +43,100 @@ const QUEUEABLE: [string, RegExp][] = [
 export const queueable = (method: string, path: string) => QUEUEABLE.some(([m, r]) => m === method && r.test(path))
 
 // ------------------------------------------------------------------ storage --
+// The queue lives in localStorage and is re-read before every change and every send, so two
+// tabs never overwrite each other's writes; sending runs under a Web Lock, so only one tab
+// sends at a time.
 
 let user: string | null = null
 let ops: Op[] = []
+/** pending entry (op id) -> the id the server gave it, for writes made after it was sent */
+let ids: Record<string, string> = {}
 let syncing = false
 let lastError: string | null = null
 const subs = new Set<() => void>()
 const key = () => `on-outbox:${user}`
+const idsKey = () => `on-outbox-ids:${user}`
 
 function load() {
   try {
     ops = user ? (JSON.parse(localStorage.getItem(key()) ?? '[]') as Op[]) : []
+    ids = user ? (JSON.parse(localStorage.getItem(idsKey()) ?? '{}') as Record<string, string>) : {}
   } catch {
-    ops = []
+    // unreadable storage: keep what this tab has
   }
+}
+function publish() {
+  snap = { pending: ops.length, syncing, error: lastError }
+  subs.forEach((f) => f())
 }
 function save() {
   try {
-    if (user) localStorage.setItem(key(), JSON.stringify(ops))
+    if (user) {
+      localStorage.setItem(key(), JSON.stringify(ops))
+      const keys = Object.keys(ids)
+      if (keys.length > 200) for (const k of keys.slice(0, keys.length - 200)) delete ids[k]
+      localStorage.setItem(idsKey(), JSON.stringify(ids))
+    }
   } catch {
     // storage full or blocked: the queue still lives for this session
   }
-  snap = { pending: ops.length, syncing, error: lastError }
-  subs.forEach((f) => f())
+  publish()
 }
 
 export function setOutboxUser(id: string | null) {
   if (id === user) return
   user = id
+  ops = []
+  ids = {}
   load()
-  save()
+  publish()
   if (ops.length) void flush()
 }
 export const outboxReady = () => user !== null
 export const pendingOps = () => ops
 
+/** The id of a still-waiting entry in a path like /diary/entries/pending:abc, or null. */
+function pendingTarget(path: string): string | null {
+  const t = /\/diary\/entries\/([^/]+)/.exec(path)?.[1]
+  if (!t) return null
+  const d = decodeURIComponent(t)
+  return d.startsWith(PENDING) ? d.slice(PENDING.length) : null
+}
+/** Point writes about a pending entry at the id the server gave it. */
+function retarget(op: Op, opId: string, serverId: string): Op {
+  const path = op.path.replace(encodeURIComponent(PENDING + opId), serverId).replace(PENDING + opId, serverId)
+  const p = op.preview && 'id' in op.preview && op.preview.id === PENDING + opId ? { ...op.preview, id: serverId } : op.preview
+  return { ...op, path, preview: p as Preview | undefined }
+}
+
 // ------------------------------------------------------------------ enqueue --
 
-/** Store a write for later. Writes about an entry that is itself still waiting are merged. */
+/**
+ * Store a write for later. A write about an entry that is itself still waiting changes that
+ * entry's queued request, unless it is being sent right now: then it waits behind it and is
+ * pointed at the server's id once that is known.
+ */
 export function enqueue(op: Op): unknown {
-  const target = /\/diary\/entries\/([^/]+)/.exec(op.path)?.[1]
-  const waiting = target?.startsWith(encodeURIComponent(PENDING)) || target?.startsWith(PENDING) ? decodeURIComponent(target).slice(PENDING.length) : null
+  load()
+  const waiting = pendingTarget(op.path)
   if (waiting) {
     const orig = ops.find((o) => o.id === waiting)
-    if (!orig) return { queued: true }
-    if (op.method === 'DELETE') ops = ops.filter((o) => o !== orig)
-    else if (op.method === 'PATCH') {
-      const b = op.body as { amount?: number; unit?: string; mealSlot?: string; date?: string }
-      const ob = orig.body as Record<string, unknown>
-      const p = orig.preview?.kind === 'entry' ? orig.preview : null
-      if (p && b.amount && (b.unit ?? p.unit) === p.unit) p.nutrients = scale(p.nutrients, b.amount / p.amount)
-      orig.body = { ...ob, ...b }
-      if (p) Object.assign(p, { amount: b.amount ?? p.amount, mealSlot: b.mealSlot ?? p.mealSlot, date: b.date ?? p.date })
-    } else if (op.path.endsWith('/duplicate')) {
-      ops.push({ ...orig, id: op.id, at: op.at, preview: orig.preview && { ...orig.preview } })
+    if (orig && !orig.sending) {
+      if (op.method === 'DELETE') ops = ops.filter((o) => o.id !== orig.id)
+      else if (op.method === 'PATCH') {
+        const b = op.body as { amount?: number; unit?: string; mealSlot?: string; date?: string }
+        const p = orig.preview?.kind === 'entry' ? orig.preview : null
+        if (p && b.amount && p.amount && (b.unit ?? p.unit) === p.unit) p.nutrients = scale(p.nutrients, b.amount / p.amount)
+        orig.body = { ...(orig.body as Record<string, unknown>), ...b }
+        if (p) Object.assign(p, { amount: b.amount ?? p.amount, unit: b.unit ?? p.unit, mealSlot: b.mealSlot ?? p.mealSlot, date: b.date ?? p.date })
+      } else if (op.path.endsWith('/duplicate')) {
+        ops.push({ ...orig, id: op.id, at: op.at, preview: orig.preview && { ...orig.preview } })
+      }
+      save()
+      return { queued: true }
     }
-    save()
-    return { queued: true }
+    if (ids[waiting]) op = retarget(op, waiting, ids[waiting])
+    else if (!orig) return { queued: true } // its request was refused: nothing left to change
   }
   ops.push(op)
   save()
@@ -268,56 +307,103 @@ export function onOutbox(synced: () => void, failed: (label: string, message: st
 
 /** Send what is waiting, oldest first. Stops at the first network problem and tries again later. */
 export async function flush(force = false): Promise<void> {
-  if (syncing || !ops.length || !user) return
+  if (syncing || !user) return
+  load()
+  if (!ops.length) return
   if (!force && Date.now() < retryAt) return
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined
+  if (locks) await locks.request(`on-outbox:${user}`, { ifAvailable: true }, (lock) => (lock ? send() : undefined))
+  else await send()
+}
+
+async function send(): Promise<void> {
   syncing = true
   lastError = null
-  save()
+  publish()
   let sent = 0
+  const later = () => {
+    retryAt = Date.now() + backoff
+    backoff = Math.min(backoff * 2, 120_000)
+  }
+  const release = (id: string) => {
+    load()
+    ops = ops.map((o) => (o.id === id ? { ...o, sending: false } : o))
+    save()
+  }
   try {
-    while (ops.length) {
-      const op = ops[0]
+    for (;;) {
+      load()
+      let op = ops[0]
+      if (!op) break
+      // a write about an entry that was sent meanwhile: use its real id, or drop it if it never made it
+      const waiting = pendingTarget(op.path)
+      if (waiting) {
+        if (!ids[waiting]) {
+          ops = ops.filter((o) => o.id !== op.id)
+          save()
+          continue
+        }
+        op = retarget(op, waiting, ids[waiting])
+      }
+      ops = ops.map((o) => (o.id === op.id ? { ...op, sending: true } : o))
+      save()
       let res: Response
       try {
         res = await fetch(op.path, {
           method: op.method,
-          headers: { accept: 'application/json', 'idempotency-key': op.id, ...(op.body !== undefined ? { 'content-type': 'application/json' } : {}) },
+          headers: { accept: 'application/json', 'idempotency-key': op.id, 'x-outbox-user': user ?? '', ...(op.body !== undefined ? { 'content-type': 'application/json' } : {}) },
           body: op.body !== undefined ? JSON.stringify(op.body) : undefined,
           credentials: 'same-origin',
           signal: AbortSignal.timeout(15000),
         })
       } catch {
-        retryAt = Date.now() + backoff
-        backoff = Math.min(backoff * 2, 120_000)
+        release(op.id)
+        later()
         return
       }
-      if (res.status === 401) return // signed out: keep everything for when they are back
-      if (res.status >= 500 || res.status === 429) {
+      const data = (await res.json().catch(() => null)) as { entry?: { id?: string }; error?: { code?: string; message?: string } } | null
+      const code = data?.error?.code
+      // signed out, or signed in as someone else in another tab: keep it for its own account
+      if (res.status === 401 || code === 'wrong_account') {
+        release(op.id)
+        return
+      }
+      if (res.status >= 500 || res.status === 429 || code === 'in_progress') {
         lastError = `HTTP ${res.status}`
-        retryAt = Date.now() + backoff
-        backoff = Math.min(backoff * 2, 120_000)
+        release(op.id)
+        later()
         return
       }
-      ops = ops.slice(1)
-      // a delete of something already gone is done; any other refusal will not get better by retrying
-      // (an intake already logged, e.g. from a notification, is done too)
-      if (!res.ok && !(op.method === 'DELETE' && res.status === 404) && !(res.status === 409 && op.path === '/api/v1/intakes')) {
-        const msg = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`
-        onFailed?.(op.label ?? '', msg)
+      load()
+      ops = ops.filter((o) => o.id !== op.id)
+      const created = res.ok ? data?.entry?.id : undefined
+      if (created) {
+        ids[op.id] = created
+        ops = ops.map((o) => (pendingTarget(o.path) === op.id || (o.preview && 'id' in o.preview && o.preview.id === PENDING + op.id) ? retarget(o, op.id, created) : o))
       }
+      // a delete of something already gone is done, so is a dose already logged (from a
+      // notification); any other refusal will not get better by retrying
+      if (!res.ok && !(op.method === 'DELETE' && res.status === 404) && code !== 'already_taken') onFailed?.(op.label ?? '', data?.error?.message ?? `HTTP ${res.status}`)
       sent++
       save()
     }
     backoff = 5000
   } finally {
     syncing = false
-    save()
+    publish()
     if (sent) onSynced?.()
   }
 }
 
 if (typeof window !== 'undefined') {
+  // another tab changed the queue: show it here too
+  window.addEventListener('storage', (e) => {
+    if (user && (e.key === key() || e.key === idsKey())) {
+      load()
+      publish()
+    }
+  })
   window.addEventListener('online', () => void flush(true))
   window.addEventListener('focus', () => void flush())
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void flush())
