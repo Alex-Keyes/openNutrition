@@ -10,7 +10,7 @@ import { DataTable } from '@/components/charts'
 import { Heatmap, type HeatDay } from '@/components/Heatmap'
 import Icon from '@/components/Icon'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
-import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast } from '@/components/ui'
+import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO, relDay } from '@/lib/client/format'
 import { ringColor, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
@@ -77,7 +77,11 @@ export default function StatsPage() {
     return r ? ringColor(r.color) : (MACRO_FALLBACK[m] ?? fallback)
   }
 
-  const logged = data?.days.filter((d) => d.logged) ?? []
+  // today is not over yet: it would show as a dip at the end of every curve and pull averages down
+  // (a brand-new account with only today keeps it, so the charts are not empty)
+  const before = (data?.days ?? []).filter((d) => d.date < to)
+  const past = before.some((d) => d.logged) ? before : (data?.days ?? [])
+  const logged = past.filter((d) => d.logged)
   const energyDays = logged.filter((d) => d.food.energy !== undefined)
   const avgEnergy = energyDays.length ? energyDays.reduce((a, d) => a + d.food.energy!, 0) / energyDays.length : null
   const weights = data?.bodyWeights ?? []
@@ -95,13 +99,13 @@ export default function StatsPage() {
     color: colorOf(c),
     points: logged.filter((d) => d.food[c] !== undefined).map((d) => ({ t: ms(d.date), y: d.food[c]!, d: d.date })),
   }))
-  const microPts: ChartPoint[] = (data?.days ?? []).flatMap((d) => {
+  const microPts: ChartPoint[] = past.flatMap((d) => {
     const f = d.food[micro]
     const s = d.supplements[micro]
     if (f === undefined && s === undefined) return []
     return [{ t: ms(d.date), y: (f ?? 0) + (s ?? 0), d: d.date, note: d.partial.includes(micro) ? t('insights.incomplete') : undefined }]
   })
-  const drinkPts: ChartPoint[] = (data?.days ?? []).flatMap((d) => {
+  const drinkPts: ChartPoint[] = past.flatMap((d) => {
     const v = drinkMetric === 'water' ? (d.water || undefined) : d.food[drinkMetric]
     return v === undefined ? [] : [{ t: ms(d.date), y: drinkMetric === 'water' ? v / 1000 : v, d: d.date }]
   })
@@ -111,6 +115,13 @@ export default function StatsPage() {
   const avgs = data ? (Number(range) > 90 ? data.months : data.weeks) : []
   const nothing = data && data.consistency.loggedDays === 0 && data.bodyWeights.length === 0
   const chart = { formatDate: short, monthName, empty: t('insights.noData') }
+  // "2026-W37" -> "KW 37", "2026-10" -> "Okt. 2026"
+  const periodName = (p: string) => {
+    const w = /^(\d{4})-W(\d{1,2})$/.exec(p)
+    if (w) return t('insights.week', { n: Number(w[2]) })
+    const m = /^(\d{4})-(\d{2})$/.exec(p)
+    return m ? `${monthName(Number(m[2]) - 1)} ${m[1]}` : p
+  }
 
   return (
     <>
@@ -123,7 +134,7 @@ export default function StatsPage() {
           </Link>
         }
       />
-      {h.error && <ErrorBox error={h.error} onRetry={h.reload} t={t} />}
+      {h.error && <ErrorBox error={h.error} onRetry={h.reload} t={t} stale={!!h.data} />}
       {!data && !h.error && <><Skeleton h={180} /><Skeleton h={160} /><Skeleton h={220} /></>}
 
       {data && (
@@ -151,6 +162,8 @@ export default function StatsPage() {
             title={(d) => `${fmt.date(d.date)}${d.goal && d.value !== undefined ? ` · ${Math.round((d.value / d.goal) * 100)} %` : d.logged ? ` · ${t('insights.logged')}` : ''}`}
             less={t('insights.less')}
             more={t('insights.more')}
+            overIsBad={heatMetric === 'energy' || heatMetric === 'fat' || heatMetric === 'carbohydrate'}
+            overLabel={t('insights.over')}
           />
         ) : (
           <Skeleton h={110} />
@@ -199,8 +212,12 @@ export default function StatsPage() {
               const goal = lastTargets?.energy
               return (
                 <div key={a.period} className="mrow">
-                  <span className="nm">{a.period}<span className="muted"> · {a.loggedDays}/{a.days} {t('insights.tile.days')}{a.incompleteDays ? ' ●' : ''}</span></span>
-                  <span className="bar"><i style={{ width: `${e !== undefined && goal ? Math.min(100, (e / goal) * 100) : 0}%` }} /></span>
+                  <span className="nm">{periodName(a.period)}<span className="muted"> · {a.loggedDays}/{a.days} {t('insights.tile.days')}{a.incompleteDays ? ' ●' : ''}</span></span>
+                  {/* the goal sits at the tick; the bar runs on past it, orange when well over */}
+                  <span className="bar goalbar">
+                    <i style={{ width: `${e !== undefined && goal ? Math.min(100, (e / (goal * 1.3)) * 100) : 0}%`, background: e !== undefined && goal && e > goal * 1.1 ? 'var(--orange)' : undefined }} />
+                    {goal ? <b style={{ left: `${100 / 1.3}%` }} /> : null}
+                  </span>
                   <span className="v">{e !== undefined ? fmt.energy(e) : '?'}</span>
                 </div>
               )
@@ -263,6 +280,21 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
   const fromOpenGym = goalInfo?.source === 'opengym'
   const [goal, setGoal] = useState<number | null>(target ? Math.round(fmt.weightValue(target) * 10) / 10 : null)
   const list = useApi<{ items: { id: string; date: string; weightKg: number; source?: string }[] }>(all ? `/api/v1/body-weights?from=${addDays(localISO(), -730)}&to=${localISO()}` : null)
+  async function removeWeight(x: { id: string; date: string; weightKg: number }) {
+    try {
+      await api(`/api/v1/body-weights/${x.id}`, { method: 'DELETE' })
+      toast(t('common.deleted'), false, {
+        label: t('common.undo'),
+        run: () =>
+          void api('/api/v1/body-weights', { body: { date: x.date, weightKg: x.weightKg } })
+            .then(() => invalidate('/api/v1/analytics/', '/api/v1/body-weights'))
+            .catch((e) => toast(errorText(e, t), true)),
+      })
+      invalidate('/api/v1/analytics/', '/api/v1/body-weights')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   const toKg = (v: number) => (user.unitSystem === 'imperial' ? lbToKg(v) : v)
 
   async function save() {
@@ -273,7 +305,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
       setLog(false)
       toast(t('common.saved'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   async function saveGoal(v: number | null) {
@@ -283,7 +315,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
       invalidate('/api/v1/analytics/')
       setGoalOpen(false)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   return (
@@ -345,7 +377,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
                   <span className="lrow-t num">{fmt.weight(x.weightKg)}</span>
                   <span className="lrow-s">{fmt.date(x.date)}{x.source === 'opengym' ? ' · openGym' : ''}</span>
                 </span>
-                <button className="iconbtn" aria-label={t('common.delete')} onClick={async () => { await api(`/api/v1/body-weights/${x.id}`, { method: 'DELETE' }); invalidate('/api/v1/analytics/', '/api/v1/body-weights') }}><Icon name="trash" /></button>
+                <button className="iconbtn" aria-label={t('common.delete')} onClick={() => removeWeight(x)}><Icon name="trash" /></button>
               </div>
             ))}
           </div>

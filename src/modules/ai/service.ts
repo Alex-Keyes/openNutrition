@@ -159,7 +159,7 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: {
   const job = (async () => {
     let parsed
     try {
-      parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal))
+      parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal, user.locale))
     } catch (e) {
       const message = e instanceof AiProviderError ? e.message : (e as Error).message
       const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: message.slice(0, 500) }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()

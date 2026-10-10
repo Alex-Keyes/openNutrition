@@ -53,6 +53,8 @@ export interface Food {
   status: 'active' | 'pending' | 'rejected'
   createdAt: string
   updatedAt: string
+  /** recent foods: the portion logged last */
+  last?: { amount: number; unit: string; mealSlot: string }
 }
 
 export interface Totals {

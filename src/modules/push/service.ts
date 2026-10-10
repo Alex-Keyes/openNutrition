@@ -11,7 +11,7 @@ import { translator } from '@/i18n'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
-import { DRINKS_SLOT, volumeMl } from '../diary/service'
+import { DRINKS_SLOT, hydrationMl } from '../diary/service'
 
 let keys: { publicKey: string; privateKey: string } | null = null
 
@@ -149,10 +149,10 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
     const goal = targetsOn(await targetHistory(db, u.id), local.date)?.water
     if (!goal) continue
     const drinks = await db
-      .select({ amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
+      .select({ amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit, nutrients: diaryEntries.nutrients })
       .from(diaryEntries)
       .where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date), eq(diaryEntries.mealSlot, DRINKS_SLOT)))
-    const drank = Math.round(drinks.reduce((a, e) => a + volumeMl(e), 0))
+    const drank = Math.round(drinks.reduce((a, e) => a + hydrationMl(e), 0))
     if (!waterReminderDue({ minutes: local.minutes, from: r.from, to: r.to, everyMin: r.everyMin, goalMl: goal, drankMl: drank, lastSentMs: lastSent.get(u.id) ?? null, nowMs: now.getTime() })) continue
     const t = translator(u.locale)
     const sent = await sendTo(db, u.id, {

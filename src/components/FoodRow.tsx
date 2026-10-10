@@ -2,13 +2,19 @@
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { useApp } from './AppProvider'
+import { lastPortion } from './FoodSheet'
+import Icon from './Icon'
 
-/** One catalogue result: name, brand, energy per basis, source, and data-quality hints. */
-export function FoodRow({ food, onClick }: { food: Food; onClick: () => void }) {
-  const { t, fmt } = useApp()
-  const e = food.nutrients.energy
-  const per = food.basisUnit === 'g' ? '100 g' : food.basisUnit === 'ml' ? '100 ml' : t('common.serving')
-  return (
+/**
+ * One food in a list. A recent food shows the portion eaten last time; with `onQuick` it gets a
+ * "+" that logs that portion again without opening the sheet.
+ */
+export function FoodRow({ food, onClick, onQuick }: { food: Food; onClick: () => void; onQuick?: () => void }) {
+  const { t, fmt, user } = useApp()
+  const last = lastPortion(food, t, user.unitSystem === 'imperial')
+  const e = last ? last.energy : food.nutrients.energy
+  const per = last ? last.label : food.basisUnit === 'g' ? '100 g' : food.basisUnit === 'ml' ? '100 ml' : t('common.serving')
+  const main = (
     <button className="lrow tap" onClick={onClick}>
       <span className="lrow-m">
         <span className="lrow-t truncate">{food.name}</span>
@@ -21,8 +27,17 @@ export function FoodRow({ food, onClick }: { food: Food; onClick: () => void }) 
       </span>
       <span className="lrow-v num text-[15px]">
         {e !== undefined ? fmt.energyNum(e) : <span className="miss">?</span>}
-        <span className="block small dim">{per}</span>
+        <span className="block small dim truncate max-w-[110px]">{per}</span>
       </span>
     </button>
+  )
+  if (!onQuick || !last) return main
+  return (
+    <div className="lrow-quick">
+      {main}
+      <button className="quick-add" onClick={onQuick} aria-label={t('add.again', { name: food.name, amount: last.label })}>
+        <Icon name="plus" />
+      </button>
+    </div>
   )
 }

@@ -1,16 +1,17 @@
 'use client'
+import { unitWord } from '@/components/units'
 // Today: energy and macros against the user's own targets, the meal timeline, quick actions
 // and today's supplements. Tracked, estimated and missing values are always told apart.
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { SwipeRow } from '@/components/SwipeRow'
-import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast } from '@/components/ui'
+import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
@@ -19,11 +20,30 @@ import type { Day, Entry, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 
+/** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
+async function logAgain(e: Entry) {
+  const s = e.snapshot
+  await api('/api/v1/diary/entries', {
+    hint: { name: e.name, nutrients: e.nutrients },
+    body: {
+      date: e.date,
+      mealSlot: e.mealSlot,
+      amount: e.amount,
+      unit: e.unit,
+      sourceKind: 'copy',
+      estimated: e.estimated,
+      ...(e.recipeId ? { recipeId: e.recipeId } : e.foodId ? { foodId: e.foodId } : { snapshot: { name: e.name, brand: e.brand, source: s.source, basisUnit: s.basisUnit, nutrients: s.nutrients, servings: s.servings, defaultServingId: s.defaultServingId, license: s.license, attribution: s.attribution } }),
+    },
+  })
+  invalidate('/api/v1/diary/', '/api/v1/analytics/')
+}
+
 export default function TodayPage() {
   const { t, fmt } = useApp()
   const params = useSearchParams()
   const today = localISO()
-  const date = params.get('date') ?? today
+  // logging is for today and the past; a future date in the URL lands on today
+  const date = (params.get('date') ?? today) > today ? today : (params.get('date') ?? today)
   const day = useApi<Day>(`/api/v1/diary/${date}`)
   const targets = useApi<{ current: Targets | null }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
@@ -40,7 +60,8 @@ export default function TodayPage() {
     )
   }, [shortcutMl, t, fmt])
   // neighbours preloaded, so a swipe lands on a filled card
-  useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
+  const prev = useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
+  const prevMeals = prev.data?.meals.reduce((a, m) => a + m.entries.length, 0) ?? 0
   useApi<Day>(date < today ? `/api/v1/diary/${addDays(date, 1)}` : null)
   const card = useRef<HTMLDivElement>(null)
   const allDoses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
@@ -51,7 +72,9 @@ export default function TodayPage() {
   const [mealMenu, setMealMenu] = useState<string | null>(null)
 
   const setDate = (d: string) => window.history.replaceState(null, '', d === today ? '/' : `/?date=${d}`)
-  const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : date === addDays(today, 1) ? t('common.tomorrow') : fmt.date(date)
+  const relative = date === today || date === addDays(today, -1)
+  // "Heute" over the full date; an older day shows its weekday over the date, not the date twice
+  const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : fmt.date(date, { weekday: 'long' })
   const tg = targets.data?.current ?? null
   const totals: Totals | undefined = day.data ? (scope === 'combined' ? day.data.totals.combined : day.data.totals.food) : undefined
   const hasSupplements = !!day.data && day.data.totals.supplements.count > 0
@@ -59,30 +82,17 @@ export default function TodayPage() {
   async function removeEntry(e: Entry) {
     try {
       await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
-      invalidate('/api/v1/diary/', '/api/v1/analytics/')
       toast(t('common.deleted'), false, { label: t('common.undo'), run: () => void restoreEntry(e) })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
     } catch (err) {
-      toast((err as Error).message, true)
+      toast(errorText(err, t), true)
     }
   }
-  /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
   async function restoreEntry(e: Entry) {
-    const s = e.snapshot
     try {
-      await api('/api/v1/diary/entries', {
-        body: {
-          date: e.date,
-          mealSlot: e.mealSlot,
-          amount: e.amount,
-          unit: e.unit,
-          sourceKind: 'copy',
-          estimated: e.estimated,
-          ...(e.recipeId ? { recipeId: e.recipeId } : e.foodId ? { foodId: e.foodId } : { snapshot: { name: e.name, brand: e.brand, source: s.source, basisUnit: s.basisUnit, nutrients: s.nutrients, servings: s.servings, defaultServingId: s.defaultServingId, license: s.license, attribution: s.attribution } }),
-        },
-      })
-      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      await logAgain(e)
     } catch (err) {
-      toast((err as Error).message, true)
+      toast(errorText(err, t), true)
     }
   }
   async function duplicateEntry(e: Entry) {
@@ -91,7 +101,7 @@ export default function TodayPage() {
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
       toast(t('common.saved'))
     } catch (err) {
-      toast((err as Error).message, true)
+      toast(errorText(err, t), true)
     }
   }
 
@@ -101,7 +111,7 @@ export default function TodayPage() {
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
       toast(r.queued ? t('sync.pending') : t('meal.copied', { n: r.entries?.length ?? 0 }))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
 
@@ -110,7 +120,7 @@ export default function TodayPage() {
       <header className="hdr">
         <div>
           <h1>{label}</h1>
-          <div className="sub">{fmt.date(date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="sub">{relative ? fmt.date(date, { weekday: 'long', day: 'numeric', month: 'long' }) : fmt.date(date, { day: 'numeric', month: 'long', year: 'numeric' })}</div>
         </div>
         <div className="flex gap-2 items-center">
           {date !== today && (
@@ -130,11 +140,11 @@ export default function TodayPage() {
       <TrainingChip date={date} />
       <WeekStrip date={date} today={today} onPick={setDate} />
 
-      {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} />}
+      {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} stale={!!day.data} />}
 
       {/* overview: swipe sideways for the day before or after */}
       <section className="card overview" ref={card} aria-labelledby="ov-h" aria-roledescription={t('dash.swipeHint')}>
-        <h2 id="ov-h" className="flex justify-between items-center gap-2">
+        <h2 id="ov-h" className="flex justify-between items-center gap-2 min-h-[38px]">
           <span>{t('dash.overview')}</span>
           {hasSupplements && (
             <span style={{ width: 170 }} data-noswipe>
@@ -169,12 +179,13 @@ export default function TodayPage() {
       {/* meals */}
       <div className="sec-t">
         <span>{t('dash.meals')}</span>
-        {day.data && day.data.totals.food.count === 0 && (
+        {day.data && day.data.meals.every((m) => m.entries.length === 0) && prevMeals > 0 && (
           <button className="btn plain xs" onClick={() => copyFrom(addDays(date, -1))}>
             <Icon name="repeat" /> {t('meal.repeatYesterday')}
           </button>
         )}
       </div>
+      {day.data && day.data.totals.food.count === 0 && <Empty icon="bowl" title={t('dash.emptyDay')}>{t('dash.emptyDayHint')}</Empty>}
       {!day.data && !day.error && (
         <>
           <Skeleton h={70} />
@@ -188,7 +199,7 @@ export default function TodayPage() {
               <div className="font-semibold text-[17px]">{m.name}</div>
               <div className="small muted num">
                 {m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : t('meal.empty')}
-                {m.subtotal.flags.energy === 'partial' && <span className="miss"> · ≥</span>}
+                {isPartial(m.subtotal, 'energy') && <span className="miss"> · ≥</span>}
                 {m.entries.length > 0 && m.subtotal.totals.protein !== undefined && ` · ${fmt.num(m.subtotal.totals.protein, 0)} g ${t('nutrient.protein')}`}
               </div>
             </div>
@@ -216,7 +227,6 @@ export default function TodayPage() {
           ))}
         </section>
       ))}
-      {day.data && day.data.totals.food.count === 0 && <Empty icon="bowl" title={t('dash.emptyDay')}>{t('dash.emptyDayHint')}</Empty>}
 
       {/* supplements due */}
       <SupplementsToday items={stack.data?.items} date={date} />
@@ -245,7 +255,7 @@ export default function TodayPage() {
                     setEditing(null)
                     toast(t('common.saved'))
                   } catch (e) {
-                    toast((e as Error).message, true)
+                    toast(errorText(e, t), true)
                   }
                 }}
               >
@@ -255,12 +265,11 @@ export default function TodayPage() {
                 className="btn danger"
                 onClick={async () => {
                   try {
-                    await api(`/api/v1/diary/entries/${editing.id}`, { method: 'DELETE' })
-                    invalidate('/api/v1/diary/', '/api/v1/analytics/')
+                    const e = editing
                     setEditing(null)
-                    toast(t('common.deleted'))
+                    await removeEntry(e)
                   } catch (e) {
-                    toast((e as Error).message, true)
+                    toast(errorText(e, t), true)
                   }
                 }}
               >
@@ -284,12 +293,24 @@ function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: Return
   if (e.snapshot.source === 'custom') return t('source.custom')
   if (e.unit.startsWith('serving')) {
     const s = e.snapshot.servings.find((x) => `serving:${x.id}` === e.unit) ?? e.snapshot.servings.find((x) => x.id === e.snapshot.defaultServingId)
-    const what = s ? s.label : 'serving'
+    const what = s ? unitWord(s.label, t) : t('common.serving')
     const eq = e.equivalentQuantity && e.equivalentUnit ? ` (${fmt.grams(e.equivalentQuantity, e.equivalentUnit)})` : ''
     return `${fmt.num(e.amount)} × ${what}${eq}`
   }
   if (e.unit === 'g' || e.unit === 'ml') return fmt.grams(e.amount, e.unit)
   return `${fmt.num(e.amount)} ${e.unit.replace('_', ' ')}`
+}
+
+/** Limits rather than goals: going well past them is worth a colour. */
+const CEILING = new Set<NutrientCode>(['energy', 'carbohydrate', 'fat', 'sugars', 'sodium'])
+
+/**
+ * Show "≥" only when a real share of the entries does not state the nutrient: one food without
+ * fibre among twelve should not mark the whole day as incomplete.
+ */
+function isPartial(totals: Totals, c: NutrientCode): boolean {
+  if (totals.flags[c] !== 'partial') return false
+  return (totals.missing[c] ?? 0) / Math.max(1, totals.count) >= 0.2
 }
 
 function Overview({ totals, targets, doses, water }: { totals: Totals; targets: Targets | null; doses?: { due: number; taken: number }; water: number }) {
@@ -310,25 +331,26 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
     if (c === 'supplements')
       return (
         <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-          <dt>{t('tab.supplements')}</dt>
+          <dt><span>{t('tab.supplements')}</span></dt>
           <dd className="ov-v num">{doses?.due ? <><b>{doses.taken}</b><span>/{doses.due}</span></> : <span>{t('rings.noneDue')}</span>}</dd>
         </div>
       )
     if (c === 'water')
       return (
         <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-          <dt>{t('drinks.water')}</dt>
+          <dt><span>{t('drinks.water')}</span></dt>
           <dd className="ov-v num"><b>{fmt.num(water / 1000, 1)}</b><span>{g ? `/${fmt.num(g / 1000, 1)}` : ''} l</span></dd>
         </div>
       )
-    const partial = totals.flags[c as NutrientCode] === 'partial'
+    const partial = isPartial(totals, c as NutrientCode)
+    const over = !!g && v !== undefined && v > g * 1.1 && CEILING.has(c as NutrientCode)
     const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
     const unit = c === 'energy' ? fmt.energyUnit : 'g'
     return (
       <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-        <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
+        <dt><span>{t(`nutrient.${c}` as MessageKey)}</span></dt>
         <dd className="ov-v num">
-          <b>{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</b>
+          <b className={over ? 'over' : undefined}>{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</b>
           <span>{g ? `/${n(g)}` : ''}{c === 'energy' ? '' : ` ${unit}`}</span>
         </dd>
       </div>
@@ -354,13 +376,13 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
       <dl className="ov-stats" style={{ gridTemplateColumns: `repeat(${conf.length === 4 ? 2 : conf.length}, 1fr)` }}>
         {conf.map((r) => stat(r.metric, ringColor(r.color)))}
       </dl>
-      {totals.flags.energy === 'partial' && <p className="small miss mt-2">{t('dash.partial', { value: fmt.energyNum(eaten ?? 0), n: totals.missing.energy ?? 0 })}</p>}
+      {isPartial(totals, 'energy') && <p className="small miss mt-2">{t('dash.partial', { value: fmt.energyNum(eaten ?? 0), n: totals.missing.energy ?? 0 })}</p>}
       {!conf.some((r) => r.metric === 'fat') && (
       <div className="mt-4">
         <div className="flex justify-between text-[15px] mb-1.5">
           <span>{t('nutrient.fat')}</span>
           <span className="num">
-            {val('fat') === undefined ? <span className="miss">{t('common.unknown')}</span> : <>{totals.flags.fat === 'partial' && <span className="miss">≥ </span>}{fmt.num(val('fat')!, 0)}</>}
+            {val('fat') === undefined ? <span className="miss">{t('common.unknown')}</span> : <>{isPartial(totals, 'fat') && <span className="miss">≥ </span>}{fmt.num(val('fat')!, 0)}</>}
             <span className="muted">{targets?.fat ? ` / ${fmt.num(targets.fat, 0)} g` : ' g'}</span>
           </span>
         </div>
@@ -378,10 +400,10 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
                 <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
                 <dd className="num">
                   {v === undefined ? (
-                    <span className="miss">{t('common.unknown')}</span>
+                    <span className="dim">{t('common.unknown')}</span>
                   ) : (
                     <>
-                      {totals.flags[c] === 'partial' && <span className="miss" title={t('dash.legend.missing')}>≥ </span>}
+                      {isPartial(totals, c) && <span className="miss" title={t('dash.legend.missing')}>≥ </span>}
                       {fmt.nutrient(c, v)}
                       {g ? <span className="muted"> / {fmt.nutrient(c, g)}</span> : null}
                     </>
@@ -435,38 +457,59 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
   const due = items.filter((i) => i.today.doses.length > 0)
   if (!due.length) return null
   const allTaken = due.every((i) => i.today.doses.every((d) => d.taken))
+  // doses by time of day, so a morning stack can be taken in one tap
+  const groups = [...due.flatMap((i) => i.today.doses.map((d) => ({ i, d }))).reduce((m, x) => m.set(x.d.time, [...(m.get(x.d.time) ?? []), x]), new Map<string, { i: StackItem; d: StackItem['today']['doses'][number] }[]>())].sort((a, b) => a[0].localeCompare(b[0]))
+  async function takeAll(list: { i: StackItem; d: StackItem['today']['doses'][number] }[]) {
+    try {
+      for (const { i, d } of list) await api('/api/v1/intakes', { body: { supplementId: i.supplementId, servings: d.servings, date, scheduledTime: d.time } })
+      invalidate('/api/v1/stack', '/api/v1/diary/', '/api/v1/intakes', '/api/v1/analytics/')
+      toast(t('supp.takenAll', { n: list.length }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   async function take(i: StackItem, time: string, servings: number) {
     try {
       await api('/api/v1/intakes', { body: { supplementId: i.supplementId, servings, date, scheduledTime: time } })
       invalidate('/api/v1/stack', '/api/v1/diary/', '/api/v1/intakes', '/api/v1/analytics/')
       toast(t('supp.taken'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   return (
     <>
       <div className="sec-t">
         <span>{t('dash.supplementsToday')}</span>
-        <Link href="/supplements" className="text-acc">{t('common.more')}</Link>
+        <Link href="/supplements" className="hit text-acc">{t('common.more')}</Link>
       </div>
       <section className="sect-b mb-3">
-        {due
-          .flatMap((i) => i.today.doses.map((d) => ({ i, d })))
-          .sort((a, b) => a.d.time.localeCompare(b.d.time))
-          .map(({ i, d }) => (
-            <div key={i.id + d.time} className="lrow">
-              <span className="lrow-m">
-                <span className="lrow-t truncate">{i.supplement.name}</span>
-                <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {i.supplement.servingUnit}</span>
-              </span>
-              {d.taken ? (
-                <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span>
-              ) : (
-                <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>
+        {groups.map(([time, list]) => {
+          const open = list.filter((x) => !x.d.taken)
+          return (
+            <Fragment key={time}>
+              {open.length > 1 && (
+                <div className="lrow !min-h-0 !py-2">
+                  <span className="lrow-s flex-1 num">{time}</span>
+                  <button className="btn plain xs !px-0" onClick={() => takeAll(open)}><Icon name="checkCircle" /> {t('supp.takeAll', { n: open.length })}</button>
+                </div>
               )}
-            </div>
-          ))}
+              {list.map(({ i, d }) => (
+                <div key={i.id + d.time} className="lrow">
+                  <span className="lrow-m">
+                    <span className="lrow-t truncate">{i.supplement.name}</span>
+                    <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
+                  </span>
+                  {d.taken ? (
+                    <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span>
+                  ) : (
+                    <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>
+                  )}
+                </div>
+              ))}
+            </Fragment>
+          )
+        })}
       </section>
       {allTaken && <p className="small muted mb-3">{t('dash.allTaken')}</p>}
     </>
@@ -479,15 +522,16 @@ function MealMenu({ mealId, day, onClose, onCopyYesterday }: { mealId: string | 
   const meal = day?.meals.find((m) => m.id === mealId)
   if (!meal) return null
   async function save() {
-    if (!meal || !name.trim()) return
+    if (!meal || !meal.entries.length) return
     try {
-      await api('/api/v1/saved-meals', { body: { name: name.trim(), entryIds: meal.entries.map((e) => e.id) } })
+      // no name typed: it takes the meal's name, as the placeholder promises
+      await api('/api/v1/saved-meals', { body: { name: name.trim() || meal.name, entryIds: meal.entries.filter((e) => !e.pending).map((e) => e.id) } })
       invalidate('/api/v1/saved-meals')
       toast(t('common.saved'))
       setName('')
       onClose()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   return (
@@ -500,13 +544,24 @@ function MealMenu({ mealId, day, onClose, onCopyYesterday }: { mealId: string | 
           <label className="lbl" htmlFor="meal-name">{t('meal.saveName')}</label>
           <div className="flex gap-2">
             <input id="meal-name" className="field on2" value={name} onChange={(e) => setName(e.target.value)} placeholder={meal.name} />
-            <button className="btn tinted sm" onClick={save} disabled={!name.trim()}>{t('common.save')}</button>
+            <button className="btn tinted sm" onClick={save} disabled={!meal.entries.length}>{t('common.save')}</button>
           </div>
           <p className="small muted mt-2">{t('meal.save')} · {t('dash.entries', { n: meal.entries.length })}</p>
         </div>
       )}
     </Sheet>
   )
+}
+
+function groupDrinks(list: Day['drinks']['entries']) {
+  const m = new Map<string, { name: string; list: Day['drinks']['entries']; ml: number }>()
+  for (const e of list) {
+    const g = m.get(e.name) ?? { name: e.name, list: [], ml: 0 }
+    g.list.push(e)
+    g.ml += e.ml ?? 0
+    m.set(e.name, g)
+  }
+  return [...m.values()]
 }
 
 /** Water today: progress toward the goal, a glass or a bottle in one tap, any other drink in the sheet. */
@@ -519,22 +574,23 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
       await quickWater(n, date, t)
       toast(t('drinks.logged', { ml: fmt.num(n), name: t('drinks.kind.water') }))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
-  const undo = async (id: string) => {
+  const undo = async (e: Entry) => {
     try {
-      await api(`/api/v1/diary/entries/${id}`, { method: 'DELETE' })
+      await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
+      toast(t('common.deleted'), false, { label: t('common.undo'), run: () => void logAgain(e).catch((err) => toast(errorText(err, t), true)) })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   return (
     <section className="card water-card" aria-labelledby="water-h">
       <h2 id="water-h" className="!mb-1 flex items-center justify-between">
         <span>{t('drinks.title')}</span>
-        <Link href="/settings/drinks" className="text-acc text-[13px] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
+        <Link href="/settings/drinks" className="hit text-acc text-[13px] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
       </h2>
       <div className="water-head">
         <b className="num">{fmt.num(ml / 1000, ml % 1000 === 0 ? 0 : 2)} l</b>
@@ -550,10 +606,11 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
       </div>
       {day && day.drinks.entries.length > 0 && (
         <div className="drink-chips">
-          {day.drinks.entries.map((e) => (
-            <span key={e.id} className={"drink-chip" + (e.pending ? " opacity-70" : "")}>
-              {e.name}{e.ml ? ` · ${fmt.num(e.ml)} ml` : ''}
-              <button onClick={() => undo(e.id)} aria-label={t('common.delete')}><Icon name="xmark" /></button>
+          {/* one chip per kind of drink; × takes back the latest glass of it */}
+          {groupDrinks(day.drinks.entries).map(({ name, list, ml }) => (
+            <span key={name} className={'drink-chip' + (list.some((e) => e.pending) ? ' opacity-70' : '')}>
+              {name}{list.length > 1 ? ` ${list.length}×` : ''}{ml ? ` · ${fmt.num(ml)} ml` : ''}
+              <button onClick={() => undo(list[list.length - 1])} aria-label={t('drinks.undoOne', { name })}><Icon name="xmark" /></button>
             </span>
           ))}
         </div>

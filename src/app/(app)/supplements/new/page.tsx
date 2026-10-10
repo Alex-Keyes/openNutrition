@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { goBack } from '@/lib/client/format'
 import Icon from '@/components/Icon'
-import { Header, NumberInput, toast } from '@/components/ui'
+import { Header, NumberInput, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { NUTRIENTS } from '@/lib/nutrients/registry'
 import { elementalFromCompoundPreview } from '@/components/compoundPreview'
@@ -81,7 +81,7 @@ export default function NewSupplementPage() {
       toast(t('common.saved'))
       router.replace(`/supplements?product=${r.supplement.id}`)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }

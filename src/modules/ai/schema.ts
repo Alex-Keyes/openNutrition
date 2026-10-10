@@ -8,6 +8,8 @@ import { z } from 'zod'
 export const candidateSchema = z
   .object({
     name: z.string().trim().min(1).max(120),
+    /** the name in the user's language, for display; `name` stays English for the catalogue */
+    label: z.string().trim().max(120).nullable().optional(),
     /** alternative names to search the catalogue with, most specific first */
     searchTerms: z.array(z.string().trim().min(1).max(80)).max(5).default([]),
     estimatedGrams: z.number().positive().max(3000).nullable(),
@@ -41,9 +43,10 @@ export const analysisJsonSchema = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'searchTerms', 'estimatedGrams', 'portionDescription', 'confidence', 'notes'],
+        required: ['name', 'label', 'searchTerms', 'estimatedGrams', 'portionDescription', 'confidence', 'notes'],
         properties: {
           name: { type: 'string' },
+          label: { type: ['string', 'null'] },
           searchTerms: { type: 'array', items: { type: 'string' }, maxItems: 3 },
           estimatedGrams: { type: ['number', 'null'] },
           portionDescription: { type: ['string', 'null'] },
@@ -71,6 +74,17 @@ Rules:
 - Do NOT give calories, macros or any nutrient values.
 - List hidden or ambiguous things (oil, sauces, dressings, sugar in drinks, portion size behind other food) in uncertainties, at most 4 short items.
 - If the photo does not show food, set isFood to false and foods to [].`
+
+const LANGUAGES: Record<string, string> = { de: 'German (Swiss spelling: always ss, never the sharp s)' }
+
+/** The prompt for one user: names stay English for the food database, the rest in their language. */
+export function promptFor(locale: string): string {
+  const lang = LANGUAGES[locale]
+  if (!lang) return PROMPT + '\n- label: the same as name.'
+  return `${PROMPT}
+- label: the food's everyday name in ${lang} ("Banane", "Reis gekocht").
+- Write portionDescription, notes and uncertainties in ${lang}. Keep name and searchTerms in English.`
+}
 
 /** Parse and validate a raw model answer (string or object). Throws with a short reason. */
 export function parseAnalysis(raw: unknown): AiAnalysis {

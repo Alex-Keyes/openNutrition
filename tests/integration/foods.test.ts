@@ -63,6 +63,12 @@ describe('catalogue search', () => {
     expect(oats).toEqual(expect.arrayContaining(['Haferflocken', 'Oats, rolled']))
     expect(oats[0]).toBe('Haferflocken') // the German record wins
   })
+  it('lists the plain food before dried or powdered variants unless asked for', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'egg-d', name: 'Egg, whole, dried' }), base({ sourceId: 'egg-r', name: 'Egg, whole, raw, fresh' })])
+    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    expect((await names('egg whole'))[0]).toBe('Egg, whole, raw, fresh')
+    expect((await names('egg whole dried'))[0]).toBe('Egg, whole, dried')
+  })
   it('paginates', async () => {
     const p1 = await call(search, 'GET', '/api/v1/foods?pageSize=2', { cookie: alice.cookie })
     expect(p1.json.items).toHaveLength(2)

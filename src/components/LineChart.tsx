@@ -178,7 +178,7 @@ export function LineChart({
           {goal != null && isFinite(goal) && (
             <>
               <line x1={P.l} y1={Y(goal)} x2={W - P.r} y2={Y(goal)} stroke="var(--yellow)" strokeWidth="1.6" strokeDasharray="7 4" />
-              <text x={W - P.r - 2} y={Y(goal) - 5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--yellow)">{formatValue(goal)}</text>
+              <text x={W - P.r - 2} y={Y(goal) - 5} textAnchor="end" fontSize="9.5" fontWeight="700" fill="var(--yellow)" stroke="var(--surface)" strokeWidth="3" paintOrder="stroke">{formatValue(goal)}</text>
             </>
           )}
           {multi ? (

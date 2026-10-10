@@ -22,6 +22,11 @@ export function applyTheme(theme: string | undefined) {
   const el = document.documentElement
   if (!theme || theme === 'system') el.removeAttribute('data-theme')
   else el.setAttribute('data-theme', theme)
+  try {
+    localStorage.setItem('on-theme', theme ?? 'system')
+  } catch {
+    // private mode: the theme still applies once the account has loaded
+  }
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

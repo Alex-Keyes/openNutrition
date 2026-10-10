@@ -190,10 +190,13 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
     // token match OR trigram word similarity, so "protien" still finds "protein"
     where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
     const first = englishFor(tokens[0])[0] ?? tokens[0]
+    const unusual = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation'].filter((w) => !key.includes(w.slice(0, 5)))
     order = [
       // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats"
       sql`(case when ${foods.searchText} like ${escapeLike(key) + '%'} then 2 when ${foods.searchText} like ${escapeLike(en) + '%'} then 1 else 0 end) desc`,
       sql`(case when ${allTokens} then 1 else 0 end) desc`,
+      // the plain food first: "egg whole" means a fresh egg, not egg powder, unless asked for
+      ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')'} then 1 else 0 end) asc`] : []),
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
       sql`(case when ${foods.searchText} like ${escapeLike(tokens[0]) + '%'} or ${foods.searchText} like ${escapeLike(first) + '%'} then 1 else 0 end) desc`,
       sql`greatest(word_similarity(${key}, ${foods.searchText}), word_similarity(${en}, ${foods.searchText})) desc`,

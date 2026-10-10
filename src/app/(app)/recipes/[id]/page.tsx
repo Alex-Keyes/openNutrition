@@ -8,7 +8,7 @@ import { FoodPicker } from '@/components/FoodPicker'
 import { NutrientRows } from '@/components/NutrientRows'
 import { goBack } from '@/lib/client/format'
 import Icon from '@/components/Icon'
-import { ErrorBox, Header, NumberInput, Skeleton, toast } from '@/components/ui'
+import { ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { defaultAmount, unitOptions } from '@/components/units'
 import { sheetFoodFromFood } from '@/components/FoodSheet'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -89,7 +89,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
       toast(t('common.saved'))
       router.back()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }

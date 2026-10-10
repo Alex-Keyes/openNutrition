@@ -231,7 +231,8 @@ function overlayDay(src: Day): Day {
   return {
     ...src,
     meals: meals.map((m) => ({ ...m, subtotal: sum(m.entries) })),
-    drinks: { entries: drinks, ml: Math.round(drinks.reduce((a, e) => a + (e.ml ?? 0), 0)), subtotal: sum(drinks) },
+    // like the server: alcoholic drinks do not count toward the water goal
+    drinks: { entries: drinks, ml: Math.round(drinks.reduce((a, e) => a + ((e.nutrients.alcohol ?? 0) > 0 ? 0 : (e.ml ?? 0)), 0)), subtotal: sum(drinks) },
     totals: { ...src.totals, food, combined },
   }
 }

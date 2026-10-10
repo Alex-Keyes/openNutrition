@@ -1,4 +1,5 @@
 'use client'
+import { unitWord } from '@/components/units'
 // Supplement label rendering that keeps compound weight and elemental amount apart.
 import type { MessageKey } from '@/i18n'
 import type { Supplement, SupplementIngredient } from '@/lib/client/types'
@@ -41,7 +42,7 @@ export function SupplementLabel({ s }: { s: Supplement }) {
   return (
     <div>
       <div className="small muted mb-1">
-        {t('supp.ingredients')}: {s.servingQuantity} {s.servingUnit}
+        {t('supp.ingredients')}: {s.servingQuantity} {unitWord(s.servingUnit, t)}
         {s.servingWeightG && s.servingUnit !== 'g' ? ` (${s.servingWeightG} g)` : ''}
       </div>
       {s.ingredients.map((i, n) => <IngredientLine key={n} i={i} />)}

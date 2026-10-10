@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
-import type { ApiError } from '@/lib/client/api'
+import { ApiError } from '@/lib/client/api'
 
 export function Header({ title, sub, right, back }: { title: string; sub?: ReactNode; right?: ReactNode; back?: { label: string; onClick: () => void } }) {
   return (
@@ -308,12 +308,33 @@ export function Empty({ icon = 'leaf', title, children, action }: { icon?: strin
   )
 }
 
-export function ErrorBox({ error, onRetry, t }: { error: ApiError; onRetry?: () => void; t: (k: 'common.offline' | 'common.error' | 'common.retry') => string }) {
+type ErrT = (k: 'common.offline' | 'common.error' | 'common.retry' | 'error.provider' | 'error.rateLimited' | 'error.notFound' | 'error.invalid' | 'error.ai') => string
+
+/**
+ * A message people can read: server texts are English and technical ("Open Food Facts answered
+ * HTTP 503"), so known kinds of failure get our own words; only specific, user-facing reasons
+ * (e.g. "This analysis was already saved") pass through, and only in English.
+ */
+export function errorText(e: unknown, t: ErrT, locale?: string): string {
+  if (!(e instanceof ApiError)) return t('common.error')
+  if (e.offline) return t('common.offline')
+  if (e.status === 429 || e.code.endsWith('rate_limited')) return t('error.rateLimited')
+  if (e.code.startsWith('provider_') || e.code === 'opengym_unreachable' || e.code.startsWith('off_') || e.code === 'upstream') return t('error.provider')
+  if (e.code.startsWith('ai_')) return t('error.ai')
+  if (e.status >= 500) return t('common.error')
+  if (e.status === 404) return t('error.notFound')
+  if (e.code === 'invalid_input') return t('error.invalid')
+  return locale === 'en' && e.message ? e.message : t('common.error')
+}
+
+/** `stale`: older data is still on screen, so being offline needs no box (the pill says it). */
+export function ErrorBox({ error, onRetry, t, stale }: { error: ApiError; onRetry?: () => void; t: ErrT; stale?: boolean }) {
+  if (stale && error.offline) return null
   return (
     <div className={'banner ' + (error.offline ? '' : 'bad')} role="alert">
       <Icon name={error.offline ? 'cloudSlash' : 'warning'} />
       <div style={{ flex: 1 }}>
-        {error.offline ? t('common.offline') : error.message || t('common.error')}
+        {errorText(error, t)}
         {onRetry && (
           <div>
             <button className="btn plain xs" style={{ paddingInline: 0 }} onClick={onRetry}>

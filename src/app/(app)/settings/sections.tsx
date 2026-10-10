@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast } from '@/components/ui'
+import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -28,13 +28,13 @@ export const PAGES = {
 export type PageId = keyof typeof PAGES
 
 export function usePatchMe() {
-  const { setUser } = useApp()
+  const { setUser, t } = useApp()
   return async (body: Record<string, unknown>) => {
     try {
       const r = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body })
       setUser(r.user)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
 }
@@ -127,7 +127,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
       invalidate('/api/v1/me/targets', '/api/v1/analytics/')
       toast(t('common.saved'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -277,7 +277,7 @@ function DrinksPage() {
       setGoal(null)
       toast(t('common.saved'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   async function enable(on: boolean) {
@@ -296,7 +296,7 @@ function DrinksPage() {
       invalidate('/api/v1/push')
       if (!cur?.water) toast(t('drinks.push.needGoal'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -306,7 +306,7 @@ function DrinksPage() {
       await api('/api/v1/push/test', { method: 'POST' })
       toast(t('drinks.push.testSent'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
 
@@ -496,7 +496,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
     try {
       await fn()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(null)
     }
@@ -646,7 +646,7 @@ function OpenGymSection() {
     try {
       await fn()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(null)
     }
@@ -686,7 +686,7 @@ function OpenGymSection() {
               <li>{t('og.step2')}</li>
             </ol>
             <label className="lbl" htmlFor="og-code">{t('og.code')}</label>
-            <input id="og-code" className="field on2 mb-3 num tracking-[0.2em] uppercase" autoCapitalize="characters" autoComplete="off" maxLength={12} value={code} placeholder="K7WQ2MZP" onChange={(e) => setCode(e.target.value)} />
+            <input id="og-code" className="field on2 mb-3 num tracking-[0.2em] uppercase" autoCapitalize="characters" autoComplete="off" maxLength={12} value={code} placeholder="ABCD1234" onChange={(e) => setCode(e.target.value)} />
             <button className="btn primary" disabled={busy !== null || !shownUrl.trim() || code.replace(/\s/g, '').length < 6} onClick={() => run('link', async () => { const r = await api<{ changed: number }>('/api/v1/integration/opengym', { body: { baseUrl: shownUrl, code } }); setCode(''); refresh(); toast(t('og.synced', { n: r.changed })) })}>
               {busy === 'link' ? t('common.loading') : t('og.connect')}
             </button>
@@ -738,7 +738,7 @@ function AccountPage() {
         <input id="pw-new" type="password" className="field on2 mb-1" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         <p className="small muted mb-3">{t('auth.passwordHint')}</p>
         <button className="btn primary" disabled={!cur || next.length < 10} onClick={async () => {
-          try { await api('/api/v1/me/password', { body: { current: cur, next } }); toast(t('common.saved')); setPwOpen(false); setCur(''); setNext('') } catch (e) { toast((e as Error).message, true) }
+          try { await api('/api/v1/me/password', { body: { current: cur, next } }); toast(t('common.saved')); setPwOpen(false); setCur(''); setNext('') } catch (e) { toast(errorText(e, t), true) }
         }}>{t('common.save')}</button>
       </Sheet>
       <Sheet open={delOpen} onClose={() => setDelOpen(false)} title={t('settings.delete')}>
@@ -746,7 +746,7 @@ function AccountPage() {
         <label className="lbl" htmlFor="del-pw">{t('settings.deleteConfirm')}</label>
         <input id="del-pw" type="password" className="field on2 mb-3" value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
         <button className="btn danger" disabled={!delPw} onClick={async () => {
-          try { await api('/api/v1/me', { method: 'DELETE', body: { password: delPw } }); router.replace('/register') } catch (e) { toast((e as Error).message, true) }
+          try { await api('/api/v1/me', { method: 'DELETE', body: { password: delPw } }); router.replace('/register') } catch (e) { toast(errorText(e, t), true) }
         }}>{t('settings.delete')}</button>
       </Sheet>
     </>

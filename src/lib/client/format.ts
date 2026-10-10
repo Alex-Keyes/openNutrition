@@ -49,7 +49,8 @@ export function makeFormat(p: Prefs) {
       if (p.unitSystem === 'imperial') return unit === 'g' ? `${num(g / 28.349523125, 1)} oz` : `${num(g / 29.5735295625, 1)} fl oz`
       return `${num(g, g < 10 ? 1 : 0)} ${unit}`
     },
-    weight: (kg: number) => (p.unitSystem === 'imperial' ? `${num(kgToLb(kg), 1)} lb` : `${num(kg, 1)} kg`),
+    // always one decimal, so 80.0 and 79.4 line up in a list
+    weight: (kg: number) => (p.unitSystem === 'imperial' ? `${numberFormat(p.locale, 1, 1).format(kgToLb(kg))} lb` : `${numberFormat(p.locale, 1, 1).format(kg)} kg`),
     weightValue: (kg: number) => (p.unitSystem === 'imperial' ? kgToLb(kg) : kg),
     weightUnit: p.unitSystem === 'imperial' ? 'lb' : 'kg',
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>

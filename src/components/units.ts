@@ -7,10 +7,29 @@ export interface UnitOption {
   label: string
 }
 
+// USDA and Open Food Facts describe portions in English ("1 cup", "1 reference serving"); in a
+// German UI these words read as noise. Whole words only, so brand names stay as they are.
+const DE_WORDS: [RegExp, string][] = [
+  [/\breference serving\b/gi, 'Referenzportion'], [/\bservings?\b/gi, 'Portion'], [/\bcups?\b/gi, 'Tasse'], [/\btbsp\b|\btablespoons?\b/gi, 'EL'],
+  [/\btsp\b|\bteaspoons?\b/gi, 'TL'], [/\bfl oz\b/gi, 'fl oz'], [/\bslices?\b/gi, 'Scheibe'], [/\bpieces?\b|\bpcs?\b/gi, 'Stück'], [/\bextra large\b/gi, 'sehr gross'], [/\blarge\b/gi, 'gross'],
+  [/\bmedium\b/gi, 'mittel'], [/\bsmall\b/gi, 'klein'], [/\bwhole\b/gi, 'ganz'], [/\bcontainer\b/gi, 'Becher'], [/\bpackage\b|\bpackets?\b/gi, 'Packung'],
+  [/\bbars?\b/gi, 'Riegel'], [/\bscoops?\b/gi, 'Messlöffel'], [/\bcapsules?\b/gi, 'Kapsel'], [/\bsoftgels?\b/gi, 'Weichkapsel'], [/\btablets?\b/gi, 'Tablette'], [/\bgumm(y|ies)\b/gi, 'Gummi'],
+  [/\bcans?\b/gi, 'Dose'], [/\bbottles?\b/gi, 'Flasche'], [/\bglass(es)?\b/gi, 'Glas'], [/\bbowls?\b/gi, 'Schale'], [/\bstalks?\b/gi, 'Stange'], [/\bleaf|leaves\b/gi, 'Blatt'],
+  [/\bclove\b/gi, 'Zehe'], [/\bfruit\b/gi, 'Frucht'], [/\begg\b/gi, 'Ei'], [/\bchopped\b/gi, 'gehackt'], [/\bsliced\b/gi, 'geschnitten'], [/\bdiced\b/gi, 'gewürfelt'], [/\bcooked\b/gi, 'gekocht'],
+]
+
+/** A portion label in the user's language: "1 cup" -> "1 Tasse" in German. */
+export function unitWord(label: string, t: T): string {
+  if (t('meta.locale') !== 'de') return label
+  let out = label
+  for (const [re, de] of DE_WORDS) out = out.replace(re, de)
+  return out
+}
+
 export function unitOptions(b: NutritionBasis, t: T, imperial: boolean): UnitOption[] {
   const out: UnitOption[] = []
   for (const s of b.servings ?? []) {
-    const label = s.unit === 'serving' ? s.label : `${s.label} (${round(s.quantity)} ${s.unit})`
+    const label = s.unit === 'serving' ? unitWord(s.label, t) : `${unitWord(s.label, t)} (${round(s.quantity)} ${s.unit})`
     out.push({ value: `serving:${s.id}`, label })
   }
   if (b.packageQuantity) out.push({ value: 'package', label: `${t('food.packageUnit')} (${round(b.packageQuantity.quantity)} ${b.packageQuantity.unit})` })
@@ -18,7 +37,8 @@ export function unitOptions(b: NutritionBasis, t: T, imperial: boolean): UnitOpt
   const vol = b.basisUnit === 'ml' || (b.basisUnit === 'g' && b.density) || (b.basisUnit === 'serving' && b.servings?.some((s) => s.unit === 'ml'))
   const massUnits = imperial ? ['oz', 'lb', 'g'] : ['g', 'kg', 'oz']
   const volUnits = imperial ? ['fl_oz', 'cup', 'tbsp', 'tsp', 'ml'] : ['ml', 'l', 'cup', 'tbsp', 'tsp', 'fl_oz']
-  const names: Record<string, string> = { fl_oz: 'fl oz', tbsp: 'tbsp', tsp: 'tsp' }
+  const de = t('meta.locale') === 'de'
+  const names: Record<string, string> = de ? { fl_oz: 'fl oz', tbsp: 'EL', tsp: 'TL', cup: 'Tasse' } : { fl_oz: 'fl oz', tbsp: 'tbsp', tsp: 'tsp' }
   const first: UnitOption[] = []
   if (b.basisUnit !== 'ml' && mass) massUnits.forEach((u) => first.push({ value: u, label: names[u] ?? u }))
   if (vol) volUnits.forEach((u) => first.push({ value: u, label: names[u] ?? u }))

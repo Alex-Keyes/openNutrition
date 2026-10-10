@@ -4,14 +4,14 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { nutrientsFor, type NutritionBasis } from '@/lib/nutrients/calc'
 import { ConversionError } from '@/lib/nutrients/units'
-import type { MessageKey } from '@/i18n'
+import type { MessageKey, T } from '@/i18n'
 import type { Entry, Food } from '@/lib/client/types'
 import { api, invalidate } from '@/lib/client/api'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { NutrientRows } from './NutrientRows'
-import { DatePill, Sheet, Stepper, Switch, toast } from './ui'
-import { relDay } from '@/lib/client/format'
+import { DatePill, Sheet, Stepper, Switch, toast, errorText } from './ui'
+import { localISO, relDay } from '@/lib/client/format'
 import { convertAmount, defaultAmount, quickAmounts, stepFor, unitOptions } from './units'
 
 export interface SheetFood {
@@ -30,6 +30,8 @@ export interface SheetFood {
   status?: string
   completeness?: number
   ingredientsText?: string | null
+  /** the portion logged last time: the sheet starts there */
+  last?: { amount: number; unit: string } | null
 }
 
 export function sheetFoodFromFood(f: Food): SheetFood {
@@ -56,7 +58,40 @@ export function sheetFoodFromFood(f: Food): SheetFood {
     status: f.status,
     completeness: f.completeness,
     ingredientsText: f.ingredientsText,
+    last: f.last ? { amount: f.last.amount, unit: f.last.unit } : null,
   }
+}
+
+/** The last portion of a recent food, as "120 g" or "1 × slice", with its energy. */
+export function lastPortion(f: Food, t: T, imperial: boolean): { label: string; energy: number | undefined } | null {
+  if (!f.last) return null
+  const b = sheetFoodFromFood(f).basis
+  const opt = unitOptions(b, t, imperial).find((o) => o.value === f.last!.unit)
+  const n = Math.round(f.last.amount * 100) / 100
+  const label = f.last.unit.startsWith('serving') ? `${n} × ${opt?.label ?? t('common.serving')}` : `${n} ${opt?.label ?? f.last.unit}`
+  let energy: number | undefined
+  try {
+    energy = nutrientsFor(b, { amount: f.last.amount, unit: f.last.unit }).nutrients.energy
+  } catch {
+    energy = undefined
+  }
+  return { label, energy }
+}
+
+/** Log a recent food again with its last portion, in one tap, with Undo. */
+export async function logLast(f: Food, date: string, mealSlot: string, t: T) {
+  if (!f.last) return
+  const b = sheetFoodFromFood(f).basis
+  let nutrients
+  try {
+    nutrients = nutrientsFor(b, { amount: f.last.amount, unit: f.last.unit }).nutrients
+  } catch {
+    nutrients = undefined
+  }
+  const r = await api<{ entry?: { id: string } }>('/api/v1/diary/entries', { hint: { name: f.name, nutrients }, body: { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' } })
+  invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/analytics/')
+  const id = r.entry?.id
+  toast(t('add.logged', { name: f.name }), false, id ? { label: t('common.undo'), run: () => void api(`/api/v1/diary/entries/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(() => invalidate('/api/v1/diary/', '/api/v1/analytics/')).catch(() => {}) } : undefined)
 }
 
 export function sheetFoodFromEntry(e: Entry): SheetFood {
@@ -99,7 +134,8 @@ export function FoodSheet(props: FoodSheetProps) {
 function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer }: FoodSheetProps & { food: SheetFood }) {
   const { t, fmt, user } = useApp()
   const imperial = user.unitSystem === 'imperial'
-  const initial = entry ? { amount: entry.amount, unit: entry.unit } : defaultAmount(food.basis, imperial)
+  const lastOk = food.last && unitOptions(food.basis, t, imperial).some((o) => o.value === food.last!.unit)
+  const initial = entry ? { amount: entry.amount, unit: entry.unit } : lastOk ? food.last! : defaultAmount(food.basis, imperial)
   const [amount, setAmount] = useState<number | null>(initial.amount)
   const [unit, setUnit] = useState(initial.unit)
   const [mealSlot, setMealSlot] = useState(entry?.mealSlot ?? meal)
@@ -157,7 +193,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
       onLogged?.()
       onClose()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -259,7 +295,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
             ))}
           </select>
         </label>
-        <DatePill value={day} onChange={setDay} label={t('food.date')} format={(d) => relDay(d, t, fmt.date)} />
+        <DatePill value={day} onChange={setDay} label={t('food.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} />
       </div>
 
       {result?.ok && (

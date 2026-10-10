@@ -73,7 +73,7 @@ export const users = pgTable('users', {
   locale: text('locale').notNull().default('en'),
   unitSystem: text('unit_system', { enum: ['metric', 'imperial'] }).notNull().default('metric'),
   energyUnit: text('energy_unit', { enum: ['kcal', 'kj'] }).notNull().default('kcal'),
-  theme: text('theme', { enum: ['system', 'dark', 'light'] }).notNull().default('dark'),
+  theme: text('theme', { enum: ['system', 'dark', 'light'] }).notNull().default('system'),
   settings: jsonb('settings').$type<UserSettings>().notNull(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

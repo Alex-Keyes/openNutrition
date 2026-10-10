@@ -10,7 +10,7 @@ import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
-import { DRINKS_SLOT, volumeMl } from '../diary/service'
+import { DRINKS_SLOT, hydrationMl } from '../diary/service'
 
 export const rangeSchema = z
   .object({ from: z.iso.date(), to: z.iso.date() })
@@ -96,7 +96,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
       logged: list.length > 0,
       entries: list.length,
       meals: new Set(list.filter((e) => e.mealSlot !== DRINKS_SLOT).map((e) => e.mealSlot)).size,
-      water: Math.round(list.filter((e) => e.mealSlot === DRINKS_SLOT).reduce((a, e) => a + volumeMl(e), 0)),
+      water: Math.round(list.filter((e) => e.mealSlot === DRINKS_SLOT).reduce((a, e) => a + hydrationMl(e), 0)),
       food: pick(t.totals),
       supplements: pick(supp.totals),
       partial,
@@ -208,7 +208,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
       if (sum.flags[c] === 'partial') partial.push(c)
       if (tg?.[c] !== undefined) target[c] = tg[c]
     }
-    const ml = food.filter((e) => e.mealSlot === DRINKS_SLOT).reduce((a, e) => a + volumeMl(e), 0)
+    const ml = food.filter((e) => e.mealSlot === DRINKS_SLOT).reduce((a, e) => a + hydrationMl(e), 0)
     if (ml > 0) values.water = Math.round(ml)
     if (tg?.water !== undefined) target.water = tg.water
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()

@@ -1,11 +1,12 @@
 'use client'
+import { unitWord } from '@/components/units'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
-import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast } from '@/components/ui'
+import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import type { Intake, StackItem, Supplement } from '@/lib/client/types'
@@ -41,10 +42,27 @@ export default function SupplementsPage() {
       refresh()
       toast(t('supp.taken'))
     } catch (e) {
-      toast((e as ApiError).code === 'already_taken' ? t('supp.alreadyTaken') : (e as Error).message, true)
+      toast((e as ApiError).code === 'already_taken' ? t('supp.alreadyTaken') : errorText(e, t), true)
     }
   }
   const refresh = () => invalidate('/api/v1/stack', '/api/v1/intakes', '/api/v1/diary/', '/api/v1/analytics/')
+  async function removeIntake(h: Intake) {
+    try {
+      await api(`/api/v1/intakes/${h.id}`, { method: 'DELETE' })
+      toast(t('common.deleted'), false, {
+        label: t('common.undo'),
+        run: () =>
+          void (h.supplementId
+            ? api('/api/v1/intakes', { body: { supplementId: h.supplementId, servings: h.servings, date: h.date, scheduledTime: h.scheduledTime ?? undefined, countsTowardTotals: h.countsTowardTotals } })
+                .then(refresh)
+                .catch((e) => toast(errorText(e, t), true))
+            : undefined),
+      })
+      refresh()
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   const items = stack.data?.items ?? []
   const due = items.filter((i) => i.today.doses.length)
   const openItem = (i: StackItem, mode: 'log' | 'manage' = 'manage') => setOpen({ supplement: i.supplement, item: i, mode })
@@ -56,7 +74,7 @@ export default function SupplementsPage() {
         sub={date === localISO() ? undefined : fmt.date(date)}
         right={<button className="iconbtn !bg-acc-soft !text-acc" onClick={() => { setFindMode('manage'); setFinding(true) }} aria-label={t('supp.find')}><Icon name="plus" /></button>}
       />
-      {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} />}
+      {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} stale={!!stack.data} />}
 
       {due.length > 0 && (
         <>
@@ -69,7 +87,7 @@ export default function SupplementsPage() {
                 <div key={i.id + d.time} className="lrow">
                   <span className="lrow-m">
                     <span className="lrow-t truncate">{i.supplement.name}</span>
-                    <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {i.supplement.servingUnit}</span>
+                    <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
                   </span>
                   {d.taken ? <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
                 </div>
@@ -111,9 +129,9 @@ export default function SupplementsPage() {
             <div key={h.id} className="lrow">
               <span className="lrow-m">
                 <span className="lrow-t truncate">{h.snapshot.name}</span>
-                <span className="lrow-s">{fmt.date(h.date)} {fmt.time(h.takenAt)} · {h.servings} × {h.snapshot.servingQuantity} {h.snapshot.servingUnit}{!h.countsTowardTotals ? ` · ${t('supp.notCounted')}` : ''}</span>
+                <span className="lrow-s">{fmt.date(h.date)} {fmt.time(h.takenAt)} · {h.servings} × {h.snapshot.servingQuantity} {unitWord(h.snapshot.servingUnit, t)}{!h.countsTowardTotals ? ` · ${t('supp.notCounted')}` : ''}</span>
               </span>
-              <button className="iconbtn" aria-label={t('common.delete')} onClick={async () => { await api(`/api/v1/intakes/${h.id}`, { method: 'DELETE' }); refresh() }}><Icon name="trash" /></button>
+              <button className="iconbtn" aria-label={t('common.delete')} onClick={() => removeIntake(h)}><Icon name="trash" /></button>
             </div>
           ))}
         </section>
@@ -125,11 +143,16 @@ export default function SupplementsPage() {
         {items.length > 0 && (
           <section className="sect-b mb-3">
             {items.map((i) => (
-              <button key={i.id} className="lrow tap" onClick={() => { setPicking(false); openItem(i, 'log') }}>
-                <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
-                <span className="lrow-m"><span className="lrow-t truncate">{i.supplement.name}</span><span className="lrow-s truncate">{i.supplement.brand}</span></span>
-                <span className="tag acc">{t('supp.take')}</span>
-              </button>
+              <div key={i.id} className="lrow-quick">
+                <button className="lrow tap" onClick={() => { setPicking(false); openItem(i, 'log') }}>
+                  <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
+                  <span className="lrow-m"><span className="lrow-t truncate">{i.supplement.name}</span><span className="lrow-s truncate">{(i.schedule?.servings ?? 1)} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span></span>
+                </button>
+                {/* one tap: the usual servings, counted as the next open dose; the row opens the details */}
+                <span className="grid place-items-center pe-3">
+                  <button className="btn tinted xs" onClick={() => { setPicking(false); void take(i, i.today.doses.find((d) => !d.taken)?.time ?? null, i.schedule?.servings ?? 1) }}>{t('supp.take')}</button>
+                </span>
+              </div>
             ))}
           </section>
         )}
@@ -169,7 +192,7 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
       invalidate('/api/v1/supplements')
       onOpen(res.supplement)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   return (
@@ -241,7 +264,7 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
       toast(t('common.saved'))
       onClose()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -256,7 +279,7 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
       toast(t('supp.taken'))
       onClose()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   async function remove() {
@@ -276,7 +299,7 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
         <div className="flex items-center justify-between gap-3 mb-3">
           <div>
             <div className="text-[15px]">{t('supp.servingsPerDose')}</div>
-            <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${s.servingUnit}` : '–'}</div>
+            <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${unitWord(s.servingUnit, t)}` : '–'}</div>
           </div>
           <div style={{ width: 150 }}><Stepper value={servings} onChange={setServings} step={1} min={0.5} max={50} ariaLabel={t('supp.servingsPerDose')} /></div>
         </div>

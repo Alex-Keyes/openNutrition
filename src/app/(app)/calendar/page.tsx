@@ -76,9 +76,15 @@ export default function CalendarPage() {
           </button>
         )}
       </header>
-      <h1 className="cal-title" aria-live="polite">
-        {title}
-      </h1>
+      <div className="cal-titlebar">
+        <h1 className="cal-title" aria-live="polite">
+          {title}
+        </h1>
+        <span className="flex gap-1">
+          <button className="iconbtn" onClick={() => step(-1)} aria-label={t('cal.prev')}><Icon name="chevronLeft" /></button>
+          <button className="iconbtn" onClick={() => step(1)} disabled={nextStart > today} aria-label={t('cal.next')}><Icon name="chevronRight" /></button>
+        </span>
+      </div>
       <div className="mb-4">
         <Segmented
           label={t('cal.view')}

@@ -8,9 +8,9 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useApp } from './AppProvider'
 import { FoodRow } from './FoodRow'
-import { FoodSheet, sheetFoodFromFood, type SheetFood } from './FoodSheet'
+import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import Icon from './Icon'
-import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast } from './ui'
+import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText } from './ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
 import type { Food, Totals } from '@/lib/client/types'
@@ -54,6 +54,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
           { value: 'categories', label: t('foods.view.categories') },
           { value: 'recent', label: t('add.tab.recent') },
           { value: 'favourites', label: t('add.tab.favourites') },
+          { value: 'recipes', label: t('add.tab.recipes') },
           { value: 'mine', label: t('foods.view.mine') },
         ]
       : [
@@ -118,7 +119,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
             <Segmented value={view} onChange={setView} options={views.map((v) => ({ value: v.value, label: <span className="text-[13px]">{v.label}</span> }))} />
           </div>
           {view === 'categories' && <Categories onPick={setCategory} />}
-          {view === 'recent' && <FoodList path="/api/v1/foods/recent" empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} />}
+          {view === 'recent' && <FoodList path="/api/v1/foods/recent" empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))} />}
           {view === 'favourites' && <FoodList path="/api/v1/favourites" empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} />}
           {view === 'mine' && <FoodList path="/api/v1/foods?mine=true&pageSize=50" empty={t('foods.noMine')} icon="plusCircle" onPick={(f) => pick(f, 'search')} action={<Link href="/contribute" className="btn tinted sm">{t('foods.addProduct')}</Link>} />}
           {view === 'recipes' && <Recipes onPick={(food) => setSelected({ food, kind: 'recipe' })} />}
@@ -224,7 +225,7 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
           {live('off') && (
             <button className="lrow tap" onClick={() => searchOnline('off')} disabled={onlineBusy}>
               <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="globe" /></span>
-              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchOnline')}</span><span className="lrow-s">Open Food Facts</span></span>
+              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchOnline')}</span><span className="lrow-s">{t('add.searchOnlineHint')}</span></span>
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
           )}
@@ -253,13 +254,13 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
   )
 }
 
-function FoodList({ path, empty, icon, onPick, action }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; action?: React.ReactNode }) {
+function FoodList({ path, empty, icon, onPick, onQuick, action }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode }) {
   const { t } = useApp()
   const r = useApi<{ items: Food[] }>(path)
   if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
   if (!r.data) return <><Skeleton h={56} /><Skeleton h={56} /></>
   if (!r.data.items.length) return <Empty icon={icon} title={empty} action={action} />
-  return <section className="sect-b">{r.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}</section>
+  return <section className="sect-b">{r.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} onQuick={onQuick && (() => onQuick(f))} />)}</section>
 }
 
 const CAT_ICON: [RegExp, string, string][] = [
@@ -324,6 +325,8 @@ function Recipes({ onPick }: { onPick: (f: SheetFood) => void }) {
   const { t, fmt } = useApp()
   const r = useApi<{ items: RecipeDto[] }>('/api/v1/recipes')
   if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
+  if (r.data && !r.data.items.length)
+    return <Empty icon="book" title={t('add.noRecipes')} action={<Link href="/recipes/new" className="btn tinted sm">{t('add.newRecipe')}</Link>}>{t('add.recipesHint')}</Empty>
   return (
     <section className="sect-b">
       {!r.data ? <Skeleton h={56} /> : r.data.items.map((x) => (
@@ -371,12 +374,18 @@ function SavedMeals({ date, meal }: { date: string; meal: string }) {
       toast(t('common.saved'))
       router.push(date === localISO() ? '/' : `/?date=${date}`)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
-  async function remove(id: string) {
-    await api(`/api/v1/saved-meals/${id}`, { method: 'DELETE' })
-    invalidate('/api/v1/saved-meals')
+  async function remove(id: string, name: string) {
+    if (!window.confirm(t('meals.deleteConfirm', { name }))) return
+    try {
+      await api(`/api/v1/saved-meals/${id}`, { method: 'DELETE' })
+      invalidate('/api/v1/saved-meals')
+      toast(t('common.deleted'))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
   }
   if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
   if (!r.data) return <Skeleton h={56} />
@@ -389,7 +398,7 @@ function SavedMeals({ date, meal }: { date: string; meal: string }) {
             <span className="lrow-t">{m.name}</span>
             <span className="lrow-s">{t('dash.entries', { n: m.items.length })}{m.totals.totals.energy !== undefined ? ` · ${fmt.energy(m.totals.totals.energy)}` : ''}</span>
           </span>
-          <button className="iconbtn !bg-transparent" onClick={() => remove(m.id)} aria-label={t('common.delete')}><Icon name="trash" /></button>
+          <button className="iconbtn !bg-transparent" onClick={() => remove(m.id, m.name)} aria-label={t('common.delete')}><Icon name="trash" /></button>
           <button className="btn tinted xs" onClick={() => log(m.id)}>{t('add.logMeal')}</button>
         </div>
       ))}
@@ -416,7 +425,7 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
       onClose()
       router.push(date === localISO() ? '/' : `/?date=${date}`)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }

@@ -8,7 +8,7 @@ import { useApp } from '@/components/AppProvider'
 import { defaultMeal } from '@/components/AddSheet'
 import { FoodPicker } from '@/components/FoodPicker'
 import Icon from '@/components/Icon'
-import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast } from '@/components/ui'
+import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { localISO, goBack, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
@@ -27,6 +27,7 @@ interface Match {
 }
 interface Candidate {
   name: string
+  label?: string | null
   estimatedGrams: number | null
   portionDescription: string | null
   confidence: 'low' | 'medium' | 'high'
@@ -113,7 +114,7 @@ export default function PhotoPage() {
     setItems(
       a.result.candidates.map((c, i) => {
         const match = c.matches[0] ?? null
-        return { key: String(i), label: c.name, confidence: c.confidence, portion: c.portionDescription, matches: c.matches, match, amount: match?.basisUnit === 'serving' ? 1 : (c.estimatedGrams ?? 100) }
+        return { key: String(i), label: c.label || c.name, confidence: c.confidence, portion: c.portionDescription, matches: c.matches, match, amount: match?.basisUnit === 'serving' ? 1 : (c.estimatedGrams ?? 100) }
       }),
     )
   }
@@ -214,7 +215,7 @@ export default function PhotoPage() {
       remember(null)
       router.push(date === localISO() ? '/' : `/?date=${date}`)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setSaving(false)
     }
@@ -235,7 +236,7 @@ export default function PhotoPage() {
     <>
       <Header title={t('photo.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
       {status.loading && <Skeleton h={120} />}
-      {status.error && <ErrorBox error={status.error} onRetry={status.reload} t={t} />}
+      {status.error && <ErrorBox error={status.error} onRetry={status.reload} t={t} stale={!!status.data} />}
       {s && !s.enabled && (
         <div className="card">
           <p className="font-semibold mb-1">{t('photo.disabled')}</p>
@@ -260,7 +261,7 @@ export default function PhotoPage() {
           {s.consentRequired ? (
             <div className="card">
               <p className="mb-3">{t('photo.consentNeeded')}</p>
-              <Link className="btn tinted" href="/settings#ai">{t('tab.settings')}</Link>
+              <Link className="btn tinted" href="/settings/photos">{t('tab.settings')}</Link>
             </div>
           ) : working ? null : (
             <div className="grid gap-2 mb-3">
@@ -297,7 +298,7 @@ export default function PhotoPage() {
             <div className="banner bad" role="alert">
               <Icon name="warning" />
               <div>
-                {error.offline ? t('common.offline') : error.message}
+                {errorText(error, t)}
                 <div className="mt-1"><Link className="text-acc" href={manualHref}>{t('photo.fallback')}</Link></div>
               </div>
             </div>
@@ -360,7 +361,7 @@ export default function PhotoPage() {
               </div>
               <div>
                 <label className="lbl" htmlFor="p-date">{t('food.date')}</label>
-                <span className="date-field"><DatePill value={date} onChange={setDate} label={t('food.date')} format={(d) => relDay(d, t, fmt.date)} /></span>
+                <span className="date-field"><DatePill value={date} onChange={setDate} label={t('food.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} /></span>
               </div>
             </div>
             <div className="flex justify-between mb-3"><span className="muted">{t('nutrient.energy')} · {t('food.estimated')}</span><span className="num font-semibold">{fmt.energy(total)}</span></div>

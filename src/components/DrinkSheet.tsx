@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
-import { Sheet, Stepper, toast } from './ui'
+import { Sheet, Stepper, toast, errorText } from './ui'
 import { api, invalidate } from '@/lib/client/api'
 import { DRINKS, drinkEntry, isPlain, type DrinkKind } from '@/lib/client/drinks'
 import type { MessageKey } from '@/i18n'
@@ -27,7 +27,7 @@ export function DrinkSheet({ open, onClose, date }: { open: boolean; onClose: ()
       toast(t('drinks.logged', { ml: fmt.num(ml), name: name(kind) }))
       onClose()
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -65,7 +65,7 @@ export function DrinkSheet({ open, onClose, date }: { open: boolean; onClose: ()
       {!isPlain(kind) && (
         <div className="fs-sum !py-3">
           <div className="fs-macros !grid-cols-3">
-            {(['energy', 'sugars', kind.per100.alcohol !== undefined ? 'alcohol' : 'caffeine'] as const).map((c) => {
+            {(['energy', 'sugars', (kind.per100.alcohol ?? 0) > 0 ? 'alcohol' : (kind.per100.caffeine ?? 0) > 0 ? 'caffeine' : 'alcohol'] as const).map((c) => {
               const v = per(c)
               return (
                 <div key={c} className="fs-macro" style={{ '--c': c === 'alcohol' ? 'var(--purple)' : c === 'sugars' ? 'var(--orange)' : c === 'caffeine' ? '#a2785c' : 'var(--label-3)' } as React.CSSProperties}>

@@ -19,6 +19,7 @@ export default function SettingsPage() {
   const router = useRouter()
   const targets = useApi<{ current: Targets | null }>('/api/v1/me/targets')
   const ai = useApi<{ enabled: boolean }>('/api/v1/ai/status')
+  const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
   const cur = targets.data?.current
   async function signOut() {
     const waiting = pendingOps().length
@@ -41,7 +42,7 @@ export default function SettingsPage() {
       <Section>
         <SettingsLink id="targets" value={cur?.energy !== undefined ? fmt.energy(cur.energy) : t('settings.notSet')} />
         <SettingsLink id="rings" value={<RingDots />} />
-        <SettingsLink id="drinks" value={user.settings.waterReminders?.enabled ? t('settings.on') : undefined} />
+        <SettingsLink id="drinks" value={[cur?.water ? `${fmt.num(cur.water / 1000, 1)} l` : null, user.settings.waterReminders?.enabled ? t('drinks.reminderOn') : null].filter(Boolean).join(' · ') || t('settings.notSet')} />
         <SettingsLink id="meals" value={String(user.settings.mealSlots.length)} />
         <Row icon="pill" tint="var(--green)" title={t('tab.supplements')} chevron href="/supplements" />
       </Section>
@@ -51,7 +52,7 @@ export default function SettingsPage() {
         <SettingsLink id="photos" value={ai.data ? (ai.data.enabled ? t('settings.on') : t('settings.off')) : undefined} />
       </Section>
       <Section>
-        <SettingsLink id="data" />
+        <SettingsLink id="data" value={og.data?.linked ? 'openGym' : undefined} />
         <Row icon="sparkles" tint="var(--pink, #ff375f)" title={t('settings.rerunSetup')} chevron href="/welcome?from=settings" />
         <Row icon="info" tint="var(--grey)" title={t('settings.about')} chevron href="/about" />
         {user.role === 'admin' && <Row icon="checkCircle" tint="var(--orange)" title={t('settings.moderation')} chevron href="/admin" />}

@@ -108,6 +108,9 @@ describe('logging and totals', () => {
   it('lists recent foods and favourites', async () => {
     const r = await call(recent, 'GET', '/x', { cookie: alice.cookie })
     expect(r.json.items.map((f: { id: string }) => f.id)).toEqual(expect.arrayContaining([oats, milk]))
+    // each comes with the portion logged last, to repeat it in one tap
+    const last = r.json.items.find((f: { id: string }) => f.id === oats).last
+    expect(last).toMatchObject({ amount: expect.any(Number), unit: expect.any(String), mealSlot: expect.any(String) })
     await call(fav, 'PUT', '/x', { cookie: alice.cookie, params: { foodId: milk } })
     expect((await call(favs, 'GET', '/x', { cookie: alice.cookie })).json.items[0].id).toBe(milk)
     await call(unfav, 'DELETE', '/x', { cookie: alice.cookie, params: { foodId: milk } })
@@ -198,7 +201,7 @@ describe('drinks', () => {
     await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 0.5, unit: 'l', sourceKind: 'drink', estimated: true, snapshot: drink('Beer', { energy: 43, alcohol: 3.9, carbohydrate: 3.6 }) } })
     const r = await call(day, 'GET', '/x', { cookie: u.cookie, params: { date: D } })
     expect(r.json.meals.map((m: { id: string }) => m.id)).not.toContain('drinks')
-    expect(r.json.drinks.ml).toBe(1080)
+    expect(r.json.drinks.ml).toBe(580) // the beer does not count toward the water goal
     expect(r.json.drinks.entries).toHaveLength(3)
     expect(r.json.totals.food.totals.sugars).toBeCloseTo(34.98, 1)
     expect(r.json.totals.food.totals.alcohol).toBeCloseTo(19.5, 1)

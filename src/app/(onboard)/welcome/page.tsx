@@ -10,7 +10,7 @@ import { MAX_RINGS, ringColor, userRings } from '@/lib/client/rings'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Mark } from '@/components/Logo'
-import { NumberInput, Segmented, Switch, toast } from '@/components/ui'
+import { NumberInput, Segmented, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, goBack, localISO } from '@/lib/client/format'
@@ -53,7 +53,8 @@ export default function WelcomePage() {
   const [dir, setDir] = useState<1 | -1>(1)
   const [goal, setGoal] = useState<Goal | null>(p?.goal ?? null)
   const [pace, setPace] = useState<Pace>(p?.pace ?? 'normal')
-  const [sex, setSex] = useState<Sex>(p?.sex ?? 'male')
+  // no default: the energy estimate depends on it, so it is picked, not assumed
+  const [sex, setSex] = useState<Sex | null>(p?.sex ?? null)
   const [birthYear, setBirthYear] = useState<number | null>(p?.birthYear ?? null)
   const [height, setHeight] = useState<number | null>(p?.heightCm ? (imperial ? Math.round(p.heightCm / 2.54) : p.heightCm) : null)
   const [weightIn, setWeight] = useState<number | null>(null)
@@ -80,8 +81,8 @@ export default function WelcomePage() {
   const weightKg = weight === null ? null : imperial ? weight / 2.2046226218 : weight
   const heightCm = height === null ? null : imperial ? height * 2.54 : height
   const year = new Date().getFullYear()
-  const bodyOk = !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
-  const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays }, year) : null
+  const bodyOk = !!sex && !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
+  const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex: sex!, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays }, year) : null
   const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, water: suggestion.water, ...edits } : null
 
   const visible = steps.filter((s) => s !== 'pace' || goal === 'lose' || goal === 'gain')
@@ -104,7 +105,7 @@ export default function WelcomePage() {
       await patchMe({ settings: { onboarded: true } })
       router.replace('/')
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   async function saveTargets() {
@@ -112,7 +113,7 @@ export default function WelcomePage() {
     const targets = Object.fromEntries(Object.entries(final).filter(([, v]) => v !== null && v !== undefined)) as Record<string, number>
     await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets } })
     // a weight taken over from openGym stays openGym's; only one typed here is saved
-    if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch(() => {})
+    if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
     return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, birthYear, heightCm: Math.round(heightCm), everyday, trainingDays }
   }
   async function finishTargetsOnly() {
@@ -124,7 +125,7 @@ export default function WelcomePage() {
       toast(t('common.saved'))
       router.replace('/settings/targets')
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -157,7 +158,7 @@ export default function WelcomePage() {
       invalidate('/api/v1/')
       go('done', 1)
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     } finally {
       setBusy(false)
     }
@@ -242,7 +243,7 @@ export default function WelcomePage() {
         {step === 'body' && (
           <Q title={t('welcome.body.q')} sub={t('welcome.body.sub')}>
             <div className="wz-card stagger" style={{ '--i': 0 } as React.CSSProperties}>
-              <Segmented label={t('welcome.sex')} value={sex} onChange={setSex} options={(['male', 'female', 'other'] as const).map((s) => ({ value: s, label: t(`welcome.sex.${s}` as MessageKey) }))} />
+              <Segmented label={t('welcome.sex')} value={sex as Sex} onChange={setSex} options={(['male', 'female', 'other'] as const).map((s) => ({ value: s, label: t(`welcome.sex.${s}` as MessageKey) }))} />
               <p className="small muted mt-2">{t('welcome.sexHint')}</p>
             </div>
             <div className="wz-nums stagger" style={{ '--i': 1 } as React.CSSProperties}>

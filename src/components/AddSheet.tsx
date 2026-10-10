@@ -1,4 +1,5 @@
 'use client'
+import { unitWord } from '@/components/units'
 // The "+" sheet is for tracking, not for setting things up: the four ways to log food, the
 // supplements still due today (one tap each), the foods eaten recently and today's weight.
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -6,17 +7,23 @@ import { useState } from 'react'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
 import { DrinkSheet, quickWater } from './DrinkSheet'
-import { FoodSheet, sheetFoodFromFood, type SheetFood } from './FoodSheet'
-import { NumberInput, Sheet, toast } from './ui'
+import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
+import { FoodRow } from './FoodRow'
+import { NumberInput, Sheet, toast, errorText } from './ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { addDays, localISO } from '@/lib/client/format'
 import type { Food, StackItem } from '@/lib/client/types'
 
+/** The meal of the hour: the usual ids when they exist, else the slot at the same position. */
 export function defaultMeal(slots: { id: string }[]): string {
   const h = new Date().getHours()
   const ids = slots.map((s) => s.id)
   const pick = h < 10 ? 'breakfast' : h < 15 ? 'lunch' : h < 21 ? 'dinner' : 'snacks'
-  return ids.includes(pick) ? pick : (ids[0] ?? 'breakfast')
+  if (ids.includes(pick)) return pick
+  if (!ids.length) return 'breakfast'
+  // custom slots ("Vor dem Training", ...): spread the day over them in their order
+  const pos = h < 10 ? 0 : h < 15 ? 1 / 3 : h < 21 ? 2 / 3 : 1
+  return ids[Math.min(ids.length - 1, Math.round(pos * (ids.length - 1)))]
 }
 
 export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date?: string; meal?: string }) {
@@ -33,11 +40,33 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
       await quickWater(n, d, t)
       toast(t('drinks.logged', { ml: n, name: t('drinks.kind.water') }))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   const stack = useApi<{ items: StackItem[] }>(open ? `/api/v1/stack?date=${d}` : null)
   const recent = useApi<{ items: Food[] }>(open ? '/api/v1/foods/recent' : null)
+  const saved = useApi<{ items: { id: string; name: string; items: unknown[]; totals: { totals: { energy?: number } } }[] }>(open ? '/api/v1/saved-meals' : null)
+  const prev = useApi<{ meals: { entries: unknown[] }[] }>(open ? `/api/v1/diary/${addDays(d, -1)}` : null)
+  const prevCount = prev.data?.meals.reduce((a, x) => a + x.entries.length, 0) ?? 0
+  async function logMeal(id: string, name: string) {
+    try {
+      await api(`/api/v1/saved-meals/${id}/log`, { body: { date: d, mealSlot: m } })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/', '/api/v1/foods/recent')
+      toast(t('add.logged', { name }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
+  async function repeatYesterday() {
+    try {
+      const r = await api<{ entries?: unknown[]; queued?: boolean }>('/api/v1/diary/copy', { body: { fromDate: addDays(d, -1), toDate: d } })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      onClose()
+      toast(r.queued ? t('sync.pending') : t('meal.copied', { n: r.entries?.length ?? 0 }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   const go = (path: string) => {
     onClose()
     router.push(path)
@@ -57,7 +86,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
       invalidate('/api/v1/stack', '/api/v1/diary/', '/api/v1/intakes', '/api/v1/analytics/')
       toast(t('supp.taken'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   async function saveWeight() {
@@ -68,7 +97,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
       setWeight(null)
       toast(t('common.saved'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
 
@@ -94,7 +123,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
                 <div key={i.id + x.time} className="lrow">
                   <span className="lrow-m">
                     <span className="lrow-t truncate">{i.supplement.name}</span>
-                    <span className="lrow-s">{x.time} · {x.servings} × {i.supplement.servingQuantity} {i.supplement.servingUnit}</span>
+                    <span className="lrow-s">{x.time} · {x.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
                   </span>
                   <button className="btn tinted xs" onClick={() => take(i, x.time, x.servings)}>{t('supp.take')}</button>
                 </div>
@@ -108,11 +137,27 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
             <div className="sec-t !mt-0"><span>{t('track.again')}</span></div>
             <section className="sect-b mb-4">
               {recent.data.items.slice(0, 4).map((f) => (
-                <button key={f.id} className="lrow tap" onClick={() => { onClose(); setFood(sheetFoodFromFood(f)) }}>
-                  <span className="lrow-m">
-                    <span className="lrow-t truncate">{f.name}</span>
-                    {f.brand && <span className="lrow-s truncate">{f.brand}</span>}
-                  </span>
+                <FoodRow key={f.id} food={f} onClick={() => { onClose(); setFood(sheetFoodFromFood(f)) }} onQuick={() => void logLast(f, d, m, t).catch((e) => toast(errorText(e, t), true))} />
+              ))}
+            </section>
+          </>
+        )}
+
+        {((saved.data?.items.length ?? 0) > 0 || prevCount > 0) && (
+          <>
+            <div className="sec-t !mt-0"><span>{t('add.tab.meals')}</span></div>
+            <section className="sect-b mb-4">
+              {prevCount > 0 && (
+                <button className="lrow tap" onClick={repeatYesterday}>
+                  <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="repeat" /></span>
+                  <span className="lrow-m"><span className="lrow-t">{t('meal.repeatYesterday')}</span><span className="lrow-s">{t('track.entries', { n: prevCount })}</span></span>
+                </button>
+              )}
+              {saved.data?.items.slice(0, 3).map((x) => (
+                <button key={x.id} className="lrow tap" onClick={() => logMeal(x.id, x.name)}>
+                  <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bowl" /></span>
+                  <span className="lrow-m"><span className="lrow-t truncate">{x.name}</span><span className="lrow-s">{t('track.entries', { n: x.items.length })}</span></span>
+                  <span className="lrow-v num">{x.totals.totals.energy !== undefined ? fmt.energyNum(x.totals.totals.energy) : ''}</span>
                   <span className="text-acc text-[20px]"><Icon name="plusCircle" /></span>
                 </button>
               ))}

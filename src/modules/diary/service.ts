@@ -10,7 +10,7 @@ import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
 import { diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
-import { cleanNutrients } from '@/lib/nutrients/registry'
+import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { foodDto, getFood } from '../foods/service'
@@ -64,6 +64,11 @@ export function volumeMl(e: { amount: number; unit: string; equivalentQuantity: 
   if (f) return e.amount * f
   if (e.equivalentUnit === 'ml' && e.equivalentQuantity) return e.equivalentQuantity
   return 0
+}
+
+/** What counts toward the water goal: every drink except alcoholic ones (beer, wine, spirits). */
+export function hydrationMl(e: Parameters<typeof volumeMl>[0] & { nutrients: NutrientMap }): number {
+  return (e.nutrients.alcohol ?? 0) > 0 ? 0 : volumeMl(e)
 }
 
 function assertSlot(user: User, slot: string) {
@@ -263,7 +268,7 @@ export async function getDay(db: Db, user: User, date: string) {
     meals,
     drinks: {
       entries: drinkList.map((e) => ({ ...entryDto(e), ml: Math.round(volumeMl(e)) })),
-      ml: Math.round(drinkList.reduce((a, e) => a + volumeMl(e), 0)),
+      ml: Math.round(drinkList.reduce((a, e) => a + hydrationMl(e), 0)),
       subtotal: sumNutrients(drinkList.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))),
     },
     supplementIntakes: intakes.map(({ userId: _u, ...i }) => i),
@@ -274,19 +279,29 @@ export async function getDay(db: Db, user: User, date: string) {
 
 // --------------------------------------------------- recents and favourites --
 
+/** Foods eaten lately, newest first, each with the portion last logged so it can be repeated in one tap. */
 export async function recentFoods(db: Db, userId: string, limit = 20) {
-  const recent = await db
-    .select({ foodId: diaryEntries.foodId, last: max(diaryEntries.createdAt) })
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, userId), sql`${diaryEntries.foodId} is not null`))
-    .groupBy(diaryEntries.foodId)
-    .orderBy(desc(max(diaryEntries.createdAt)))
-    .limit(limit)
-  const ids = recent.map((r) => r.foodId!)
+  const last = (await db.execute(sql`
+    select * from (
+      select distinct on (food_id) food_id, amount, unit, meal_slot, created_at
+      from diary_entries where user_id = ${userId} and food_id is not null
+      order by food_id, created_at desc
+    ) t order by created_at desc limit ${limit}`)) as unknown as { rows?: LastRow[] } | LastRow[]
+  const recent = Array.isArray(last) ? last : (last.rows ?? [])
+  const ids = recent.map((r) => r.food_id)
   if (!ids.length) return []
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
-  const order = new Map(ids.map((id, i) => [id, i]))
-  return rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!).map(foodDto)
+  const byId = new Map(rows.map((f) => [f.id, f]))
+  return recent.flatMap((r) => {
+    const f = byId.get(r.food_id)
+    return f ? [{ ...foodDto(f), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
+  })
+}
+interface LastRow {
+  food_id: string
+  amount: number | string
+  unit: string
+  meal_slot: string
 }
 
 export async function setFavourite(db: Db, userId: string, foodId: string, on: boolean) {

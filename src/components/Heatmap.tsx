@@ -19,6 +19,9 @@ export function heatLevel(d: HeatDay | undefined): number {
   return r >= 0.95 ? 4 : r >= 0.75 ? 3 : r >= 0.5 ? 2 : 1
 }
 
+/** Well past a limit-type goal (energy, fat, sugar): not "goal reached" but its own colour. */
+export const isOver = (d: HeatDay | undefined) => !!d?.goal && d.value !== undefined && d.value / d.goal > 1.15
+
 export function Heatmap({
   days,
   onDay,
@@ -27,6 +30,8 @@ export function Heatmap({
   title,
   less,
   more,
+  overIsBad,
+  overLabel,
 }: {
   days: HeatDay[]
   onDay?: (iso: string) => void
@@ -35,6 +40,9 @@ export function Heatmap({
   title: (d: HeatDay) => string
   less: string
   more: string
+  /** for goals that are a ceiling: days far above them get the "over" colour */
+  overIsBad?: boolean
+  overLabel?: string
 }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -52,14 +60,14 @@ export function Heatmap({
     const colStart = addDays(start, wk * 7)
     const mo = Number(colStart.slice(5, 7)) - 1
     const dom = Number(colStart.slice(8))
-    months.push(<span key={wk}>{mo !== lastMonth && dom <= 7 && wk < 51 ? monthName(mo) : ''}</span>)
+    months.push(<span key={wk}>{mo !== lastMonth && dom <= 7 && wk < 52 ? monthName(mo) : ''}</span>)
     if (dom <= 7) lastMonth = mo
     const cells: React.ReactNode[] = []
     for (let d = 0; d < 7; d++) {
       const iso = addDays(colStart, d)
       const day = by.get(iso)
       const lvl = heatLevel(day)
-      const cls = 'hm-c l' + lvl + (iso === today ? ' today' : '') + (iso > today ? ' future' : '')
+      const cls = 'hm-c l' + lvl + (overIsBad && isOver(day) ? ' over' : '') + (iso === today ? ' today' : '') + (iso > today ? ' future' : '')
       cells.push(
         lvl && onDay ? (
           <button key={d} className={cls} title={day ? title(day) : iso} aria-label={day ? title(day) : iso} onClick={() => onDay(iso)} />
@@ -79,7 +87,7 @@ export function Heatmap({
           <div className="hm-grid">{cols}</div>
         </div>
       </div>
-      <div className="hm-legend">{less} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {more}</div>
+      <div className="hm-legend">{less} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {more}{overIsBad && overLabel && <><div className="hm-c over ms-3" /> {overLabel}</>}</div>
     </>
   )
 }

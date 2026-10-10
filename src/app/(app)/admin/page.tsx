@@ -3,7 +3,7 @@ import { goBack } from '@/lib/client/format'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/components/AppProvider'
 import { NutrientRows } from '@/components/NutrientRows'
-import { Empty, ErrorBox, Header, Skeleton, toast } from '@/components/ui'
+import { Empty, ErrorBox, Header, Skeleton, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { CORE_CODES } from '@/lib/nutrients/registry'
 import type { Food } from '@/lib/client/types'
@@ -18,7 +18,7 @@ export default function AdminPage() {
       invalidate('/api/v1/admin/contributions')
       toast(t('common.saved'))
     } catch (e) {
-      toast((e as Error).message, true)
+      toast(errorText(e, t), true)
     }
   }
   return (

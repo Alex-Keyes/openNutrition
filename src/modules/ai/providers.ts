@@ -7,14 +7,14 @@
 //  - mock:              deterministic answer for tests and demos; never use in production
 
 import { config } from '@/server/config'
-import { analysisJsonSchema, PROMPT } from './schema'
+import { analysisJsonSchema, promptFor } from './schema'
 
 export interface VisionProvider {
   id: string
   model: string
   /** Images leave the user's server. The UI must say so and ask for consent. */
   thirdParty: boolean
-  analyze(jpegBase64: string, signal: AbortSignal): Promise<unknown>
+  analyze(jpegBase64: string, signal: AbortSignal, locale?: string): Promise<unknown>
   ping(signal: AbortSignal): Promise<boolean>
 }
 
@@ -77,12 +77,12 @@ function ollama(c: AiConfig): VisionProvider {
     id: 'ollama',
     model: c.ollamaModel,
     thirdParty: c.thirdParty,
-    async analyze(img, signal) {
+    async analyze(img, signal, locale = 'en') {
       // Streamed: a vision model on a small CPU can need several minutes, and a single
       // unstreamed answer would run into Node's 5-minute wait for response headers.
       const res = await send(
         `${base}/api/chat`,
-        { model: c.ollamaModel, stream: true, format: analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: PROMPT, images: [img] }] },
+        { model: c.ollamaModel, stream: true, format: analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: promptFor(locale), images: [img] }] },
         signal,
       )
       let out = ''
@@ -144,7 +144,7 @@ function openaiCompatible(c: AiConfig): VisionProvider {
     id: 'openai-compatible',
     model: c.model,
     thirdParty: c.thirdParty,
-    async analyze(img, signal) {
+    async analyze(img, signal, locale = 'en') {
       if (!base || !c.model) throw new AiProviderError('unavailable', 'The provider address and model must be set')
       const r = await post(
         `${base}/chat/completions`,
@@ -152,7 +152,7 @@ function openaiCompatible(c: AiConfig): VisionProvider {
           model: c.model,
           temperature: 0,
           response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: [{ type: 'text', text: PROMPT + '\n\nJSON schema:\n' + JSON.stringify(analysisJsonSchema) }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] }],
+          messages: [{ role: 'user', content: [{ type: 'text', text: promptFor(locale) + '\n\nJSON schema:\n' + JSON.stringify(analysisJsonSchema) }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] }],
         },
         signal,
         headers,
