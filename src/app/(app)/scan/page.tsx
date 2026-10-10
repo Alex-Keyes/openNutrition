@@ -11,7 +11,7 @@ import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodS
 import Icon from '@/components/Icon'
 import { Header } from '@/components/ui'
 import { api, ApiError } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { localISO, goBack } from '@/lib/client/format'
 import { normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
 import type { Food, Supplement } from '@/lib/client/types'
 
@@ -76,7 +76,7 @@ export default function ScanPage() {
 
   return (
     <>
-      <Header title={t('scan.title')} back={{ label: t('common.back'), onClick: () => router.back() }} />
+      <Header title={t('scan.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
       <BarcodeScanner onDetected={lookup} paused={paused} rearm={rearm} />
       <p className="small muted mb-4">{t('scan.permission')}</p>
 

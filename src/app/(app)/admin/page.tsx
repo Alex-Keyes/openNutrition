@@ -1,4 +1,5 @@
 'use client'
+import { goBack } from '@/lib/client/format'
 import { useRouter } from 'next/navigation'
 import { useApp } from '@/components/AppProvider'
 import { NutrientRows } from '@/components/NutrientRows'
@@ -22,7 +23,7 @@ export default function AdminPage() {
   }
   return (
     <>
-      <Header title={t('admin.title')} back={{ label: t('common.back'), onClick: () => router.back() }} />
+      <Header title={t('admin.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/settings') }} />
       {user.role !== 'admin' && <Empty icon="lock" title={t('common.notFound')} />}
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} t={t} />}
       {r.loading && <Skeleton h={160} />}

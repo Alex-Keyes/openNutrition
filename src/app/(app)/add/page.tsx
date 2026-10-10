@@ -11,7 +11,7 @@ import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodS
 import Icon from '@/components/Icon'
 import { Empty, ErrorBox, Header, NumberInput, Skeleton, toast } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { localISO, goBack } from '@/lib/client/format'
 import type { Food, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
@@ -52,7 +52,7 @@ export default function AddPage() {
       <Header
         title={t('add.title')}
         sub={`${t('add.to', { meal: mealName })} · ${date === localISO() ? t('common.today') : date}`}
-        back={{ label: t('common.back'), onClick: () => router.back() }}
+        back={{ label: t('common.back'), onClick: () => goBack(router, '/') }}
         right={
           <div className="flex gap-2">
             <Link className="iconbtn" href={`/scan?date=${date}&meal=${meal}`} aria-label={t('add.scan')}><Icon name="barcode" /></Link>

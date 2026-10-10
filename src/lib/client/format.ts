@@ -71,3 +71,9 @@ export function addDays(iso: string, n: number): string {
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
 }
+
+/** Back to where the user came from, or to `fallback` when this page was opened directly. */
+export function goBack(router: { back: () => void; push: (href: string) => void }, fallback = '/') {
+  if (typeof window !== 'undefined' && window.history.length > 1) router.back()
+  else router.push(fallback)
+}

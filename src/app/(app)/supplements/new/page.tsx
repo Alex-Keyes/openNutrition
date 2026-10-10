@@ -5,6 +5,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
+import { goBack } from '@/lib/client/format'
 import Icon from '@/components/Icon'
 import { Header, NumberInput, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -88,7 +89,7 @@ export default function NewSupplementPage() {
 
   return (
     <>
-      <Header title={t('supp.addOwn')} back={{ label: t('common.back'), onClick: () => router.back() }} />
+      <Header title={t('supp.addOwn')} back={{ label: t('common.back'), onClick: () => goBack(router, '/supplements') }} />
       <div className="banner info"><Icon name="info" /><span>{t('supp.labelNote')}</span></div>
       <div className="card">
         <div className="form-grid">
