@@ -17,7 +17,7 @@ test.afterAll(async () => page.close())
 
 async function todayEnergy(): Promise<string> {
   await page.goto('/')
-  const eaten = page.locator('.ov-stat').first().locator('dd').first()
+  const eaten = page.locator('.ov-stat').first().locator('.ov-v b')
   await expect(eaten).toBeVisible()
   return (await eaten.textContent()) ?? ''
 }
@@ -51,8 +51,8 @@ test('2. set nutrition targets', async () => {
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Saved' })).toBeVisible()
   await page.goto('/')
-  await expect(page.getByText('2,500 kcal')).toBeVisible()
-  await expect(page.getByText('/ 160 g')).toBeVisible()
+  await expect(page.locator('.ov-stat').nth(0)).toContainText('/2,500')
+  await expect(page.locator('.ov-stat').nth(1)).toContainText('/160')
 })
 
 test('3. search for a food and log a serving', async () => {
@@ -171,13 +171,13 @@ test('8. setup survey fills targets, meals and the supplement stack', async ({ b
   await p.getByRole('button', { name: 'Finish setup' }).click()
   await expect(p.getByText("You're all set")).toBeVisible()
   await p.getByRole('button', { name: 'Start tracking' }).click()
-  await expect(p.getByText('/ 2,860 kcal')).toBeVisible()
-  await expect(p.getByText('/ 145 g')).toBeVisible()
+  await expect(p.locator('.ov-stat').nth(0)).toContainText('/2,860')
+  await expect(p.locator('.ov-stat').nth(1)).toContainText('/145')
   await expect(p.locator('section[aria-label="Pre-workout"]')).toBeVisible()
   await expect(p.getByText('Creatine').first()).toBeVisible()
   // taking a supplement adds a fourth ring for the doses
   await expect(p.locator('.ov-stat')).toHaveCount(4)
-  await expect(p.locator('.ov-stat').nth(3)).toContainText('/ 1 doses')
+  await expect(p.locator('.ov-stat').nth(3)).toContainText('0/1')
   await p.close()
 })
 
@@ -201,4 +201,23 @@ test('9. calendar shows rings per day and opens a day', async () => {
   await page.getByRole('link', { name: 'Calendar' }).click()
   await page.locator('.cal-day.today').click()
   await expect(page.getByRole('heading', { name: 'Today' })).toBeVisible()
+})
+
+test('10. the + button tracks: a supplement is logged without setting anything up', async () => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Track' }).click()
+  const hub = page.getByRole('dialog')
+  await expect(hub.getByRole('heading', { name: 'Track' })).toBeVisible()
+  await hub.getByRole('button', { name: 'Supplement' }).click()
+  await page.getByRole('button', { name: 'Log another product' }).click()
+  await page.getByPlaceholder('Search supplements').fill('creatine')
+  await page.getByRole('dialog').locator('button.lrow', { hasText: 'Creatine' }).first().click()
+  const sheet = page.getByRole('dialog')
+  // logging comes first; the schedule stays folded away
+  await expect(sheet.getByRole('button', { name: 'Log intake' })).toBeVisible()
+  await expect(sheet.getByText('Times', { exact: true })).toBeHidden()
+  await sheet.getByRole('button', { name: '+' }).click()
+  await sheet.getByRole('button', { name: 'Log intake' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Taken' })).toBeVisible()
+  await expect(page.locator('.lrow', { hasText: '2 ×' }).first()).toBeVisible()
 })

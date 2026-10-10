@@ -19,7 +19,8 @@ export default function SupplementsPage() {
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
   const history = useApi<{ items: Intake[] }>(`/api/v1/intakes?from=${addDays(date, -13)}&to=${date}`)
   const [finding, setFinding] = useState(false)
-  const [open, setOpen] = useState<{ supplement: Supplement; item: StackItem | null } | null>(null)
+  const [open, setOpen] = useState<{ supplement: Supplement; item: StackItem | null; mode: 'log' | 'manage' } | null>(null)
+  const [findMode, setFindMode] = useState<'log' | 'manage'>('manage')
   const productParam = params.get('product')
   const [picking, setPicking] = useState(params.get('log') === '1' && !productParam)
 
@@ -27,7 +28,7 @@ export default function SupplementsPage() {
     if (!productParam) return
     let live = true
     api<{ supplement: Supplement }>(`/api/v1/supplements/${productParam}`)
-      .then((r) => live && setOpen({ supplement: r.supplement, item: null }))
+      .then((r) => live && setOpen({ supplement: r.supplement, item: null, mode: 'manage' }))
       .catch(() => {})
     return () => {
       live = false
@@ -46,14 +47,14 @@ export default function SupplementsPage() {
   const refresh = () => invalidate('/api/v1/stack', '/api/v1/intakes', '/api/v1/diary/', '/api/v1/analytics/')
   const items = stack.data?.items ?? []
   const due = items.filter((i) => i.today.doses.length)
-  const openItem = (i: StackItem) => setOpen({ supplement: i.supplement, item: i })
+  const openItem = (i: StackItem, mode: 'log' | 'manage' = 'manage') => setOpen({ supplement: i.supplement, item: i, mode })
 
   return (
     <>
       <Header
         title={t('supp.title')}
         sub={date === localISO() ? undefined : fmt.date(date)}
-        right={<button className="iconbtn !bg-acc-soft !text-acc" onClick={() => setFinding(true)} aria-label={t('supp.find')}><Icon name="plus" /></button>}
+        right={<button className="iconbtn !bg-acc-soft !text-acc" onClick={() => { setFindMode('manage'); setFinding(true) }} aria-label={t('supp.find')}><Icon name="plus" /></button>}
       />
       {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} />}
 
@@ -80,7 +81,7 @@ export default function SupplementsPage() {
       <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
       {stack.loading && <Skeleton h={60} />}
       {stack.data && !items.length && (
-        <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => setFinding(true)}>{t('supp.find')}</button>}>
+        <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('supp.find')}</button>}>
           {t('supp.stackEmptyHint')}
         </Empty>
       )}
@@ -118,19 +119,22 @@ export default function SupplementsPage() {
         </section>
       )}
 
-      <FindSheet open={finding} onClose={() => setFinding(false)} onOpen={(s) => { setFinding(false); setOpen({ supplement: s, item: items.find((i) => i.supplementId === s.id) ?? null }) }} />
-      <ProductSheet key={open?.supplement.id ?? 'none'} data={open} date={date} onClose={() => { setOpen(null); if (productParam) router.replace('/supplements') }} onChanged={refresh} />
+      <FindSheet open={finding} onClose={() => setFinding(false)} onOpen={(s) => { setFinding(false); setOpen({ supplement: s, item: items.find((i) => i.supplementId === s.id) ?? null, mode: findMode }) }} />
+      <ProductSheet key={(open?.supplement.id ?? 'none') + (open?.mode ?? '')} data={open} date={date} onClose={() => { setOpen(null); if (productParam) router.replace('/supplements') }} onChanged={refresh} />
       <Sheet open={picking} onClose={() => setPicking(false)} title={t('supp.logIntake')}>
-        {!items.length ? <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => { setPicking(false); setFinding(true) }}>{t('supp.find')}</button>} /> : (
-          <section className="sect-b">
+        {items.length > 0 && (
+          <section className="sect-b mb-3">
             {items.map((i) => (
-              <button key={i.id} className="lrow tap" onClick={() => { setPicking(false); openItem(i) }}>
-                <span className="lrow-m"><span className="lrow-t">{i.supplement.name}</span><span className="lrow-s">{i.supplement.brand}</span></span>
-                <span className="lrow-c"><Icon name="chevronRight" /></span>
+              <button key={i.id} className="lrow tap" onClick={() => { setPicking(false); openItem(i, 'log') }}>
+                <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
+                <span className="lrow-m"><span className="lrow-t truncate">{i.supplement.name}</span><span className="lrow-s truncate">{i.supplement.brand}</span></span>
+                <span className="tag acc">{t('supp.take')}</span>
               </button>
             ))}
           </section>
         )}
+        {!items.length && <p className="small muted mb-3">{t('supp.stackEmptyHint')}</p>}
+        <button className="btn tinted" onClick={() => { setPicking(false); setFindMode('log'); setFinding(true) }}><Icon name="magnifier" /> {t('supp.logOther')}</button>
       </Sheet>
     </>
   )
@@ -213,7 +217,7 @@ const CAT_TINT: Record<string, string> = {
   omega3: 'var(--teal)',
 }
 
-function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: Supplement; item: StackItem | null } | null; date: string; onClose: () => void; onChanged: () => void }) {
+function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: Supplement; item: StackItem | null; mode: 'log' | 'manage' } | null; date: string; onClose: () => void; onChanged: () => void }) {
   const { t } = useApp()
   const item = data?.item ?? null
   const [servings, setServings] = useState<number | null>(item?.schedule?.servings ?? 1)
@@ -245,7 +249,9 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
   async function logNow() {
     if (!servings) return
     try {
-      await api('/api/v1/intakes', { body: { supplementId: s.id, servings, date, countsTowardTotals: counts } })
+      // counts as the next scheduled dose of the day that is still open
+      const next = item?.today.doses.find((d) => !d.taken)?.time ?? null
+      await api('/api/v1/intakes', { body: { supplementId: s.id, servings, date, countsTowardTotals: counts, scheduledTime: next } })
       onChanged()
       toast(t('supp.taken'))
       onClose()
@@ -260,49 +266,66 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
     onClose()
   }
 
+  // logging is the main thing; the schedule and the label fold away (open when managing the stack)
+  const logMode = data.mode === 'log'
   return (
     <Sheet open onClose={onClose} title={s.name}>
-      <div className="small muted -mt-2 mb-3">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`supp.form.${s.form}` as MessageKey)].filter(Boolean).join(' · ')}</div>
-      <div className="card !bg-surface"><SupplementLabel s={s} /></div>
-
-      <div className="flex items-end gap-2 mb-4">
-        <div className="flex-1">
-          <label className="lbl" htmlFor="ps-serv">{t('supp.servingsPerDose')}</label>
-          <NumberInput id="ps-serv" className="field on2" value={servings} onChange={setServings} />
-        </div>
-        <button className="btn primary sm !py-[13px]" onClick={logNow} disabled={!servings}><Icon name="check" /> {t('supp.logIntake')}</button>
-      </div>
+      <div className="small muted mb-3">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`supp.form.${s.form}` as MessageKey)].filter(Boolean).join(' · ')}</div>
 
       <div className="card !bg-surface">
-        <h2>{t('supp.schedule')}</h2>
-        <div className="lbl">{t('supp.times')}</div>
-        <div className="flex flex-wrap gap-2 mb-3">
-          {times.map((tm) => (
-            <button key={tm} className="chip on inline-flex items-center gap-1" onClick={() => setTimes((x) => x.filter((y) => y !== tm))} aria-label={`${tm} ×`}>{tm} <Icon name="xmark" /></button>
-          ))}
-          <span className="inline-flex gap-1">
-            <input type="time" className="field on2 !py-1 !w-[110px]" value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label={t('supp.times')} />
-            <button className="iconbtn" onClick={() => newTime && !times.includes(newTime) && setTimes((x) => [...x, newTime])} aria-label={t('common.add')}><Icon name="plus" /></button>
-          </span>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div>
+            <div className="text-[15px]">{t('supp.servingsPerDose')}</div>
+            <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${s.servingUnit}` : '–'}</div>
+          </div>
+          <div className="stepper">
+            <button onClick={() => setServings((v) => Math.max(0.5, (v ?? 1) - (v && v <= 1 ? 0.5 : 1)))} aria-label="−"><Icon name="minus" /></button>
+            <NumberInput className="stepper-in num" value={servings} onChange={setServings} ariaLabel={t('supp.servingsPerDose')} />
+            <button onClick={() => setServings((v) => (v ?? 0) + 1)} aria-label="+"><Icon name="plus" /></button>
+          </div>
         </div>
-        <div className="lbl">{t('supp.days')}</div>
-        <div className="flex flex-wrap gap-1.5 mb-3">
-          <button className={'chip' + (days.length === 0 ? ' on' : '')} onClick={() => setDays([])}>{t('supp.everyDay')}</button>
-          {DAYS.map((d) => (
-            <button key={d} className={'chip' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>{dayNames[d]}</button>
-          ))}
-        </div>
-        <div className="flex items-center justify-between gap-3 py-2">
-          <div><div className="text-[15px]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
-          <Switch checked={counts} onChange={setCounts} label={t('supp.counts')} />
-        </div>
-        <div className="flex items-center justify-between gap-3 py-2">
-          <div className="text-[15px]">{t('supp.favourite')}</div>
-          <Switch checked={fav} onChange={setFav} label={t('supp.favourite')} />
-        </div>
+        <button className="btn primary" onClick={logNow} disabled={!servings}><Icon name="check" /> {t('supp.logIntake')}</button>
       </div>
-      <button className="btn tinted mb-2" onClick={saveStack} disabled={busy}>{item ? t('common.save') : t('supp.addToStack')}</button>
-      {item && <button className="btn danger" onClick={remove}>{t('supp.remove')}</button>}
+
+      <details className="fold" open={!logMode}>
+        <summary>{t('supp.label')}</summary>
+        <div className="card !bg-surface mt-2"><SupplementLabel s={s} /></div>
+      </details>
+
+      <details className="fold" open={!logMode && !!item}>
+        <summary>{item ? t('supp.planSection') : t('supp.addToStack')}</summary>
+        <div className="card !bg-surface mt-2">
+          <div className="lbl">{t('supp.times')}</div>
+          <div className="flex flex-wrap gap-2 mb-3">
+            {times.map((tm) => (
+              <button key={tm} className="chip on inline-flex items-center gap-1" onClick={() => setTimes((x) => x.filter((y) => y !== tm))} aria-label={`${tm} ×`}>{tm} <Icon name="xmark" /></button>
+            ))}
+            <span className="inline-flex gap-1">
+              <input type="time" className="field on2 !py-1 !w-[110px]" value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label={t('supp.times')} />
+              <button className="iconbtn" onClick={() => newTime && !times.includes(newTime) && setTimes((x) => [...x, newTime])} aria-label={t('common.add')}><Icon name="plus" /></button>
+            </span>
+          </div>
+          <div className="lbl">{t('supp.days')}</div>
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            <button className={'chip' + (days.length === 0 ? ' on' : '')} onClick={() => setDays([])}>{t('supp.everyDay')}</button>
+            {DAYS.map((d) => (
+              <button key={d} className={'chip' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>{dayNames[d]}</button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2">
+            <div><div className="text-[15px]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
+            <Switch checked={counts} onChange={setCounts} label={t('supp.counts')} />
+          </div>
+          <div className="flex items-center justify-between gap-3 py-2">
+            <div className="text-[15px]">{t('supp.favourite')}</div>
+            <Switch checked={fav} onChange={setFav} label={t('supp.favourite')} />
+          </div>
+          <button className="btn tinted mt-2" onClick={saveStack} disabled={busy}>{item ? t('common.save') : t('supp.addToStack')}</button>
+          {item && <button className="btn danger mt-2" onClick={remove}>{t('supp.remove')}</button>}
+        </div>
+      </details>
     </Sheet>
   )
 }
+
+const fmtNum = (v: number) => String(Math.round(v * 100) / 100)
