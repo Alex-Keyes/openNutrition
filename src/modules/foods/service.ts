@@ -141,10 +141,27 @@ export const searchSchema = z.object({
     .optional()
     .transform((v) => v === 'true'),
   category: z.string().trim().max(80).optional(),
+  /** only products this user added */
+  mine: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
 })
 export type SearchInput = z.infer<typeof searchSchema>
 
 const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => '\\' + c)
+
+/** Catalogue categories with how many foods each holds, largest first (for browsing). */
+export async function foodCategories(db: Db, userId: string) {
+  const rows = await db
+    .select({ category: foods.category, n: sql<number>`count(*)::int` })
+    .from(foods)
+    .where(and(visibleTo(userId), isNull(foods.duplicateOf), sql`${foods.category} is not null`))
+    .groupBy(foods.category)
+    .orderBy(sql`count(*) desc`)
+    .limit(40)
+  return rows.filter((r) => r.n >= 2).map((r) => ({ name: r.category as string, count: r.n }))
+}
 
 export async function searchFoods(db: Db, userId: string, input: SearchInput): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
@@ -153,6 +170,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   if (input.hasBarcode !== undefined) where.push(input.hasBarcode ? sql`${foods.barcode} is not null` : isNull(foods.barcode))
   if (input.complete) where.push(sql`${foods.completeness} >= 0.75`)
   if (input.category) where.push(sql`${foods.category} ilike ${'%' + escapeLike(input.category) + '%'}`)
+  if (input.mine) where.push(eq(foods.createdBy, userId))
 
   let order: SQL[]
   if (key) {

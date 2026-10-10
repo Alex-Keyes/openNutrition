@@ -30,7 +30,7 @@ export function TabBar() {
         </button>
         {/* Stats sits where openGym has it, right of the centre button */}
         {tab('/stats', 'chart', t('tab.insights'))}
-        {tab('/settings', 'gear', t('tab.settings'))}
+        {tab('/foods', 'utensils', t('tab.foods'))}
       </nav>
       <AddSheet open={adding} onClose={() => setAdding(false)} />
     </>

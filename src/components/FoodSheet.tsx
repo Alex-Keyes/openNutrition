@@ -3,7 +3,6 @@
 // Used for new entries, editing entries, recipes and barcode results.
 import { useMemo, useState, type ReactNode } from 'react'
 import { nutrientsFor, type NutritionBasis } from '@/lib/nutrients/calc'
-import { CORE_CODES, type NutrientCode } from '@/lib/nutrients/registry'
 import { ConversionError } from '@/lib/nutrients/units'
 import type { MessageKey } from '@/i18n'
 import type { Entry, Food } from '@/lib/client/types'
@@ -11,9 +10,9 @@ import { api, invalidate } from '@/lib/client/api'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { NutrientRows } from './NutrientRows'
-import { DatePill, NumberInput, Sheet, Switch, toast } from './ui'
+import { DatePill, Sheet, Stepper, Switch, toast } from './ui'
 import { relDay } from '@/lib/client/format'
-import { defaultAmount, unitOptions } from './units'
+import { convertAmount, defaultAmount, quickAmounts, stepFor, unitOptions } from './units'
 
 export interface SheetFood {
   foodId: string | null
@@ -108,7 +107,6 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
   const [estimated, setEstimated] = useState(entry?.estimated ?? false)
   const [fav, setFav] = useState(!!favourite)
   const [busy, setBusy] = useState(false)
-  const [showAll, setShowAll] = useState(false)
 
   const units = useMemo(() => unitOptions(food.basis, t, imperial), [food, t, imperial])
   const result = useMemo(() => {
@@ -122,6 +120,17 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
 
   const noData = Object.keys(food.basis.nutrients).length === 0
   const basisLabel = food.basis.basisUnit === 'g' ? t('common.per100g') : food.basis.basisUnit === 'ml' ? t('common.per100ml') : t('common.perServing')
+  const slots = mealSlot === 'drinks' ? [...user.settings.mealSlots, { id: 'drinks', name: t('drinks.title') }] : user.settings.mealSlots
+  const mealName = slots.find((m) => m.id === mealSlot)?.name ?? mealSlot
+  const changeUnit = (next: string) => {
+    setAmount((a) => convertAmount(food.basis, a, unit, next, imperial))
+    setUnit(next)
+  }
+  const unitShort = (u: string) => {
+    const o = units.find((x) => x.value === u)
+    return o ? o.label : u
+  }
+  const energy = result?.ok ? result.r.nutrients.energy : undefined
 
   async function submit() {
     if (!amount || !result?.ok) return
@@ -165,24 +174,30 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
     }
   }
 
-  const codes: NutrientCode[] | undefined = showAll ? undefined : CORE_CODES
+  const macro = (c: 'protein' | 'carbohydrate' | 'fat', color: string) => {
+    const v = result?.ok ? result.r.nutrients[c] : undefined
+    return (
+      <div className="fs-macro" style={{ '--c': color } as React.CSSProperties}>
+        <span className="fs-macro-v num">{v === undefined ? <span className="miss">?</span> : fmt.num(v, v < 10 ? 1 : 0)}<small> g</small></span>
+        <span className="fs-macro-l">{t(`nutrient.${c}` as MessageKey)}</span>
+      </div>
+    )
+  }
 
   return (
     <>
-      <div className="flex items-start gap-3 mb-4">
+      <div className="flex items-start gap-3 mb-3">
         {food.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={food.imageUrl} alt="" width={56} height={56} className="rounded-[10px] object-cover bg-surface-2 flex-none" style={{ width: 56, height: 56 }} loading="lazy" referrerPolicy="no-referrer" />
+          <img src={food.imageUrl} alt="" width={52} height={52} className="rounded-[10px] object-cover bg-surface-2 flex-none" style={{ width: 52, height: 52 }} loading="lazy" referrerPolicy="no-referrer" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="!mb-1 leading-tight">{food.name}</h3>
-          <div className="small muted">
-            {[food.brand, t(`source.${food.source}` as MessageKey) ?? food.source].filter(Boolean).join(' · ')}
-          </div>
+          <h3 className="!mb-0.5 leading-tight">{food.name}</h3>
+          <div className="small muted truncate">{[food.brand, t(`source.${food.source}` as MessageKey) ?? food.source].filter(Boolean).join(' · ')}</div>
         </div>
         {food.foodId && (
-          <button className="iconbtn" onClick={toggleFav} aria-pressed={fav} aria-label={fav ? t('food.unfavourite') : t('food.favourite')}>
-            <Icon name={fav ? 'starFill' : 'star'} className={fav ? 'text-acc' : ''} />
+          <button className="iconbtn !bg-surface" onClick={toggleFav} aria-pressed={fav} aria-label={fav ? t('food.unfavourite') : t('food.favourite')}>
+            <Icon name={fav ? 'starFill' : 'star'} className={fav ? 'text-[var(--yellow)]' : ''} />
           </button>
         )}
       </div>
@@ -191,75 +206,98 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
       {noData && <div className="banner"><Icon name="warning" /><span>{t('food.noNutrition')}</span></div>}
       {food.qualityFlags?.includes('energy_inconsistent') && <div className="banner"><Icon name="warning" /><span>{t('food.energyInconsistent')}</span></div>}
 
-      <div className="flex gap-2 mb-3">
-        <div style={{ flex: '0 0 38%' }}>
-          <label className="lbl" htmlFor="fs-amount">{t('food.amount')}</label>
-          <NumberInput id="fs-amount" value={amount} onChange={setAmount} className="field on2" />
-        </div>
+      {/* amount: stepper, unit, one-tap amounts */}
+      <div className="fs-amount">
         <div className="flex-1 min-w-0">
-          <label className="lbl" htmlFor="fs-unit">{t('food.unit')}</label>
-          <select id="fs-unit" className="field on2" value={unit} onChange={(e) => setUnit(e.target.value)}>
+          <Stepper value={amount} onChange={setAmount} step={stepFor(unit)} min={0} max={100000} ariaLabel={t('food.amount')} />
+        </div>
+        <label className="pill-select">
+          <span className="truncate">{unitShort(unit)}</span>
+          <Icon name="chevronDown" />
+          <select value={unit} onChange={(e) => changeUnit(e.target.value)} aria-label={t('food.unit')}>
             {units.map((u) => (
               <option key={u.value} value={u.value}>{u.label}</option>
             ))}
             {!units.some((u) => u.value === unit) && <option value={unit}>{unit}</option>}
           </select>
+        </label>
+      </div>
+      {quickAmounts(unit).length > 0 && (
+        <div className="chips fs-quick" role="group" aria-label={t('food.quickAmounts')}>
+          {quickAmounts(unit).map((q) => (
+            <button key={q} className={'chip' + (amount === q ? ' on' : '')} onClick={() => setAmount(q)}>
+              {q === 0.5 ? '½' : q === 1.5 ? '1½' : fmt.num(q)}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* what this amount gives */}
+      <div className="fs-sum">
+        {result && !result.ok && <p className="small text-danger" role="alert">{result.message}</p>}
+        <div className="fs-energy">
+          <span className="num">{energy !== undefined ? fmt.energyNum(energy) : result?.ok ? <span className="miss">?</span> : '–'}</span>
+          <small>{fmt.energyUnit}{result?.ok && result.r.equivalent ? ` · ${fmt.grams(result.r.equivalent.quantity, result.r.equivalent.unit)}` : ''}</small>
+        </div>
+        <div className="fs-macros">
+          {macro('protein', 'var(--protein)')}
+          {macro('carbohydrate', 'var(--carbs)')}
+          {macro('fat', 'var(--fat)')}
         </div>
       </div>
-      <div className="flex gap-2 mb-3">
-        <div className="flex-1">
-          <label className="lbl" htmlFor="fs-meal">{t('food.meal')}</label>
-          <select id="fs-meal" className="field on2" value={mealSlot} onChange={(e) => setMealSlot(e.target.value)}>
-            {user.settings.mealSlots.map((m) => (
+
+      {/* where it goes */}
+      <div className="fs-where">
+        <label className="pill-select">
+          <Icon name="utensils" />
+          <span className="truncate">{mealName}</span>
+          <Icon name="chevronDown" />
+          <select value={mealSlot} onChange={(e) => setMealSlot(e.target.value)} aria-label={t('food.meal')}>
+            {slots.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
           </select>
+        </label>
+        <DatePill value={day} onChange={setDay} label={t('food.date')} format={(d) => relDay(d, t, fmt.date)} />
+      </div>
+
+      {result?.ok && (
+        <details className="fold">
+          <summary>{t('food.allNutrients')}</summary>
+          <div className="card !bg-surface mt-2 !mb-0">
+            <NutrientRows nutrients={result.r.nutrients} flags={result.r.flags} />
+          </div>
+        </details>
+      )}
+      <details className="fold">
+        <summary>{t('food.more')}</summary>
+        <div className="card !bg-surface mt-2 !mb-0">
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <span className="text-[15px]">{t('food.markEstimated')}</span>
+            <Switch checked={estimated} onChange={setEstimated} label={t('food.markEstimated')} />
+          </div>
+          <p className="small dim">
+            {t('food.attribution')}: {food.attribution ?? '-'}
+            {food.license ? ` · ${t('common.licence')}: ${food.license}` : ''} · {basisLabel}
+            {food.completeness !== undefined ? ` · ${t('food.completeness', { pct: Math.round(food.completeness * 100) })}` : ''}
+            {food.imageUrl && food.imageLicense ? ` · ${t('food.imageBy', { licence: food.imageLicense })}` : ''}
+            {food.sourceUrl && (
+              <>
+                {' · '}
+                <a href={food.sourceUrl} target="_blank" rel="noreferrer noopener">{t('common.source')}</a>
+              </>
+            )}
+          </p>
         </div>
-        <div className="flex-1">
-          <span className="lbl">{t('food.date')}</span>
-          <span className="date-field"><DatePill value={day} onChange={setDay} label={t('food.date')} format={(d) => relDay(d, t, fmt.date)} /></span>
-        </div>
-      </div>
-      <div className="flex items-center justify-between py-2 mb-2">
-        <span className="text-[15px]">{t('food.markEstimated')}</span>
-        <Switch checked={estimated} onChange={setEstimated} label={t('food.markEstimated')} />
-      </div>
-
-      <div className="card !bg-surface" style={{ marginBottom: 12 }}>
-        <h2 className="flex justify-between">
-          <span>{t('food.nutrition')} · {t('food.forAmount')}{result?.ok && result.r.equivalent ? ` (${fmt.grams(result.r.equivalent.quantity, result.r.equivalent.unit)})` : ''}</span>
-        </h2>
-        {result && !result.ok && <p className="small text-danger" role="alert">{result.message}</p>}
-        {result?.ok && (
-          <>
-            <div className="text-[30px] font-semibold tracking-tight num leading-none mb-2">
-              {result.r.nutrients.energy !== undefined ? fmt.energy(result.r.nutrients.energy) : <span className="miss text-[17px]">{t('nutrient.energy')}: {t('common.unknown')}</span>}
-            </div>
-            <NutrientRows nutrients={result.r.nutrients} flags={result.r.flags} codes={codes} />
-            <button className="btn plain xs mt-2 !px-0" onClick={() => setShowAll((s) => !s)}>
-              {showAll ? t('common.close') : t('common.more')}
-            </button>
-          </>
-        )}
-      </div>
-
-      <p className="small dim mb-4">
-        {t('food.attribution')}: {food.attribution ?? '-'}
-        {food.license ? ` · ${t('common.licence')}: ${food.license}` : ''} · {basisLabel}
-        {food.completeness !== undefined ? ` · ${t('food.completeness', { pct: Math.round(food.completeness * 100) })}` : ''}
-        {food.imageUrl && food.imageLicense ? ` · ${t('food.imageBy', { licence: food.imageLicense })}` : ''}
-        {food.sourceUrl && (
-          <>
-            {' · '}
-            <a href={food.sourceUrl} target="_blank" rel="noreferrer noopener">{t('common.source')}</a>
-          </>
-        )}
-      </p>
-
-      <button className="btn primary" onClick={submit} disabled={busy || !amount || !result?.ok}>
-        {busy ? t('common.loading') : entry ? t('food.update') : t('food.log')}
-      </button>
+      </details>
       {footer}
+
+      <div className="sheet-foot">
+        <button className="btn primary" onClick={submit} disabled={busy || !amount || !result?.ok}>
+          {busy ? t('common.loading') : entry ? t('food.update') : t('food.log')}
+          {!busy && energy !== undefined && <span className="opacity-70 font-medium">· {fmt.energy(energy)}</span>}
+        </button>
+      </div>
     </>
   )
 }

@@ -1,0 +1,418 @@
+'use client'
+// One place to find food, used twice: the Foods tab (browse, then log to the meal of the hour)
+// and "add to a meal" (the meal is set). Search sits on top and searches as you type; without a
+// query the lists below show what is quick to reach: recent, favourites, recipes, saved meals,
+// own products and the catalogue's categories.
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useApp } from './AppProvider'
+import { FoodRow } from './FoodRow'
+import { FoodSheet, sheetFoodFromFood, type SheetFood } from './FoodSheet'
+import Icon from './Icon'
+import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast } from './ui'
+import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
+import { localISO } from '@/lib/client/format'
+import type { Food, Totals } from '@/lib/client/types'
+import type { MessageKey } from '@/i18n'
+
+type View = 'recent' | 'favourites' | 'recipes' | 'meals' | 'mine' | 'categories'
+
+interface RecipeDto {
+  id: string
+  name: string
+  servings: number
+  nutrition: { perServing: Food['nutrients']; weightG: number | null; flags: Food['nutrientFlags'] }
+}
+
+function useDebounced<T>(v: T, ms: number): T {
+  const [d, setD] = useState(v)
+  useEffect(() => {
+    const id = setTimeout(() => setD(v), ms)
+    return () => clearTimeout(id)
+  }, [v, ms])
+  return d
+}
+
+export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date: string; meal: string }) {
+  const { t, user } = useApp()
+  const [q, setQ] = useState('')
+  const [category, setCategory] = useState<string | null>(null)
+  const [view, setView] = useState<View>(mode === 'browse' ? 'categories' : 'recent')
+  const [selected, setSelected] = useState<{ food: SheetFood; kind: string } | null>(null)
+  const [quick, setQuick] = useState(false)
+  const favs = useApi<{ items: Food[] }>('/api/v1/favourites')
+  const favIds = new Set(favs.data?.items.map((f) => f.id))
+  const dq = useDebounced(q.trim(), 220)
+  const searching = dq.length >= 2 || !!category
+  const pick = (f: Food, kind: string) => setSelected({ food: sheetFoodFromFood(f), kind })
+  const qs = `?date=${date}&meal=${meal}`
+
+  const views: { value: View; label: string }[] =
+    mode === 'browse'
+      ? [
+          { value: 'categories', label: t('foods.view.categories') },
+          { value: 'recent', label: t('add.tab.recent') },
+          { value: 'favourites', label: t('add.tab.favourites') },
+          { value: 'mine', label: t('foods.view.mine') },
+        ]
+      : [
+          { value: 'recent', label: t('add.tab.recent') },
+          { value: 'favourites', label: t('add.tab.favourites') },
+          { value: 'recipes', label: t('add.tab.recipes') },
+          { value: 'meals', label: t('add.tab.meals') },
+        ]
+
+  return (
+    <>
+      <div className="fb-search">
+        <span className="fb-search-i"><Icon name="magnifier" /></span>
+        <input
+          className="field"
+          type="search"
+          inputMode="search"
+          enterKeyHint="search"
+          autoFocus={mode === 'log'}
+          placeholder={t('add.searchPlaceholder')}
+          aria-label={t('add.searchPlaceholder')}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        {q && (
+          <button className="fb-clear" onClick={() => setQ('')} aria-label={t('common.clear')}>
+            <Icon name="xmark" />
+          </button>
+        )}
+      </div>
+
+      {!searching && (
+        <div className="fb-actions">
+          <Link href={`/scan${qs}`} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="barcode" /></span>{t('dash.quick.scan')}</Link>
+          {mode === 'log' ? (
+            <>
+              <Link href={`/photo${qs}`} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="camera" /></span>{t('dash.quick.photo')}</Link>
+              <button onClick={() => setQuick(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bolt" /></span>{t('add.tab.quick')}</button>
+            </>
+          ) : (
+            <>
+              <Link href="/recipes/new" className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="book" /></span>{t('add.newRecipe')}</Link>
+              <Link href="/contribute" className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="plusCircle" /></span>{t('foods.addProduct')}</Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {category && (
+        <div className="mb-3">
+          <button className="chip on inline-flex items-center gap-1.5" onClick={() => setCategory(null)}>
+            {user.locale === 'de' ? (CAT_DE[category] ?? category) : category} <Icon name="xmark" />
+          </button>
+        </div>
+      )}
+
+      {searching ? (
+        <SearchResults q={dq} category={category} onPick={(f) => pick(f, 'search')} />
+      ) : (
+        <>
+          <div className="seg-range">
+            <Segmented value={view} onChange={setView} options={views.map((v) => ({ value: v.value, label: <span className="text-[13px]">{v.label}</span> }))} />
+          </div>
+          {view === 'categories' && <Categories onPick={setCategory} />}
+          {view === 'recent' && <FoodList path="/api/v1/foods/recent" empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} />}
+          {view === 'favourites' && <FoodList path="/api/v1/favourites" empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} />}
+          {view === 'mine' && <FoodList path="/api/v1/foods?mine=true&pageSize=50" empty={t('foods.noMine')} icon="plusCircle" onPick={(f) => pick(f, 'search')} action={<Link href="/contribute" className="btn tinted sm">{t('foods.addProduct')}</Link>} />}
+          {view === 'recipes' && <Recipes onPick={(food) => setSelected({ food, kind: 'recipe' })} />}
+          {view === 'meals' && <SavedMeals date={date} meal={meal} />}
+        </>
+      )}
+
+      <FoodSheet
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        food={selected?.food ?? null}
+        date={date}
+        meal={meal}
+        sourceKind={selected?.kind}
+        favourite={selected?.food.foodId ? favIds.has(selected.food.foodId) : false}
+      />
+      <QuickSheet open={quick} onClose={() => setQuick(false)} date={date} meal={meal} />
+    </>
+  )
+}
+
+function SearchResults({ q, category, onPick }: { q: string; category: string | null; onPick: (f: Food) => void }) {
+  const { t } = useApp()
+  const [page, setPage] = useState(1)
+  const [seen, setSeen] = useState(q + '|' + category)
+  const [online, setOnline] = useState<{ provider: string; items: Food[] } | null>(null)
+  const [onlineBusy, setOnlineBusy] = useState(false)
+  const [onlineError, setOnlineError] = useState<ApiError | null>(null)
+  // a new query starts again on page one, without the previous online results
+  if (seen !== q + '|' + category) {
+    setSeen(q + '|' + category)
+    setPage(1)
+    setOnline(null)
+    setOnlineError(null)
+  }
+  const path = `/api/v1/foods?q=${encodeURIComponent(q)}&page=${page}${q.length >= 2 ? '&remember=1' : ''}${category ? `&category=${encodeURIComponent(category)}` : ''}`
+  const res = useApi<{ items: Food[]; hasMore: boolean }>(path)
+  const sources = useApi<{ sources: { id: string; live: boolean }[] }>('/api/v1/sources')
+  const live = (id: string) => !!sources.data?.sources.find((s) => s.id === id && s.live)
+
+  async function searchOnline(provider: 'off' | 'usda') {
+    setOnlineBusy(true)
+    setOnlineError(null)
+    try {
+      const r = await api<{ items: Food[] }>('/api/v1/foods/external-search', { body: { provider, q } })
+      setOnline({ provider, items: r.items })
+    } catch (e) {
+      setOnlineError(e as ApiError)
+    } finally {
+      setOnlineBusy(false)
+    }
+  }
+
+  return (
+    <>
+      {res.error && <ErrorBox error={res.error} onRetry={res.reload} t={t} />}
+      {!res.data && !res.error && <><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></>}
+      {res.data && res.data.items.length > 0 && (
+        <section className="sect-b mb-3" aria-label={t('add.tab.search')}>
+          {res.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}
+          {res.data.hasMore && (
+            <button className="lrow tap acc justify-center" onClick={() => setPage((p) => p + 1)}>
+              <span className="lrow-t">{t('foods.more')}</span>
+            </button>
+          )}
+        </section>
+      )}
+      {page > 1 && (
+        <button className="btn plain sm mb-3" onClick={() => setPage((p) => p - 1)}><Icon name="chevronLeft" /> {t('foods.previous')}</button>
+      )}
+      {res.data && res.data.items.length === 0 && <Empty icon="magnifier" title={t('add.noResults')}>{q.length >= 2 ? t('foods.noResultsHint') : null}</Empty>}
+
+      {q.length >= 2 && res.data && (
+        <div className="sect-b mt-1">
+          {live('off') && (
+            <button className="lrow tap" onClick={() => searchOnline('off')} disabled={onlineBusy}>
+              <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="globe" /></span>
+              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchOnline')}</span><span className="lrow-s">Open Food Facts</span></span>
+              <span className="lrow-c"><Icon name="chevronRight" /></span>
+            </button>
+          )}
+          {live('usda') && (
+            <button className="lrow tap" onClick={() => searchOnline('usda')} disabled={onlineBusy}>
+              <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="globe" /></span>
+              <span className="lrow-m"><span className="lrow-t">{t('add.searchUsda')}</span></span>
+              <span className="lrow-c"><Icon name="chevronRight" /></span>
+            </button>
+          )}
+          <Link className="lrow tap" href={`/contribute?name=${encodeURIComponent(q)}`}>
+            <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="plusCircle" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('add.contribute')}</span></span>
+            <span className="lrow-c"><Icon name="chevronRight" /></span>
+          </Link>
+        </div>
+      )}
+      {onlineError && <div className="mt-3"><ErrorBox error={onlineError} t={t} /></div>}
+      {online && (
+        <>
+          <div className="sec-t"><span>{t('add.onlineResults')}</span><span>{t(`source.${online.provider}` as MessageKey)}</span></div>
+          {online.items.length === 0 ? <Empty icon="globe" title={t('add.noResults')} /> : <section className="sect-b">{online.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}</section>}
+        </>
+      )}
+    </>
+  )
+}
+
+function FoodList({ path, empty, icon, onPick, action }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; action?: React.ReactNode }) {
+  const { t } = useApp()
+  const r = useApi<{ items: Food[] }>(path)
+  if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
+  if (!r.data) return <><Skeleton h={56} /><Skeleton h={56} /></>
+  if (!r.data.items.length) return <Empty icon={icon} title={empty} action={action} />
+  return <section className="sect-b">{r.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}</section>
+}
+
+const CAT_ICON: [RegExp, string, string][] = [
+  [/vegetable/i, 'leaf', 'var(--green)'],
+  [/fruit/i, 'leaf', 'var(--orange)'],
+  [/dairy|egg/i, 'drop', 'var(--blue)'],
+  [/cereal|grain|pasta|baked/i, 'bowl', 'var(--yellow)'],
+  [/legume|nut|seed/i, 'leaf', 'var(--teal)'],
+  [/fish|shellfish/i, 'drop', 'var(--indigo)'],
+  [/beef|pork|poultry|lamb|sausage|meat/i, 'utensils', 'var(--red)'],
+  [/beverage|drink/i, 'drop', 'var(--teal)'],
+  [/fat|oil/i, 'drop', 'var(--yellow)'],
+]
+
+const CAT_DE: Record<string, string> = {
+  'Vegetables and Vegetable Products': 'Gemüse',
+  'Fruits and Fruit Juices': 'Obst und Fruchtsäfte',
+  'Dairy and Egg Products': 'Milchprodukte und Eier',
+  'Cereal Grains and Pasta': 'Getreide und Teigwaren',
+  'Legumes and Legume Products': 'Hülsenfrüchte',
+  'Finfish and Shellfish Products': 'Fisch und Meeresfrüchte',
+  'Nut and Seed Products': 'Nüsse und Samen',
+  'Beef Products': 'Rindfleisch',
+  'Poultry Products': 'Geflügel',
+  'Fats and Oils': 'Fette und Öle',
+  'Pork Products': 'Schweinefleisch',
+  'Sausages and Luncheon Meats': 'Wurstwaren',
+  'Restaurant Foods': 'Restaurantgerichte',
+  'Beverages': 'Getränke',
+  'Soups, Sauces, and Gravies': 'Suppen und Saucen',
+  'Spices and Herbs': 'Gewürze und Kräuter',
+  'Lamb, Veal, and Game Products': 'Lamm, Kalb und Wild',
+  'Sweets': 'Süsswaren',
+  'Baked Products': 'Backwaren',
+}
+
+function Categories({ onPick }: { onPick: (c: string) => void }) {
+  const { t, user } = useApp()
+  const label = (c: string) => (user.locale === 'de' ? (CAT_DE[c] ?? c) : c)
+  const r = useApi<{ items: { name: string; count: number }[] }>('/api/v1/foods/categories')
+  if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
+  if (!r.data) return <><Skeleton h={56} /><Skeleton h={56} /></>
+  if (!r.data.items.length) return <Empty icon="leaf" title={t('foods.noCategories')} />
+  return (
+    <section className="sect-b">
+      {r.data.items.map((c) => {
+        const [, icon, tint] = CAT_ICON.find(([re]) => re.test(c.name)) ?? [null, 'utensils', 'var(--grey)']
+        return (
+          <button key={c.name} className="lrow tap" onClick={() => onPick(c.name)}>
+            <span className="lrow-i" style={{ '--tint': tint } as React.CSSProperties}><Icon name={icon} /></span>
+            <span className="lrow-m"><span className="lrow-t truncate">{label(c.name)}</span></span>
+            <span className="lrow-v num">{c.count}</span>
+            <span className="lrow-c"><Icon name="chevronRight" /></span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
+function Recipes({ onPick }: { onPick: (f: SheetFood) => void }) {
+  const { t, fmt } = useApp()
+  const r = useApi<{ items: RecipeDto[] }>('/api/v1/recipes')
+  if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
+  return (
+    <section className="sect-b">
+      {!r.data ? <Skeleton h={56} /> : r.data.items.map((x) => (
+        <div key={x.id} className="lrow">
+          <button
+            className="lrow-m text-start"
+            onClick={() =>
+              onPick({
+                foodId: null,
+                recipeId: x.id,
+                name: x.name,
+                brand: null,
+                source: 'recipe',
+                // the server recomputes from the recipe; this basis drives the live preview
+                basis: x.nutrition.weightG
+                  ? { basisUnit: 'g', nutrients: Object.fromEntries(Object.entries(x.nutrition.perServing).map(([k, v]) => [k, ((v as number) * x.servings * 100) / x.nutrition.weightG!])), flags: x.nutrition.flags, servings: [{ id: 'portion', label: t('recipe.perPortion'), quantity: x.nutrition.weightG / x.servings, unit: 'g' }], defaultServingId: 'portion' }
+                  : { basisUnit: 'serving', nutrients: x.nutrition.perServing, flags: x.nutrition.flags, servings: [{ id: 'portion', label: t('recipe.perPortion'), quantity: 1, unit: 'serving' }], defaultServingId: 'portion' },
+                license: null,
+                attribution: t('source.recipe'),
+              })
+            }
+          >
+            <span className="lrow-t">{x.name}</span>
+            <span className="lrow-s">{x.nutrition.perServing.energy !== undefined ? fmt.energy(x.nutrition.perServing.energy) : '?'} · {t('recipe.perPortion')}</span>
+          </button>
+          <Link className="iconbtn !bg-transparent" href={`/recipes/${x.id}`} aria-label={t('common.edit')}><Icon name="pencil" /></Link>
+        </div>
+      ))}
+      <Link href="/recipes/new" className="lrow tap acc">
+        <span className="lrow-i"><Icon name="plus" /></span>
+        <span className="lrow-t">{t('add.newRecipe')}</span>
+      </Link>
+    </section>
+  )
+}
+
+function SavedMeals({ date, meal }: { date: string; meal: string }) {
+  const { t, fmt } = useApp()
+  const router = useRouter()
+  const r = useApi<{ items: { id: string; name: string; items: unknown[]; totals: Totals }[] }>('/api/v1/saved-meals')
+  async function log(id: string) {
+    try {
+      await api(`/api/v1/saved-meals/${id}/log`, { body: { date, mealSlot: meal } })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      toast(t('common.saved'))
+      router.push(date === localISO() ? '/' : `/?date=${date}`)
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  async function remove(id: string) {
+    await api(`/api/v1/saved-meals/${id}`, { method: 'DELETE' })
+    invalidate('/api/v1/saved-meals')
+  }
+  if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
+  if (!r.data) return <Skeleton h={56} />
+  if (!r.data.items.length) return <Empty icon="bookmark" title={t('add.noMeals')}>{t('foods.mealsHint')}</Empty>
+  return (
+    <section className="sect-b">
+      {r.data.items.map((m) => (
+        <div key={m.id} className="lrow">
+          <span className="lrow-m">
+            <span className="lrow-t">{m.name}</span>
+            <span className="lrow-s">{t('dash.entries', { n: m.items.length })}{m.totals.totals.energy !== undefined ? ` · ${fmt.energy(m.totals.totals.energy)}` : ''}</span>
+          </span>
+          <button className="iconbtn !bg-transparent" onClick={() => remove(m.id)} aria-label={t('common.delete')}><Icon name="trash" /></button>
+          <button className="btn tinted xs" onClick={() => log(m.id)}>{t('add.logMeal')}</button>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+/** A quick entry: a name and the numbers off a menu or a packet, for the whole portion. */
+function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date: string; meal: string }) {
+  const { t, user } = useApp()
+  const router = useRouter()
+  const [name, setName] = useState('')
+  const [vals, setVals] = useState<Record<string, number | null>>({ energy: null, protein: null, carbohydrate: null, fat: null })
+  const [busy, setBusy] = useState(false)
+  const kj = user.energyUnit === 'kj'
+  async function save() {
+    const nutrients: Record<string, number> = {}
+    for (const [k, v] of Object.entries(vals)) if (v !== null) nutrients[k] = k === 'energy' && kj ? v / 4.184 : v
+    setBusy(true)
+    try {
+      await api('/api/v1/diary/entries', { body: { date, mealSlot: meal, custom: { name: name.trim(), nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      toast(t('add.logged', { name: name.trim() }))
+      onClose()
+      router.push(date === localISO() ? '/' : `/?date=${date}`)
+    } catch (e) {
+      toast((e as Error).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const field = (k: string, label: string) => (
+    <label key={k} className="lrow t-row" htmlFor={'q-' + k}>
+      <span className="lrow-m"><span className="lrow-t">{label}</span></span>
+      <NumberInput id={'q-' + k} value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" className="t-in num" />
+      <span className="t-u">{k === 'energy' ? (kj ? 'kJ' : 'kcal') : 'g'}</span>
+    </label>
+  )
+  return (
+    <Sheet open={open} onClose={onClose} title={t('add.quickTitle')}>
+      <p className="small muted mb-3">{t('add.quickHint')}</p>
+      <input className="field on2 mb-3" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('common.name')} aria-label={t('common.name')} />
+      <div className="sect-b !bg-surface mb-1">
+        {field('energy', t('nutrient.energy'))}
+        {field('protein', t('nutrient.protein'))}
+        {field('carbohydrate', t('nutrient.carbohydrate'))}
+        {field('fat', t('nutrient.fat'))}
+      </div>
+      <div className="sheet-foot">
+        <button className="btn primary" disabled={busy || !name.trim()} onClick={save}>{t('food.log')}</button>
+      </div>
+    </Sheet>
+  )
+}

@@ -68,6 +68,9 @@ export default function TodayPage() {
           <Link href={`/calendar?view=month&d=${date}&sel=${date}`} className="iconbtn" aria-label={t('cal.title')}>
             <Icon name="calendar" />
           </Link>
+          <Link href="/settings" className="iconbtn" aria-label={t('tab.settings')}>
+            <Icon name="gear" />
+          </Link>
         </div>
       </header>
 

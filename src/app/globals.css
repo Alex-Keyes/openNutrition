@@ -501,3 +501,39 @@ button.hm-c { cursor: pointer; }
 .stp .val i { font-style: normal; font-size: 12px; color: var(--label-2); flex: none; align-self: center; }
 .stp .num { width: 100%; min-width: 0; text-align: center; background: none; border: none; outline: none; font-size: 17px; font-weight: 500; letter-spacing: -.012em; padding: 0; height: 100%; min-height: 40px; color: var(--label); }
 .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+/* =========================================================== food sheet == */
+.fs-amount { display: flex; gap: 8px; align-items: stretch; margin-bottom: 10px; }
+.pill-select { position: relative; display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2); border-radius: 10px; padding: 0 12px; min-height: 44px; font-size: 16px; color: var(--label); max-width: 52%; flex: none; cursor: pointer; }
+.pill-select .icn { font-size: 14px; color: var(--label-2); flex: none; }
+.pill-select select { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; font-size: 16px; }
+.fs-quick { margin-bottom: 14px; }
+.fs-quick .chip { background: var(--surface); min-width: 46px; text-align: center; font-variant-numeric: tabular-nums; }
+.fs-quick .chip.on { background: var(--acc); color: var(--on-acc); }
+.fs-sum { background: var(--surface); border-radius: var(--r-card); padding: 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 14px; }
+.fs-energy { display: flex; flex-direction: column; flex: none; min-width: 92px; }
+.fs-energy .num { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.fs-energy small { color: var(--label-2); font-size: 13px; margin-top: 4px; }
+.fs-macros { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.fs-macro { display: flex; flex-direction: column; gap: 2px; padding-inline-start: 8px; border-inline-start: 3px solid var(--c); }
+.fs-macro-v { font-size: 17px; font-weight: 600; }
+.fs-macro-v small { font-size: 12px; font-weight: 400; color: var(--label-2); }
+.fs-macro-l { font-size: 11px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fs-where { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.fs-where .pill-select { max-width: 60%; }
+.fs-where .pill-date { min-height: 44px; display: inline-flex; align-items: center; border-radius: 10px; padding: 0 14px; }
+.sheet-foot { position: sticky; bottom: calc(-20px - var(--sab)); margin: 12px -18px calc(-20px - var(--sab)); padding: 10px 18px calc(12px + var(--sab)); background: linear-gradient(to top, var(--bg-el) 75%, transparent); z-index: 3; }
+:root[data-theme="light"] .sheet-foot { background: linear-gradient(to top, var(--bg) 75%, transparent); }
+.sheet.kb .sheet-foot { bottom: -12px; margin-bottom: -12px; padding-bottom: 12px; }
+.sheet-foot .btn { gap: 6px; }
+
+/* ======================================================== food browser == */
+.fb-search { position: sticky; top: calc(var(--sat) + 4px); z-index: 6; margin: 0 -4px 12px; padding: 4px; background: var(--bg); }
+.fb-search .field { padding-inline-start: 42px; padding-inline-end: 42px; }
+.fb-search-i { position: absolute; inset-inline-start: 18px; top: 50%; transform: translateY(-50%); color: var(--label-2); font-size: 18px; pointer-events: none; }
+.fb-clear { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); color: var(--label); display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
+.fb-search input::-webkit-search-cancel-button { display: none; }
+.fb-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.fb-action { display: flex; flex-direction: column; align-items: center; gap: 7px; background: var(--surface); border-radius: var(--r-card); padding: 12px 6px; font-size: 13px; text-align: center; cursor: pointer; transition: transform var(--fast) var(--ease); }
+.fb-action:active { transform: scale(0.97); }
+.fb-action .qa-i { width: 36px; height: 36px; font-size: 19px; border-radius: 10px; }

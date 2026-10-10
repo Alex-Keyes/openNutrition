@@ -63,7 +63,7 @@ export async function aiStatus(user: User) {
 async function matchCandidate(db: Db, userId: string, c: AiCandidate): Promise<Food[]> {
   const seen = new Map<string, Food>()
   for (const q of [c.name, ...c.searchTerms].slice(0, 4)) {
-    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 4, complete: false, source: undefined, hasBarcode: undefined })
+    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 4, complete: false, mine: false, source: undefined, hasBarcode: undefined })
     for (const f of r.items) if (!seen.has(f.id)) seen.set(f.id, f)
     if (seen.size >= 5) break
   }
