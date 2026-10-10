@@ -654,3 +654,9 @@ button.hm-c { cursor: pointer; }
 /* a heading with a small leading icon */
 .h-ic { display: flex; align-items: center; gap: 7px; }
 .h-ic > .icn { font-size: 1.05em; color: var(--label-2); flex: none; }
+
+/* pull to refresh */
+.ptr { position: fixed; top: calc(var(--sat) - 30px); inset-inline: 0; z-index: 46; display: flex; justify-content: center; pointer-events: none; }
+.ptr-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--label-2); box-shadow: 0 4px 14px rgb(0 0 0 / .3); font-size: 19px; }
+.ptr-dot.ready { color: var(--acc); }
+.ptr-dot.spin .icn { animation: spin .9s linear infinite; }

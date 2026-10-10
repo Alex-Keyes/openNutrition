@@ -324,6 +324,8 @@ async function send(): Promise<void> {
   let sent = 0
   const later = () => {
     retryAt = Date.now() + backoff
+    // try again on its own once the wait is over, not only on the next 20 s tick
+    setTimeout(() => void flush(), backoff + 50)
     backoff = Math.min(backoff * 2, 120_000)
   }
   const release = (id: string) => {

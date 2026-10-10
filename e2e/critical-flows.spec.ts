@@ -78,7 +78,7 @@ test('4. scan a barcode with the camera and log the product', async () => {
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('heading', { name: 'Nutella' })).toBeVisible({ timeout: 30_000 })
   await expect(dialog.getByText('Open Food Facts', { exact: false }).first()).toBeVisible()
-  await dialog.getByText('More', { exact: true }).click()
+  await dialog.getByText('Estimate & source', { exact: true }).click()
   await expect(dialog.getByText('ODbL-1.0', { exact: false })).toBeVisible()
   await dialog.getByLabel('Amount', { exact: true }).fill('15')
   await dialog.getByLabel('Unit', { exact: true }).selectOption('g')

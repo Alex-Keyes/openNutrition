@@ -127,7 +127,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
         {due.length > 0 && (
           <>
             <div className="sec-t !mt-0">
-              <span>{t('track.due')}</span>
+              <span className="h-ic"><Icon name="pill" />{t('track.due')}</span>
               {due.length > 1 && <button className="btn plain xs !px-0" onClick={takeAll}><Icon name="checkCircle" /> {t('supp.takeAll', { n: Math.min(due.length, 4) })}</button>}
             </div>
             <section className="sect-b mb-4">
@@ -146,7 +146,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
 
         {recent.data && recent.data.items.length > 0 && (
           <>
-            <div className="sec-t !mt-0"><span>{t('track.again')}</span></div>
+            <div className="sec-t !mt-0"><span className="h-ic"><Icon name="history" />{t('track.again')}</span></div>
             <section className="sect-b mb-4">
               {recent.data.items.slice(0, 4).map((f) => (
                 <FoodRow key={f.id} food={f} onClick={() => { onClose(); setFood(sheetFoodFromFood(f)) }} onQuick={() => void logLast(f, d, m, t).catch((e) => toast(errorText(e, t), true))} />
@@ -157,7 +157,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
 
         {((saved.data?.items.length ?? 0) > 0 || prevCount > 0) && (
           <>
-            <div className="sec-t !mt-0"><span>{t('add.tab.meals')}</span></div>
+            <div className="sec-t !mt-0"><span className="h-ic"><Icon name="bowl" />{t('add.tab.meals')}</span></div>
             <section className="sect-b mb-4">
               {prevCount > 0 && (
                 <button className="lrow tap" onClick={repeatYesterday}>
@@ -177,14 +177,14 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
           </>
         )}
 
-        <div className="sec-t !mt-0"><span>{t('drinks.title')}</span></div>
+        <div className="sec-t !mt-0"><span className="h-ic"><Icon name="glass" />{t('drinks.title')}</span></div>
         <div className="water-actions mb-4">
           <button className="btn tinted" onClick={() => water(250)}>+250 ml</button>
           <button className="btn tinted" onClick={() => water(500)}>+500 ml</button>
           <button className="btn" onClick={() => { onClose(); setDrink(true) }}><Icon name="plus" /> {t('drinks.other')}</button>
         </div>
 
-        <div className="sec-t !mt-0"><span>{t('insights.weight')}</span></div>
+        <div className="sec-t !mt-0"><span className="h-ic"><Icon name="scale" />{t('insights.weight')}</span></div>
         <div className="flex gap-2 mb-2">
           <NumberInput className="field on2" value={weight} onChange={setWeight} placeholder={`${t('track.weightToday')} (${fmt.weightUnit})`} ariaLabel={t('insights.weight')} />
           <button className="btn tinted sm" onClick={saveWeight} disabled={!weight}>{t('common.save')}</button>
