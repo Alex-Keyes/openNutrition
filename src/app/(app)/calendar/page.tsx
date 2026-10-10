@@ -222,13 +222,13 @@ function RingValues({ day, compact }: { day: RingDay | undefined; compact?: bool
     const c = r.metric
     const v = day.values[c]
     const goal = day.targets[c]
-    const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
-    const unit = c === 'energy' ? fmt.energyUnit : c === 'supplements' ? '' : 'g'
+    const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : c === 'water' ? fmt.num(x / 1000, 1) : fmt.num(x, 0))
+    const unit = c === 'energy' ? fmt.energyUnit : c === 'supplements' ? '' : c === 'water' ? 'l' : 'g'
     if (c === 'supplements' && !goal) return null
     return (
       <span key={c} className="cal-val" style={{ '--c': ringColor(r.color) } as React.CSSProperties}>
-        {!compact && <span className="muted">{c === 'supplements' ? t('tab.supplements') : t(`nutrient.${c}` as MessageKey)}</span>}
-        <span className="num">
+        {!compact && <span className="muted truncate">{c === 'supplements' ? t('tab.supplements') : c === 'water' ? t('drinks.water') : t(`nutrient.${c}` as MessageKey)}</span>}
+        <span className="num whitespace-nowrap">
           {day.partial.includes(c) && <span className="miss">≥ </span>}
           {v === undefined ? '?' : n(v)}
           {goal ? <span className="muted">/{n(goal)}</span> : null} {unit}
