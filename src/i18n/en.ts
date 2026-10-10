@@ -709,6 +709,10 @@ const en = {
   'ai.saveTest': 'Save and test',
   'ai.reset': 'Use the server settings again',
   'ai.setupFooter': 'Only you as the admin see this. Settings made here replace the server environment.',
+  'train.prs': '{n} PR',
+  'train.rest': 'Rest day in openGym',
+  'train.planned': 'Planned: {name}',
+  'welcome.fromOpenGym': 'From openGym',
   'weekday.short': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
 } as const
 

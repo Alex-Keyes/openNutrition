@@ -44,6 +44,8 @@ export default function CalendarPage() {
   const selected = params.get('sel')
   const [from, to] = range(view, anchor)
   const data = useApi<{ days: RingDay[] }>(`/api/v1/analytics/rings?from=${from}&to=${to}`)
+  const training = useApi<{ linked: boolean; workouts: { d: string; name: string; minutes: number | null }[] }>(`/api/v1/integration/opengym/training?from=${from}&to=${to}`)
+  const trained = new Map((training.data?.workouts ?? []).map((w) => [w.d, w]))
   const conf = userRings(user)
   const ringsFor = (d: RingDay | undefined) => ringSpecs(conf, d)
   const byDate = new Map((data.data?.days ?? []).map((d) => [d.date, d]))
@@ -109,6 +111,7 @@ export default function CalendarPage() {
                       onClick={() => (d === selected ? router.push(d === today ? '/' : `/?date=${d}`) : go('month', anchor, d))}
                     >
                       <span className="cal-n">{Number(d.slice(8))}</span>
+                      {trained.has(d) && <span className="cal-train" aria-label={trained.get(d)!.name}><Icon name="dumbbell" /></span>}
                       {!out && <ActivityRings rings={ringsFor(byDate.get(d))} size={34} animate={false} />}
                     </button>
                   )
@@ -131,6 +134,7 @@ export default function CalendarPage() {
                   <ActivityRings rings={ringsFor(day)} size={46} />
                   <span className="lrow-m">
                     <RingValues day={day} compact />
+                    {trained.has(d) && <span className="small text-acc inline-flex items-center gap-1 mt-0.5"><Icon name="dumbbell" /> {trained.get(d)!.name}</span>}
                   </span>
                   <span className="lrow-c"><Icon name="chevronRight" /></span>
                 </Link>

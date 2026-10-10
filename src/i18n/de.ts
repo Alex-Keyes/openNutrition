@@ -710,6 +710,10 @@ const de: Record<MessageKey, string> = {
   'ai.saveTest': 'Speichern und testen',
   'ai.reset': 'Wieder die Server-Einstellungen nutzen',
   'ai.setupFooter': 'Nur du als Admin siehst das. Einstellungen hier ersetzen die Server-Umgebung.',
+  'train.prs': '{n} Rekord',
+  'train.rest': 'Ruhetag in openGym',
+  'train.planned': 'Geplant: {name}',
+  'welcome.fromOpenGym': 'Aus openGym',
   'weekday.short': 'So,Mo,Di,Mi,Do,Fr,Sa',
 }
 

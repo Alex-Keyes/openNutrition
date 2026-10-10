@@ -8,7 +8,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { bodyWeights, opengymLinks, users } from '@/db/schema'
+import { bodyWeights, opengymLinks, users, type OpenGymWorkout } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 
@@ -96,7 +96,43 @@ export async function disconnect(db: Db, userId: string, removeImported: boolean
 }
 
 interface Remote {
-  state: { bodyweight?: { d?: unknown; w?: unknown }[]; unit?: unknown; targetW?: unknown } | null
+  state: {
+    bodyweight?: { d?: unknown; w?: unknown }[]
+    unit?: unknown
+    targetW?: unknown
+    workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { sets?: { done?: unknown }[] }[] }[]
+    routines?: { id?: unknown; name?: unknown }[]
+    week?: Record<string, unknown>
+    dayPlan?: Record<string, unknown>
+  } | null
+}
+
+/** Completed workouts as day summaries (the last 400 days), newest last. */
+export function remoteWorkouts(data: Remote, today = new Date().toISOString().slice(0, 10)): OpenGymWorkout[] {
+  const cutoff = new Date(Date.parse(today + 'T12:00:00Z') - 400 * 86_400_000).toISOString().slice(0, 10)
+  const out: OpenGymWorkout[] = []
+  for (const w of data.state?.workouts ?? []) {
+    if (typeof w?.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d) || w.d < cutoff) continue
+    const minutes = typeof w.start === 'number' && typeof w.end === 'number' && w.end > w.start ? Math.round((w.end - w.start) / 60_000) : null
+    const sets = (w.entries ?? []).reduce((n, e) => n + (e.sets ?? []).filter((x) => x?.done !== false).length, 0)
+    out.push({ d: w.d, name: typeof w.name === 'string' && w.name.trim() ? w.name.trim().slice(0, 60) : 'Workout', minutes: minutes && minutes < 600 ? minutes : null, sets, prs: Array.isArray(w.prs) ? w.prs.length : 0 })
+  }
+  return out.sort((a, b) => a.d.localeCompare(b.d))
+}
+
+/** What openGym plans for the next two weeks: a day override, else the weekly plan. */
+export function remotePlan(data: Remote, today = new Date().toISOString().slice(0, 10)): Record<string, string> {
+  const names = new Map((data.state?.routines ?? []).filter((r) => typeof r?.id === 'string').map((r) => [r.id as string, typeof r.name === 'string' ? r.name.slice(0, 60) : 'Workout']))
+  const plan: Record<string, string> = {}
+  for (let i = 0; i < 14; i++) {
+    const date = new Date(Date.parse(today + 'T12:00:00Z') + i * 86_400_000)
+    const iso = date.toISOString().slice(0, 10)
+    const over = data.state?.dayPlan?.[iso]
+    const id = typeof over === 'string' ? over : data.state?.week?.[String(date.getUTCDay())]
+    if (id === 'rest') plan[iso] = 'rest'
+    else if (typeof id === 'string' && names.has(id)) plan[iso] = names.get(id)!
+  }
+  return plan
 }
 
 /** openGym's weight goal (settings `targetW`, in the account's unit) in kg, or null when unset. */
@@ -135,6 +171,7 @@ export async function sync(db: Db, userId: string) {
     const body = (await r.json()) as Remote
     const remote = remoteWeights(body)
     await syncGoal(db, userId, remoteGoal(body))
+    await db.update(opengymLinks).set({ workouts: remoteWorkouts(body), plan: remotePlan(body) }).where(eq(opengymLinks.userId, userId))
 
     const local = await db.select().from(bodyWeights).where(eq(bodyWeights.userId, userId))
     const byDate = new Map(local.map((w) => [w.date, w]))
@@ -175,6 +212,13 @@ async function syncGoal(db: Db, userId: string, goalKg: number | null) {
     await db.update(users).set({ settings: { ...s, targetWeightKg: goalKg, targetWeightSource: 'opengym' } }).where(eq(users.id, userId))
   else if (goalKg === null && s.targetWeightSource === 'opengym')
     await db.update(users).set({ settings: { ...s, targetWeightKg: null, targetWeightSource: undefined } }).where(eq(users.id, userId))
+}
+
+/** Training days for the diary: completed workouts in a range and the plan from today on. */
+export async function training(db: Db, userId: string, from: string, to: string) {
+  const [link] = await db.select({ workouts: opengymLinks.workouts, plan: opengymLinks.plan }).from(opengymLinks).where(eq(opengymLinks.userId, userId))
+  if (!link) return { linked: false, workouts: [], plan: {} }
+  return { linked: true, workouts: link.workouts.filter((w) => w.d >= from && w.d <= to), plan: link.plan }
 }
 
 /** Sync quietly when the last one is older than a few hours (used when charts are opened). */

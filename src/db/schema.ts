@@ -500,8 +500,20 @@ export const opengymLinks = pgTable('opengym_links', {
   lastSyncAt: ts('last_sync_at'),
   lastError: text('last_error'),
   imported: integer('imported').notNull().default(0),
+  /** completed workouts, summarised at each sync (date, name, minutes, sets, records) */
+  workouts: jsonb('workouts').$type<OpenGymWorkout[]>().notNull().default([]),
+  /** the plan from the sync day on: ISO date -> routine name, or 'rest' */
+  plan: jsonb('plan').$type<Record<string, string>>().notNull().default({}),
   createdAt: createdAt(),
 })
+
+export interface OpenGymWorkout {
+  d: string
+  name: string
+  minutes: number | null
+  sets: number
+  prs: number
+}
 
 export const aiAnalyses = pgTable(
   'ai_analyses',

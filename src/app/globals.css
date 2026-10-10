@@ -560,3 +560,10 @@ button.hm-c { cursor: pointer; }
 .timef { background: var(--surface-2); border: none; border-radius: 8px; padding: 6px 10px; font-size: 16px; color: var(--label); outline: none; font-variant-numeric: tabular-nums; }
 .timef::-webkit-calendar-picker-indicator { filter: invert(.5); }
 :root[data-theme="light"] .timef::-webkit-calendar-picker-indicator { filter: none; }
+.train-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 12px; }
+.train-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; background: var(--surface); font-size: 13px; color: var(--label-2); }
+.train-chip .icn { font-size: 15px; color: var(--acc); }
+.train-chip.done { background: var(--acc-soft); color: var(--acc); font-weight: 500; }
+.train-chip.rest .icn { color: var(--indigo); }
+.cal-day { position: relative; }
+.cal-train { position: absolute; top: 4px; inset-inline-end: 6px; font-size: 11px; color: var(--acc); }

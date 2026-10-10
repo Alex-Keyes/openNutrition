@@ -13,7 +13,7 @@ import { Mark } from '@/components/Logo'
 import { NumberInput, Segmented, Switch, toast } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { goBack, localISO } from '@/lib/client/format'
+import { addDays, goBack, localISO } from '@/lib/client/format'
 import type { Supplement, User } from '@/lib/client/types'
 import { PACE_KG_PER_WEEK, suggestTargets, type Everyday, type Goal, type Pace, type Sex } from '@/lib/targets'
 import type { MessageKey } from '@/i18n'
@@ -56,9 +56,18 @@ export default function WelcomePage() {
   const [sex, setSex] = useState<Sex>(p?.sex ?? 'male')
   const [birthYear, setBirthYear] = useState<number | null>(p?.birthYear ?? null)
   const [height, setHeight] = useState<number | null>(p?.heightCm ? (imperial ? Math.round(p.heightCm / 2.54) : p.heightCm) : null)
-  const [weight, setWeight] = useState<number | null>(null)
+  const [weightIn, setWeight] = useState<number | null>(null)
   const [everyday, setEveryday] = useState<Everyday | null>(p?.everyday ?? null)
-  const [trainingDays, setTrainingDays] = useState<number>(p?.trainingDays ?? 3)
+  const [trainingIn, setTrainingDays] = useState<number | null>(p?.trainingDays ?? null)
+  // with openGym linked: the latest weigh-in and the training days of the last four weeks
+  const today0 = localISO()
+  const since = addDays(today0, -28)
+  const og = useApi<{ linked: boolean; workouts: { d: string }[] }>(`/api/v1/integration/opengym/training?from=${since}&to=${today0}`)
+  const lastW = useApi<{ items: { weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(today0, -60)}&to=${today0}`)
+  const ogDays = og.data?.linked && og.data.workouts.length ? Math.min(7, Math.round(new Set(og.data.workouts.map((w) => w.d)).size / 4)) : null
+  const lastKg = lastW.data?.items.at(-1)?.weightKg ?? null
+  const weight = weightIn ?? (lastKg ? Math.round((imperial ? lastKg * 2.2046226218 : lastKg) * 10) / 10 : null)
+  const trainingDays = trainingIn ?? ogDays ?? 3
   const [edits, setEdits] = useState<Record<string, number | null>>({})
   const [editing, setEditing] = useState(false)
   const [meals, setMeals] = useState<string[]>(() => {
@@ -233,7 +242,7 @@ export default function WelcomePage() {
             <div className="wz-nums stagger" style={{ '--i': 1 } as React.CSSProperties}>
               <BigNum label={t('welcome.birthYear')} value={birthYear} onChange={setBirthYear} placeholder={String(year - 28)} />
               <BigNum label={t('welcome.height')} unit={imperial ? 'in' : 'cm'} value={height} onChange={setHeight} placeholder={imperial ? '70' : '178'} />
-              <BigNum label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
+              <BigNum key={weightIn === null ? 'auto' + weight : 'own'} label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
             </div>
           </Q>
         )}
@@ -254,7 +263,7 @@ export default function WelcomePage() {
             ))}
             <div className="wz-card stagger" style={{ '--i': 3 } as React.CSSProperties}>
               <div className="font-semibold mb-1">{t('welcome.training.q')}</div>
-              <div className="small muted mb-3">{t('welcome.training.sub', { n: trainingDays })}</div>
+              <div className="small muted mb-3">{t('welcome.training.sub', { n: trainingDays })}{trainingIn === null && ogDays !== null ? ` · ${t('welcome.fromOpenGym')}` : ''}</div>
               <div className="wz-days" role="radiogroup" aria-label={t('welcome.training.q')}>
                 {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                   <button key={n} role="radio" aria-checked={trainingDays === n} className={trainingDays === n ? 'on' : ''} onClick={() => setTrainingDays(n)}>

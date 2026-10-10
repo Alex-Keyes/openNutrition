@@ -75,6 +75,7 @@ export default function TodayPage() {
         </div>
       </header>
 
+      <TrainingChip date={date} />
       <WeekStrip date={date} today={today} onPick={setDate} />
 
       {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} />}
@@ -518,5 +519,37 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
       )}
       <DrinkSheet open={sheet} onClose={() => setSheet(false)} date={date} />
     </section>
+  )
+}
+
+interface Training {
+  linked: boolean
+  workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number }[]
+  plan: Record<string, string>
+}
+
+/** What openGym says about this day: the workout done, the one planned, or a rest day. */
+function TrainingChip({ date }: { date: string }) {
+  const { t } = useApp()
+  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${date}&to=${date}`)
+  if (!r.data?.linked) return null
+  const done = r.data.workouts.filter((w) => w.d === date)
+  const planned = r.data.plan[date]
+  if (!done.length && !planned) return null
+  return (
+    <div className="train-chips">
+      {done.map((w, i) => (
+        <span key={i} className="train-chip done">
+          <Icon name="dumbbell" /> {w.name}
+          {w.minutes ? ` · ${w.minutes} min` : ''}
+          {w.prs ? ` · ${t('train.prs', { n: w.prs })}` : ''}
+        </span>
+      ))}
+      {!done.length && planned && (
+        <span className={'train-chip' + (planned === 'rest' ? ' rest' : '')}>
+          <Icon name={planned === 'rest' ? 'moon' : 'dumbbell'} /> {planned === 'rest' ? t('train.rest') : t('train.planned', { name: planned })}
+        </span>
+      )}
+    </div>
   )
 }

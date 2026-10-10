@@ -5,7 +5,8 @@ import { call, freshDb, signUp } from '../helpers'
 import { DELETE as unlink, GET as linkStatus, POST as link } from '@/app/api/v1/integration/opengym/route'
 import { POST as runSync } from '@/app/api/v1/integration/opengym/sync/route'
 import { GET as weights, POST as addWeight } from '@/app/api/v1/body-weights/route'
-import { candidates, remoteGoal, remoteWeights } from '@/modules/integration/opengym'
+import { candidates, remoteGoal, remotePlan, remoteWeights, remoteWorkouts } from '@/modules/integration/opengym'
+import { GET as trainingRoute } from '@/app/api/v1/integration/opengym/training/route'
 import { GET as me, PATCH as patchMe } from '@/app/api/v1/me/route'
 
 // a stand-in for an openGym server: health, config, pairing, /api/me and /api/data
@@ -49,6 +50,24 @@ afterAll(() => h.close())
 const list = async (cookie: string) => (await call(weights, 'GET', '/api/v1/body-weights?from=2026-01-01&to=2026-12-31', { cookie })).json.items as { date: string; weightKg: number; source: string }[]
 
 describe('openGym body weight link', () => {
+  it('summarises workouts and reads the plan for the coming days', () => {
+    const state = {
+      workouts: [
+        { d: '2026-10-08', name: 'Push', start: 0, end: 52 * 60_000, prs: ['bench'], entries: [{ sets: [{ done: true }, { done: true }] }, { sets: [{ done: true }, { done: false }] }] },
+        { d: '2024-01-01', name: 'Old', entries: [] },
+        { d: 'nope', name: 'Bad' },
+      ],
+      routines: [{ id: 'r1', name: 'Pull' }, { id: 'r2', name: 'Legs' }],
+      week: { '6': 'r1', '0': 'r2' },
+      dayPlan: { '2026-10-12': 'rest' },
+    }
+    expect(remoteWorkouts({ state }, '2026-10-10')).toEqual([{ d: '2026-10-08', name: 'Push', minutes: 52, sets: 3, prs: 1 }])
+    const plan = remotePlan({ state }, '2026-10-10') // a Saturday
+    expect(plan['2026-10-10']).toBe('Pull')
+    expect(plan['2026-10-11']).toBe('Legs')
+    expect(plan['2026-10-12']).toBe('rest')
+    expect(plan['2026-10-13']).toBeUndefined()
+  })
   it('reads the weight goal in kg', () => {
     expect(remoteGoal({ state: { unit: 'lb', targetW: 172 } })).toBe(78)
     expect(remoteGoal({ state: { unit: 'kg', targetW: null } })).toBeNull()
@@ -86,6 +105,12 @@ describe('openGym body weight link', () => {
     expect(s.json).toMatchObject({ changed: 1, removed: 1 })
     rows = await list(u.cookie)
     expect(rows.map((r) => [r.date, r.weightKg])).toEqual([['2026-10-01', 79.8], ['2026-10-02', 79.5]])
+
+    // training days come along with the sync
+    Object.assign(remote, { workouts: [{ d: '2026-10-03', name: 'Push', start: 0, end: 3_600_000, entries: [] }] })
+    await call(runSync, 'POST', '/x', { cookie: u.cookie })
+    const tr = await call(trainingRoute, 'GET', '/x?from=2026-10-01&to=2026-10-05', { cookie: u.cookie })
+    expect(tr.json).toMatchObject({ linked: true, workouts: [{ d: '2026-10-03', name: 'Push', minutes: 60 }] })
 
     // the weight goal follows openGym, and leaves with it
     remote.targetW = 76.5
