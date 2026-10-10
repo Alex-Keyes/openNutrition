@@ -16,13 +16,18 @@ interface DetectorLike {
 
 const NATIVE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
 
-export function BarcodeScanner({ onDetected, paused }: { onDetected: (code: string, format: BarcodeFormat) => void; paused: boolean }) {
+/** `rearm` changes when the user asks to scan again; until then a code that was already reported is ignored. */
+export function BarcodeScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: string, format: BarcodeFormat) => void; paused: boolean; rearm?: number }) {
   const { t } = useApp()
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<ScanError | null>(null)
   const [attempt, setAttempt] = useState(0)
   const pausedRef = useRef(paused)
   const cb = useRef(onDetected)
+  const last = useRef('')
+  useEffect(() => {
+    last.current = ''
+  }, [rearm])
   useEffect(() => {
     pausedRef.current = paused
     cb.current = onDetected
@@ -33,13 +38,11 @@ export function BarcodeScanner({ onDetected, paused }: { onDetected: (code: stri
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | null = null
     let zxingStop: (() => void) | null = null
-    const last = { code: '', at: 0 }
     const emit = (code: string, format: string) => {
-      const now = Date.now()
-      // the same code is seen many times a second: report it once, and not while paused
-      if (pausedRef.current || (code === last.code && now - last.at < 3000)) return
-      last.code = code
-      last.at = now
+      // the same code is seen many times a second while the camera rests on it: report it
+      // once, and not while paused; it becomes reportable again only after `rearm` changes
+      if (pausedRef.current || code === last.current) return
+      last.current = code
       if (navigator.vibrate) navigator.vibrate(30)
       cb.current(code, (NATIVE_FORMATS.includes(format) ? format : 'unknown') as BarcodeFormat)
     }

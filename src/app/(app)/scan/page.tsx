@@ -32,6 +32,11 @@ export default function ScanPage() {
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [manual, setManual] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [rearm, setRearm] = useState(0)
+  const again = () => {
+    setState({ kind: 'idle' })
+    setRearm((n) => n + 1)
+  }
   const busy = useRef(false)
 
   const lookup = useCallback(
@@ -72,7 +77,7 @@ export default function ScanPage() {
   return (
     <>
       <Header title={t('scan.title')} back={{ label: t('common.back'), onClick: () => router.back() }} />
-      <BarcodeScanner onDetected={lookup} paused={paused} />
+      <BarcodeScanner onDetected={lookup} paused={paused} rearm={rearm} />
       <p className="small muted mb-4">{t('scan.permission')}</p>
 
       <form
@@ -106,7 +111,7 @@ export default function ScanPage() {
             <div className="font-semibold mb-3">{state.food.name}</div>
             <div className="grid grid-cols-2 gap-2">
               <button className="btn tinted" onClick={() => setSheetOpen(true)}>{t('food.log')}</button>
-              <button className="btn" onClick={() => setState({ kind: 'idle' })}>{t('scan.again')}</button>
+              <button className="btn" onClick={again}>{t('scan.again')}</button>
             </div>
           </div>
         )}
@@ -125,7 +130,7 @@ export default function ScanPage() {
               <Link className="btn" href={`/add?date=${date}&meal=${meal}`}><Icon name="magnifier" /> {t('add.tab.search')}</Link>
               <div className="grid grid-cols-2 gap-2">
                 {state.errors.length > 0 && <button className="btn" onClick={() => lookup(state.code)}>{t('common.retry')}</button>}
-                <button className="btn" onClick={() => setState({ kind: 'idle' })}>{t('scan.again')}</button>
+                <button className="btn" onClick={again}>{t('scan.again')}</button>
               </div>
             </div>
           </div>
@@ -139,7 +144,7 @@ export default function ScanPage() {
         date={date}
         meal={meal}
         sourceKind="barcode"
-        onLogged={() => setState({ kind: 'idle' })}
+        onLogged={again}
       />
     </>
   )

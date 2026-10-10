@@ -121,7 +121,9 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
   const servings: Serving[] = []
   for (const p of food.foodPortions ?? []) {
     if (!p || !(p.gramWeight > 0)) continue
-    const unitName = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : ''
+    const raw = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : ''
+    // RACC = FDA "reference amount customarily consumed"
+    const unitName = raw === 'RACC' ? 'reference serving' : raw
     const label = [p.amount ?? p.value ?? '', unitName, p.modifier || p.portionDescription || ''].join(' ').replace(/\s+/g, ' ').trim()
     servings.push({ id: `p${p.id ?? servings.length}`, label: (label || `${p.gramWeight} g`).slice(0, 80), quantity: p.gramWeight, unit: 'g' })
   }
