@@ -1,0 +1,481 @@
+// Database schema (PostgreSQL, Drizzle ORM).
+//
+// Conventions:
+//  - Every user-owned row has user_id with ON DELETE CASCADE, so account deletion is one statement.
+//  - Nutrient values are jsonb maps keyed by registry code (src/lib/nutrients/registry.ts),
+//    canonical units. An absent key is unknown; 0 is a measured zero.
+//  - Diary entries and supplement intakes carry a snapshot of the record they were logged from,
+//    so editing or re-importing a catalogue record never rewrites history.
+//  - IDs are UUIDs and stable: they are part of the public API contract (docs/integration-opengym.md).
+
+import { sql } from 'drizzle-orm'
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  real,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
+import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
+import type { Serving } from '@/lib/nutrients/calc'
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
+const createdAt = () => ts('created_at').notNull().defaultNow()
+const updatedAt = () => ts('updated_at').notNull().defaultNow()
+
+// ------------------------------------------------------------------ accounts --
+
+export interface UserSettings {
+  mealSlots: { id: string; name: string }[]
+  /** How long meal photos sent for AI analysis are kept: 0 = deleted right after analysis. */
+  photoRetentionDays: number
+  /** The user has read which provider receives their meal photos. */
+  aiPhotoConsent: boolean
+  showMicronutrients: string[]
+}
+
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  displayName: text('display_name').notNull(),
+  role: text('role', { enum: ['user', 'admin'] }).notNull().default('user'),
+  locale: text('locale').notNull().default('en'),
+  unitSystem: text('unit_system', { enum: ['metric', 'imperial'] }).notNull().default('metric'),
+  energyUnit: text('energy_unit', { enum: ['kcal', 'kj'] }).notNull().default('kcal'),
+  theme: text('theme', { enum: ['system', 'dark', 'light'] }).notNull().default('dark'),
+  settings: jsonb('settings').$type<UserSettings>().notNull(),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    /** sha256 of the cookie token; the token itself is never stored. */
+    id: text('id').primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: ts('expires_at').notNull(),
+    createdAt: createdAt(),
+    lastSeenAt: ts('last_seen_at').notNull().defaultNow(),
+    userAgent: text('user_agent'),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId)],
+)
+
+/** Personal access tokens for the versioned integration API (e.g. a future openGym link). */
+export const apiTokens = pgTable(
+  'api_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    /** Last four characters, so the user can tell tokens apart. */
+    hint: text('hint').notNull(),
+    scopes: jsonb('scopes').$type<string[]>().notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: ts('last_used_at'),
+    revokedAt: ts('revoked_at'),
+  },
+  (t) => [index('api_tokens_user_idx').on(t.userId)],
+)
+
+export interface MacroTargets {
+  energy?: number
+  protein?: number
+  carbohydrate?: number
+  fat?: number
+  fibre?: number
+  sugars?: number
+  sodium?: number
+}
+
+/** Targets are versioned by date so history is compared with the target that applied then. */
+export const nutritionTargets = pgTable(
+  'nutrition_targets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    effectiveFrom: date('effective_from', { mode: 'string' }).notNull(),
+    targets: jsonb('targets').$type<MacroTargets>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('targets_user_date_uq').on(t.userId, t.effectiveFrom)],
+)
+
+// ----------------------------------------------------------------- catalogue --
+
+export type FoodSource = 'usda' | 'off' | 'swiss' | 'user'
+
+export const importRuns = pgTable('import_runs', {
+  id: serial('id').primaryKey(),
+  source: text('source').notNull(),
+  sourceVersion: text('source_version'),
+  fileName: text('file_name'),
+  status: text('status', { enum: ['running', 'done', 'failed'] }).notNull().default('running'),
+  stats: jsonb('stats').$type<Record<string, number>>().notNull().default({}),
+  error: text('error'),
+  startedAt: ts('started_at').notNull().defaultNow(),
+  finishedAt: ts('finished_at'),
+})
+
+export const foods = pgTable(
+  'foods',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    source: text('source').$type<FoodSource>().notNull(),
+    sourceId: text('source_id').notNull(),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    category: text('category'),
+    /** Canonical GTIN (see src/lib/barcode.ts); aliases live in food_barcodes. */
+    barcode: text('barcode'),
+    basisUnit: text('basis_unit', { enum: ['g', 'ml', 'serving'] }).notNull(),
+    nutrients: jsonb('nutrients').$type<NutrientMap>().notNull(),
+    nutrientFlags: jsonb('nutrient_flags').$type<NutrientFlags>().notNull().default({}),
+    density: real('density'),
+    servings: jsonb('servings').$type<Serving[]>().notNull().default([]),
+    defaultServingId: text('default_serving_id'),
+    packageQuantity: real('package_quantity'),
+    packageUnit: text('package_unit', { enum: ['g', 'ml'] }),
+    ingredientsText: text('ingredients_text'),
+    imageUrl: text('image_url'),
+    imageLicense: text('image_license'),
+    license: text('license').notNull(),
+    attribution: text('attribution').notNull(),
+    sourceUrl: text('source_url'),
+    language: text('language'),
+    completeness: real('completeness').notNull().default(0),
+    qualityFlags: jsonb('quality_flags').$type<string[]>().notNull().default([]),
+    status: text('status', { enum: ['active', 'pending', 'rejected'] }).notNull().default('active'),
+    /** Set for user contributions; pending records are visible to their author only. */
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewNote: text('review_note'),
+    /** Set by duplicate detection when a reviewer confirms two records are the same product. */
+    duplicateOf: uuid('duplicate_of'),
+    /** Lowercased, accent-free name + brand + synonyms for trigram search. */
+    searchText: text('search_text').notNull(),
+    importRunId: integer('import_run_id').references(() => importRuns.id, { onDelete: 'set null' }),
+    importedAt: ts('imported_at').notNull().defaultNow(),
+    sourceUpdatedAt: ts('source_updated_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('foods_source_uq').on(t.source, t.sourceId),
+    index('foods_barcode_idx').on(t.barcode),
+    index('foods_status_idx').on(t.status),
+    index('foods_search_trgm').using('gin', sql`${t.searchText} gin_trgm_ops`),
+  ],
+)
+
+export const foodBarcodes = pgTable(
+  'food_barcodes',
+  {
+    barcode: text('barcode').notNull(),
+    foodId: uuid('food_id').notNull().references(() => foods.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.barcode, t.foodId] }), index('food_barcodes_barcode_idx').on(t.barcode)],
+)
+
+export const favouriteFoods = pgTable(
+  'favourite_foods',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    foodId: uuid('food_id').notNull().references(() => foods.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
+)
+
+export const recentSearches = pgTable(
+  'recent_searches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    query: text('query').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('recent_searches_uq').on(t.userId, t.query)],
+)
+
+// ------------------------------------------------------------------- recipes --
+
+export interface FoodSnapshot {
+  foodId: string | null
+  recipeId?: string | null
+  source: string
+  sourceId: string | null
+  name: string
+  brand: string | null
+  basisUnit: 'g' | 'ml' | 'serving'
+  nutrients: NutrientMap
+  flags: NutrientFlags
+  density: number | null
+  servings: Serving[]
+  defaultServingId: string | null
+  packageQuantity: { quantity: number; unit: 'g' | 'ml' } | null
+  license: string | null
+  attribution: string | null
+  /** catalogue updated_at when the snapshot was taken */
+  capturedFrom: string | null
+}
+
+export const recipes = pgTable(
+  'recipes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    servings: real('servings').notNull().default(1),
+    cookedWeightG: real('cooked_weight_g'),
+    notes: text('notes'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('recipes_user_idx').on(t.userId)],
+)
+
+export const recipeIngredients = pgTable(
+  'recipe_ingredients',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    recipeId: uuid('recipe_id').notNull().references(() => recipes.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    foodId: uuid('food_id').references(() => foods.id, { onDelete: 'set null' }),
+    amount: real('amount').notNull(),
+    unit: text('unit').notNull(),
+    snapshot: jsonb('snapshot').$type<FoodSnapshot>().notNull(),
+  },
+  (t) => [index('recipe_ingredients_recipe_idx').on(t.recipeId)],
+)
+
+// --------------------------------------------------------------------- diary --
+
+export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal'
+
+export const diaryEntries = pgTable(
+  'diary_entries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    mealSlot: text('meal_slot').notNull(),
+    position: integer('position').notNull().default(0),
+    foodId: uuid('food_id').references(() => foods.id, { onDelete: 'set null' }),
+    recipeId: uuid('recipe_id').references(() => recipes.id, { onDelete: 'set null' }),
+    sourceKind: text('source_kind').$type<EntrySourceKind>().notNull(),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    amount: real('amount').notNull(),
+    unit: text('unit').notNull(),
+    equivalentQuantity: real('equivalent_quantity'),
+    equivalentUnit: text('equivalent_unit', { enum: ['g', 'ml'] }),
+    /** Nutrients for the logged amount (already scaled). */
+    nutrients: jsonb('nutrients').$type<NutrientMap>().notNull(),
+    nutrientFlags: jsonb('nutrient_flags').$type<NutrientFlags>().notNull().default({}),
+    snapshot: jsonb('snapshot').$type<FoodSnapshot>().notNull(),
+    /** Portion estimated (AI photo, eyeballed custom entry) rather than weighed. */
+    estimated: boolean('estimated').notNull().default(false),
+    aiAnalysisId: uuid('ai_analysis_id'),
+    note: text('note'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index('diary_user_date_idx').on(t.userId, t.date), index('diary_user_food_idx').on(t.userId, t.foodId)],
+)
+
+export interface SavedMealItem {
+  foodId: string | null
+  recipeId: string | null
+  name: string
+  amount: number
+  unit: string
+  snapshot: FoodSnapshot
+}
+
+export const savedMeals = pgTable(
+  'saved_meals',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    items: jsonb('items').$type<SavedMealItem[]>().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('saved_meals_user_idx').on(t.userId)],
+)
+
+// --------------------------------------------------------------- supplements --
+
+export type SupplementCategory = 'creatine' | 'protein' | 'preworkout' | 'electrolyte' | 'vitamin' | 'mineral' | 'multivitamin' | 'omega3' | 'other'
+
+export const supplements = pgTable(
+  'supplements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** null = shared catalogue record (DSLD import); otherwise a user's own product. */
+    ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
+    source: text('source', { enum: ['dsld', 'user', 'off'] }).notNull(),
+    sourceId: text('source_id').notNull(),
+    brand: text('brand'),
+    name: text('name').notNull(),
+    category: text('category').$type<SupplementCategory>().notNull().default('other'),
+    form: text('form', { enum: ['powder', 'capsule', 'tablet', 'softgel', 'liquid', 'gummy', 'other'] }).notNull().default('other'),
+    servingQuantity: real('serving_quantity').notNull().default(1),
+    servingUnit: text('serving_unit').notNull().default('serving'),
+    servingWeightG: real('serving_weight_g'),
+    servingsPerContainer: real('servings_per_container'),
+    barcode: text('barcode'),
+    license: text('license').notNull(),
+    attribution: text('attribution').notNull(),
+    sourceUrl: text('source_url'),
+    searchText: text('search_text').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex('supplements_source_uq').on(t.source, t.sourceId),
+    index('supplements_barcode_idx').on(t.barcode),
+    index('supplements_owner_idx').on(t.ownerId),
+    index('supplements_search_trgm').using('gin', sql`${t.searchText} gin_trgm_ops`),
+  ],
+)
+
+/**
+ * One declared ingredient per row.
+ *  amountBasis = 'nutrient':  `amount` IS the nutrient (US Supplement Facts declare minerals as
+ *                             the element: "Magnesium 200 mg (as citrate)"), or a macro like protein.
+ *  amountBasis = 'compound':  `amount` is the weight of a chemical form ("Magnesium citrate 1000 mg").
+ *                             elementalAmount is filled only when declared or calculable exactly.
+ *  amountBasis = 'ingredient': a non-nutrient ingredient (caffeine, beta-alanine, botanicals).
+ */
+export const supplementIngredients = pgTable(
+  'supplement_ingredients',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    supplementId: uuid('supplement_id').notNull().references(() => supplements.id, { onDelete: 'cascade' }),
+    position: integer('position').notNull().default(0),
+    name: text('name').notNull(),
+    amount: real('amount'),
+    unit: text('unit'),
+    form: text('form'),
+    amountBasis: text('amount_basis', { enum: ['nutrient', 'compound', 'ingredient'] }).notNull(),
+    nutrientCode: text('nutrient_code'),
+    /** In the nutrient's canonical unit. */
+    elementalAmount: real('elemental_amount'),
+    elementalSource: text('elemental_source', { enum: ['declared', 'calculated'] }),
+    notes: text('notes'),
+  },
+  (t) => [index('supplement_ingredients_supp_idx').on(t.supplementId)],
+)
+
+export interface SupplementSchedule {
+  /** HH:MM local times */
+  times: string[]
+  /** 0 = Sunday … 6 = Saturday; empty = every day */
+  days: number[]
+  servings: number
+}
+
+export const userSupplements = pgTable(
+  'user_supplements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    supplementId: uuid('supplement_id').notNull().references(() => supplements.id, { onDelete: 'cascade' }),
+    schedule: jsonb('schedule').$type<SupplementSchedule>(),
+    favourite: boolean('favourite').notNull().default(false),
+    countsTowardTotals: boolean('counts_toward_totals').notNull().default(true),
+    notes: text('notes'),
+    active: boolean('active').notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('user_supplements_uq').on(t.userId, t.supplementId)],
+)
+
+export interface SupplementSnapshot {
+  supplementId: string
+  brand: string | null
+  name: string
+  category: SupplementCategory
+  servingQuantity: number
+  servingUnit: string
+  servingWeightG: number | null
+  source: string
+  license: string
+  ingredients: {
+    name: string
+    amount: number | null
+    unit: string | null
+    form: string | null
+    amountBasis: 'nutrient' | 'compound' | 'ingredient'
+    nutrientCode: string | null
+    elementalAmount: number | null
+    elementalSource: 'declared' | 'calculated' | null
+  }[]
+}
+
+export const supplementIntakes = pgTable(
+  'supplement_intakes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    supplementId: uuid('supplement_id').references(() => supplements.id, { onDelete: 'set null' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    takenAt: ts('taken_at').notNull().defaultNow(),
+    /** The schedule slot this intake fulfils ("08:00"), if it was a scheduled dose. */
+    scheduledTime: text('scheduled_time'),
+    servings: real('servings').notNull(),
+    countsTowardTotals: boolean('counts_toward_totals').notNull().default(true),
+    /** Nutrient contribution, computed only from declared or exactly calculated amounts. */
+    nutrients: jsonb('nutrients').$type<NutrientMap>().notNull(),
+    nutrientFlags: jsonb('nutrient_flags').$type<NutrientFlags>().notNull().default({}),
+    snapshot: jsonb('snapshot').$type<SupplementSnapshot>().notNull(),
+    notes: text('notes'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('intakes_user_date_idx').on(t.userId, t.date)],
+)
+
+// --------------------------------------------------------------- body + AI --
+
+export const bodyWeights = pgTable(
+  'body_weights',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    weightKg: real('weight_kg').notNull(),
+    note: text('note'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
+)
+
+export const aiAnalyses = pgTable(
+  'ai_analyses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    model: text('model').notNull(),
+    status: text('status', { enum: ['done', 'failed', 'confirmed', 'discarded'] }).notNull(),
+    imagePath: text('image_path'),
+    imageExpiresAt: ts('image_expires_at'),
+    result: jsonb('result'),
+    error: text('error'),
+    createdAt: createdAt(),
+    confirmedAt: ts('confirmed_at'),
+  },
+  (t) => [index('ai_analyses_user_idx').on(t.userId)],
+)
