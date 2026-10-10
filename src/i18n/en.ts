@@ -718,6 +718,7 @@ const en = {
   'og.disconnectConfirm': 'Disconnect openGym and remove the weigh-ins it brought? Weights you entered here stay.',
   'push.water.done': 'Logged: 250 ml water',
   'push.water.doneBody': '{drank} of {goal} l today.',
+  'common.undo': 'Undo',
   'weekday.short': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
 } as const
 

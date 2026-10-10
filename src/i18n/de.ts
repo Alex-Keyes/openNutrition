@@ -719,6 +719,7 @@ const de: Record<MessageKey, string> = {
   'og.disconnectConfirm': 'openGym trennen und die von dort geholten Gewichtseinträge entfernen? Hier eingetragene Gewichte bleiben.',
   'push.water.done': 'Eingetragen: 250 ml Wasser',
   'push.water.doneBody': 'Heute {drank} von {goal} l.',
+  'common.undo': 'Rückgängig',
   'weekday.short': 'So,Mo,Di,Mi,Do,Fr,Sa',
 }
 

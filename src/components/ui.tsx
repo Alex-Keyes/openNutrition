@@ -342,18 +342,19 @@ export function Bar({ value, max, color, label }: { value: number; max: number |
 
 // -------------------------------------------------------------------- toast --
 
-type ToastMsg = { id: number; text: string; bad?: boolean }
+type ToastMsg = { id: number; text: string; bad?: boolean; action?: { label: string; run: () => void } }
 let toasts: ToastMsg[] = []
 const toastSubs = new Set<() => void>()
 let tid = 0
-export function toast(text: string, bad = false) {
-  const t = { id: ++tid, text, bad }
+/** A short message at the bottom; with `action`, a button (Undo) and a little more time. */
+export function toast(text: string, bad = false, action?: { label: string; run: () => void }) {
+  const t = { id: ++tid, text, bad, action }
   toasts = [...toasts, t]
   toastSubs.forEach((f) => f())
   setTimeout(() => {
     toasts = toasts.filter((x) => x.id !== t.id)
     toastSubs.forEach((f) => f())
-  }, 2600)
+  }, action ? 5000 : 2600)
 }
 export function Toaster() {
   const list = useSyncExternalStore(
@@ -370,6 +371,18 @@ export function Toaster() {
     <div className={'toast' + (last.bad ? ' bad' : '')} role="status" aria-live="polite">
       <Icon name={last.bad ? 'warning' : 'checkCircle'} />
       {last.text}
+      {last.action && (
+        <button
+          className="toast-act"
+          onClick={() => {
+            last.action!.run()
+            toasts = toasts.filter((x) => x.id !== last.id)
+            toastSubs.forEach((f) => f())
+          }}
+        >
+          {last.action.label}
+        </button>
+      )}
     </div>
   )
 }

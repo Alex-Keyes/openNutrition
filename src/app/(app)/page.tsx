@@ -9,6 +9,7 @@ import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
+import { SwipeRow } from '@/components/SwipeRow'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -42,6 +43,45 @@ export default function TodayPage() {
   const tg = targets.data?.current ?? null
   const totals: Totals | undefined = day.data ? (scope === 'combined' ? day.data.totals.combined : day.data.totals.food) : undefined
   const hasSupplements = !!day.data && day.data.totals.supplements.count > 0
+
+  async function removeEntry(e: Entry) {
+    try {
+      await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      toast(t('common.deleted'), false, { label: t('common.undo'), run: () => void restoreEntry(e) })
+    } catch (err) {
+      toast((err as Error).message, true)
+    }
+  }
+  /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
+  async function restoreEntry(e: Entry) {
+    const s = e.snapshot
+    try {
+      await api('/api/v1/diary/entries', {
+        body: {
+          date: e.date,
+          mealSlot: e.mealSlot,
+          amount: e.amount,
+          unit: e.unit,
+          sourceKind: 'copy',
+          estimated: e.estimated,
+          ...(e.recipeId ? { recipeId: e.recipeId } : e.foodId ? { foodId: e.foodId } : { snapshot: { name: e.name, brand: e.brand, source: s.source, basisUnit: s.basisUnit, nutrients: s.nutrients, servings: s.servings, defaultServingId: s.defaultServingId, license: s.license, attribution: s.attribution } }),
+        },
+      })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+    } catch (err) {
+      toast((err as Error).message, true)
+    }
+  }
+  async function duplicateEntry(e: Entry) {
+    try {
+      await api(`/api/v1/diary/entries/${e.id}/duplicate`, { body: {} })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      toast(t('common.saved'))
+    } catch (err) {
+      toast((err as Error).message, true)
+    }
+  }
 
   async function copyFrom(fromDate: string, fromMeal?: string, toMeal?: string) {
     try {
@@ -148,7 +188,8 @@ export default function TodayPage() {
             </Link>
           </div>
           {m.entries.map((e) => (
-            <button key={e.id} className="lrow tap" onClick={() => setEditing(e)}>
+            <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
+            <button className="lrow tap" onClick={() => setEditing(e)}>
               <span className="lrow-m">
                 <span className="lrow-t truncate">{e.name}</span>
                 <span className="lrow-s truncate">
@@ -159,6 +200,7 @@ export default function TodayPage() {
               </span>
               <span className="lrow-v num">{e.nutrients.energy !== undefined ? fmt.energyNum(e.nutrients.energy) : <span className="miss">?</span>}</span>
             </button>
+            </SwipeRow>
           ))}
         </section>
       ))}

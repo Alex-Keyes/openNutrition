@@ -567,3 +567,25 @@ button.hm-c { cursor: pointer; }
 .train-chip.rest .icn { color: var(--indigo); }
 .cal-day { position: relative; }
 .cal-train { position: absolute; top: 4px; inset-inline-end: 6px; font-size: 11px; color: var(--acc); }
+
+/* ===================================== swipe rows (from openGym's index.css) == */
+.swrow { position: relative; overflow: hidden; touch-action: pan-y; -webkit-touch-callout: none; }
+.swrow.dragging { -webkit-user-select: none; user-select: none; }
+.swfront { position: relative; z-index: 1; background: var(--surface); }
+.swrow.dragging .swfront, .swrow.go-del .swfront, .swrow.go-cp .swfront { will-change: transform; }
+.swpane { position: absolute; top: 0; bottom: 0; width: 0; overflow: hidden; z-index: 0; }
+.swpane.del { inset-inline-end: 0; background: color-mix(in srgb, var(--red) 22%, var(--surface)); }
+.swpane.cp { inset-inline-start: 0; background: var(--acc-soft); }
+.swpane button { position: absolute; top: 0; bottom: 0; width: 76px; padding: 0; color: #fff; transition: width .16s var(--ease); cursor: pointer; }
+.swpane.del button { inset-inline-end: 0; background: var(--red); }
+.swpane.cp button { inset-inline-start: 0; background: var(--acc); color: var(--on-acc); }
+.swpane.armed button { width: 100%; }
+.swpane .lab { position: absolute; top: 0; bottom: 0; width: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; }
+.swpane.del .lab { inset-inline-start: 0; }
+.swpane.cp .lab { inset-inline-end: 0; }
+.swpane .lab .icn { font-size: 21px; transform: scale(.8); transition: transform .16s var(--ease); }
+.swpane .lab b { font-weight: 500; }
+.swpane.armed .lab .icn { transform: scale(1); }
+.swpane.armed .lab b { font-weight: 800; }
+.swrow + .swrow .lrow::before { content: ''; position: absolute; inset-inline-start: 14px; inset-inline-end: 0; top: 0; height: 0.5px; background: var(--sep); }
+.toast button.toast-act { margin-inline-start: 6px; color: var(--acc); font-weight: 600; pointer-events: auto; cursor: pointer; }
