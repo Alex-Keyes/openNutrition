@@ -64,6 +64,8 @@ export interface Totals {
 
 export interface Entry {
   id: string
+  /** logged offline, not sent yet (see outbox.ts) */
+  pending?: boolean
   date: string
   mealSlot: string
   foodId: string | null

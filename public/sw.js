@@ -3,12 +3,42 @@
 //  - pages: network first, falling back to the cached page or /offline
 //  - read-only API GETs used by the main screens: network first, cached copy when offline,
 //    so the last-seen day stays readable without a connection
-// Writes are never queued: the UI says that changes need a connection.
-const VERSION = 'on-v2'
+// Writes are queued by the app itself (src/lib/client/outbox.ts), not here: iOS has no
+// background sync, so the page sends them when it is open and online again.
+// After sign-in the app asks the worker to warm the main screens, so they open offline too.
+const VERSION = 'on-v3'
 const STATIC = `${VERSION}-static`
 const PAGES = `${VERSION}-pages`
 const API = `${VERSION}-api`
-const READABLE_API = [/^\/api\/v1\/diary\/\d{4}-\d{2}-\d{2}$/, /^\/api\/v1\/me$/, /^\/api\/v1\/me\/targets/, /^\/api\/v1\/stack/, /^\/api\/v1\/analytics\/history/, /^\/api\/v1\/foods\/recent$/, /^\/api\/v1\/favourites$/]
+const READABLE_API = [
+  /^\/api\/v1\/diary\/\d{4}-\d{2}-\d{2}$/,
+  /^\/api\/v1\/me$/,
+  /^\/api\/v1\/me\/targets/,
+  /^\/api\/v1\/stack/,
+  /^\/api\/v1\/analytics\/(history|rings)/,
+  /^\/api\/v1\/foods\/(recent|categories)$/,
+  /^\/api\/v1\/favourites$/,
+  /^\/api\/v1\/(meals|recipes)$/,
+  /^\/api\/v1\/integration\/opengym\/training/,
+  /^\/api\/v1\/ai\/status$/,
+]
+const SCREENS = ['/', '/add', '/foods', '/stats', '/calendar', '/supplements', '/settings', '/photo', '/scan']
+
+// the signed-in app asks for this once per load: keep a fresh copy of each main screen
+self.addEventListener('message', (e) => {
+  if (e.data?.type !== 'warm') return
+  e.waitUntil(
+    caches.open(PAGES).then((c) =>
+      Promise.all(
+        SCREENS.map((p) =>
+          fetch(p, { credentials: 'same-origin' })
+            .then((res) => (res.ok && !res.redirected ? c.put(p, res) : null))
+            .catch(() => null),
+        ),
+      ),
+    ),
+  )
+})
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(PAGES).then((c) => c.addAll(['/offline', '/icons/icon-192.png'])).then(() => self.skipWaiting()))
@@ -34,6 +64,19 @@ async function networkFirst(req, cacheName, fallback) {
   }
 }
 
+/** A page: the network, else this page cached, else the same screen without its query, else /offline. */
+async function navigate(req) {
+  const cache = await caches.open(PAGES)
+  try {
+    const res = await fetch(req)
+    if (res.ok && !res.redirected) cache.put(req, res.clone())
+    return res
+  } catch {
+    const url = new URL(req.url)
+    return (await cache.match(req)) ?? (await cache.match(url.pathname)) ?? (await cache.match('/offline')) ?? Response.error()
+  }
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request
   if (req.method !== 'GET') return
@@ -47,7 +90,7 @@ self.addEventListener('fetch', (e) => {
     if (READABLE_API.some((r) => r.test(url.pathname))) e.respondWith(networkFirst(req, API))
     return
   }
-  if (req.mode === 'navigate') e.respondWith(networkFirst(req, PAGES, '/offline'))
+  if (req.mode === 'navigate') e.respondWith(navigate(req))
 })
 
 // ------------------------------------------------------------------- push --

@@ -249,3 +249,32 @@ test('12. the Foods tab browses categories and opens a food to log', async () =>
   await expect(dialog.locator('.fs-energy')).toBeVisible()
   await expect(dialog.getByRole('button', { name: /^Log/ })).toBeEnabled()
 })
+
+test('13. offline: water logged without a connection shows at once, survives a reload and is sent once', async () => {
+  await page.goto('/')
+  const card = page.locator('.water-card')
+  await expect(card.locator('.water-head b')).toContainText('0.75')
+  // the service worker must control the page before the connection goes away
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 }).catch(async () => {
+    await page.reload()
+    await page.waitForFunction(() => !!navigator.serviceWorker?.controller)
+  })
+  await page.waitForTimeout(1500) // let the worker warm the screens
+  await page.context().setOffline(true)
+  await card.getByRole('button', { name: '+250 ml' }).click()
+  await expect(card.locator('.water-head b')).toHaveText('1 l')
+  await expect(page.locator('.sync-pill')).toContainText('1 waiting')
+  // a second glass, then taken back again: it never leaves the device
+  await card.getByRole('button', { name: '+500 ml' }).click()
+  await expect(page.locator('.sync-pill')).toContainText('2 waiting')
+  await card.locator('.drink-chip').last().getByRole('button').click()
+  await expect(page.locator('.sync-pill')).toContainText('1 waiting')
+  // still there after reopening the app offline
+  await page.reload()
+  await expect(page.locator('.water-card .water-head b')).toHaveText('1 l')
+  await page.context().setOffline(false)
+  await expect(page.locator('.sync-pill')).toHaveCount(0, { timeout: 20000 })
+  await page.reload()
+  await expect(page.locator('.water-card .water-head b')).toHaveText('1 l')
+  await expect(page.locator('.water-card .drink-chip')).toHaveCount(3)
+})

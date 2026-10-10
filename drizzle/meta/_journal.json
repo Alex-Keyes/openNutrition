@@ -36,6 +36,13 @@
       "when": 1791645900164,
       "tag": "0004_opengym_training",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791660414070,
+      "tag": "0005_idempotency",
+      "breakpoints": true
     }
   ]
 }

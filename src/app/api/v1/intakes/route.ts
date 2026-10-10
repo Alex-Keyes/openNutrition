@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { intakeSchema, listIntakes, logIntake } from '@/modules/supplements/service'
+import { once } from '@/server/idempotency'
 import { withUser } from '@/server/api'
 import { body, json, query, route } from '@/server/http'
 
@@ -13,7 +14,9 @@ export const GET = route(async (req) => {
 
 export const POST = route(async (req) => {
   const { db, user } = await withUser(req)
-  const row = await logIntake(db, user, await body(req, intakeSchema))
-  const { userId: _u, ...intake } = row
-  return json({ intake }, { status: 201 })
+  return once(req, db, user.id, async () => {
+    const row = await logIntake(db, user, await body(req, intakeSchema))
+    const { userId: _u, ...intake } = row
+    return json({ intake }, { status: 201 })
+  })
 })

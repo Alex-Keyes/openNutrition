@@ -7,6 +7,7 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Header, Row, Section } from '@/components/ui'
 import { LOCALES } from '@/i18n'
+import { pendingOps } from '@/lib/client/outbox'
 import { api, useApi } from '@/lib/client/api'
 import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -20,6 +21,8 @@ export default function SettingsPage() {
   const ai = useApi<{ enabled: boolean }>('/api/v1/ai/status')
   const cur = targets.data?.current
   async function signOut() {
+    const waiting = pendingOps().length
+    if (waiting && !window.confirm(t('sync.logoutPending', { n: waiting }))) return
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => {})
     router.replace('/login')
   }

@@ -215,3 +215,25 @@ describe('drinks', () => {
     expect(r.json.totals.food.totals.energy).toBe(600)
   })
 })
+
+describe('offline retries (Idempotency-Key)', () => {
+  it('a repeated write with the same key logs once and answers the same; keys are per user', async () => {
+    const body = { date: '2026-03-03', mealSlot: 'breakfast', foodId: oats, amount: 40, unit: 'g', sourceKind: 'search' }
+    const headers = { 'idempotency-key': 'k-1' }
+    const a = await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers })
+    const b = await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers })
+    expect(a.status).toBe(201)
+    expect(b.status).toBe(201)
+    expect(b.json.entry.id).toBe(a.json.entry.id)
+    expect(b.headers.get('idempotent-replay')).toBe('true')
+    const d = await call(day, 'GET', '/x', { cookie: alice.cookie, params: { date: '2026-03-03' } })
+    expect(d.json.meals.find((m: { id: string }) => m.id === 'breakfast').entries).toHaveLength(1)
+    // the same key from someone else is a different write
+    const c = await call(add, 'POST', '/x', { cookie: bob.cookie, body, headers })
+    expect(c.json.entry.id).not.toBe(a.json.entry.id)
+    // a failed attempt is not remembered, so the retry can succeed
+    const bad = await call(add, 'POST', '/x', { cookie: alice.cookie, body: { ...body, foodId: crypto.randomUUID() }, headers: { 'idempotency-key': 'k-2' } })
+    expect(bad.status).toBe(404)
+    expect((await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'k-2' } })).status).toBe(201)
+  })
+})

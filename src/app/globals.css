@@ -589,3 +589,14 @@ button.hm-c { cursor: pointer; }
 .swpane.armed .lab b { font-weight: 800; }
 .swrow + .swrow .lrow::before { content: ''; position: absolute; inset-inline-start: 14px; inset-inline-end: 0; top: 0; height: 0.5px; background: var(--sep); }
 .toast button.toast-act { margin-inline-start: 6px; color: var(--acc); font-weight: 600; pointer-events: auto; cursor: pointer; }
+
+/* offline / sync status */
+.sync-pill-wrap { position: fixed; inset-inline: 0; top: 0; z-index: 45; display: flex; justify-content: center; pointer-events: none; padding-top: calc(var(--sat) + 6px); }
+.sync-pill { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 32px); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text); background: color-mix(in srgb, var(--yellow) 22%, var(--surface)); box-shadow: 0 4px 16px rgb(0 0 0 / .25); backdrop-filter: blur(12px); }
+.sync-pill.on { background: color-mix(in srgb, var(--blue) 20%, var(--surface)); }
+.sync-pill .icn { width: 16px; height: 16px; flex: none; }
+.sync-pill:disabled { opacity: 1; }
+.sync-pill.on:disabled .icn { animation: spin 1.1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pending-dot { display: inline-flex; color: var(--text-3); }
+.pending-dot .icn { width: 13px; height: 13px; }

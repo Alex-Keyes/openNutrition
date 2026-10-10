@@ -85,9 +85,9 @@ export default function TodayPage() {
 
   async function copyFrom(fromDate: string, fromMeal?: string, toMeal?: string) {
     try {
-      const r = await api<{ entries: unknown[] }>('/api/v1/diary/copy', { body: { fromDate, toDate: date, fromMeal, toMeal } })
+      const r = await api<{ entries?: unknown[]; queued?: boolean }>('/api/v1/diary/copy', { body: { fromDate, toDate: date, fromMeal, toMeal } })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
-      toast(t('meal.copied', { n: r.entries.length }))
+      toast(r.queued ? t('sync.pending') : t('meal.copied', { n: r.entries?.length ?? 0 }))
     } catch (e) {
       toast((e as Error).message, true)
     }
@@ -189,9 +189,9 @@ export default function TodayPage() {
           </div>
           {m.entries.map((e) => (
             <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
-            <button className="lrow tap" onClick={() => setEditing(e)}>
+            <button className={'lrow tap' + (e.pending ? ' opacity-70' : '')} onClick={() => (e.pending ? toast(t('sync.pending')) : setEditing(e))}>
               <span className="lrow-m">
-                <span className="lrow-t truncate">{e.name}</span>
+                <span className="lrow-t truncate">{e.pending && <span className="pending-dot me-1" title={t('sync.pending')}><Icon name="clock2" label={t('sync.pending')} /></span>}{e.name}</span>
                 <span className="lrow-s truncate">
                   {formatAmount(e, fmt, t)}
                   {e.brand ? ` · ${e.brand}` : ''}
@@ -539,7 +539,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
       {day && day.drinks.entries.length > 0 && (
         <div className="drink-chips">
           {day.drinks.entries.map((e) => (
-            <span key={e.id} className="drink-chip">
+            <span key={e.id} className={"drink-chip" + (e.pending ? " opacity-70" : "")}>
               {e.name}{e.ml ? ` · ${fmt.num(e.ml)} ml` : ''}
               <button onClick={() => undo(e.id)} aria-label={t('common.delete')}><Icon name="xmark" /></button>
             </span>

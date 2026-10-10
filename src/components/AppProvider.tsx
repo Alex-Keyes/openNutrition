@@ -3,7 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { translator, type T } from '@/i18n'
-import { api, ApiError } from '@/lib/client/api'
+import { api, ApiError, invalidate } from '@/lib/client/api'
+import { onOutbox, setOutboxUser } from '@/lib/client/outbox'
+import { toast } from './ui'
 import { makeFormat, type Fmt } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 
@@ -49,6 +51,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener('on:unauthenticated', onUnauth)
     return () => window.removeEventListener('on:unauthenticated', onUnauth)
   }, [load, router, pathname])
+
+  // offline writes belong to one account; sent once it is known, refreshed when they are in
+  const userId = user?.id ?? null
+  const locale = user?.locale ?? 'en'
+  useEffect(() => {
+    setOutboxUser(userId)
+    const t = translator(locale)
+    onOutbox(
+      () => invalidate('/api/v1/diary/', '/api/v1/analytics/', '/api/v1/stack', '/api/v1/intakes', '/api/v1/body-weights', '/api/v1/foods/recent'),
+      (label, message) => toast(t('sync.failed', { name: label || t('sync.change'), message }), true),
+    )
+  }, [userId, locale])
 
   useEffect(() => {
     if (!user) return

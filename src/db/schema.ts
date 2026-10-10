@@ -558,3 +558,21 @@ export const appConfig = pgTable('app_config', {
   value: jsonb('value').notNull(),
   updatedAt: updatedAt(),
 })
+
+// --------------------------------------------------------------- idempotency --
+
+/**
+ * Answers to writes sent with an Idempotency-Key, so the offline outbox can retry a request
+ * whose first attempt reached the server without creating the entry twice. Kept for 7 days.
+ */
+export const idempotencyKeys = pgTable(
+  'idempotency_keys',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    status: integer('status').notNull(),
+    response: jsonb('response'),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+)

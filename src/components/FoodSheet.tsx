@@ -140,6 +140,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         await api(`/api/v1/diary/entries/${entry.id}`, { method: 'PATCH', body: { amount, unit, mealSlot, date: day, estimated } })
       } else {
         await api('/api/v1/diary/entries', {
+          hint: { name: food.name, nutrients: result.r.nutrients },
           body: {
             date: day,
             mealSlot,
