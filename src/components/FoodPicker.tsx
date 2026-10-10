@@ -10,7 +10,7 @@ import { Empty, Sheet, Skeleton } from './ui'
 export function FoodPicker({ open, onClose, onPick, initialQuery = '' }: { open: boolean; onClose: () => void; onPick: (f: Food) => void; initialQuery?: string }) {
   const { t } = useApp()
   return (
-    <Sheet open={open} onClose={onClose} title={t('common.search')}>
+    <Sheet open={open} onClose={onClose} title={t('common.search')} full>
       <PickerBody key={initialQuery} initialQuery={initialQuery} onPick={onPick} />
     </Sheet>
   )

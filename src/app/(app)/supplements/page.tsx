@@ -88,7 +88,7 @@ export default function SupplementsPage() {
         <section className="sect-b mb-3">
           {items.map((i) => (
             <button key={i.id} className="lrow tap" onClick={() => openItem(i)}>
-              <span className="lrow-i" style={{ '--tint': 'var(--surface-3)' } as React.CSSProperties}><Icon name="pill" /></span>
+              <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
               <span className="lrow-m">
                 <span className="lrow-t flex items-center gap-1.5 min-w-0">{i.favourite && <Icon name="starFill" className="text-acc flex-none text-[14px]" label={t('supp.favourite')} />}<span className="truncate">{i.supplement.name}</span></span>
                 <span className="lrow-s truncate">
@@ -169,9 +169,8 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
     }
   }
   return (
-    <Sheet open={open} onClose={onClose} title={t('supp.find')}>
-      <input className="field on2 mb-3" type="search" value={q} onChange={(e) => { setQ(e.target.value); setDsld(null) }} placeholder={t('supp.searchPlaceholder')} aria-label={t('supp.searchPlaceholder')} />
-      <Link href="/supplements/new" className="btn tinted mb-3"><Icon name="pencil" /> {t('supp.addOwn')}</Link>
+    <Sheet open={open} onClose={onClose} title={t('supp.find')} full>
+      <input className="field on2 mb-3" type="search" enterKeyHint="search" autoFocus value={q} onChange={(e) => { setQ(e.target.value); setDsld(null) }} placeholder={t('supp.searchPlaceholder')} aria-label={t('supp.searchPlaceholder')} />
       {r.data && r.data.items.length > 0 && (
         <section className="sect-b mb-3">
           {r.data.items.map((s) => (
@@ -187,7 +186,7 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
       )}
       {dsldErr && <ErrorBox error={dsldErr} t={t} />}
       {dsld && (
-        <section className="sect-b">
+        <section className="sect-b mb-3">
           {dsld.length === 0 && <div className="lrow muted">{t('add.noResults')}</div>}
           {dsld.map((d) => (
             <div key={d.id} className="lrow">
@@ -197,11 +196,22 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
           ))}
         </section>
       )}
+      <Link href="/supplements/new" className="btn plain sm !w-full"><Icon name="pencil" /> {t('supp.addOwn')}</Link>
     </Sheet>
   )
 }
 
 const DAYS = [1, 2, 3, 4, 5, 6, 0]
+const CAT_TINT: Record<string, string> = {
+  creatine: 'var(--blue)',
+  protein: 'var(--orange)',
+  preworkout: 'var(--red)',
+  electrolyte: 'var(--teal)',
+  vitamin: 'var(--yellow)',
+  mineral: 'var(--indigo)',
+  multivitamin: 'var(--purple)',
+  omega3: 'var(--teal)',
+}
 
 function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: Supplement; item: StackItem | null } | null; date: string; onClose: () => void; onChanged: () => void }) {
   const { t } = useApp()

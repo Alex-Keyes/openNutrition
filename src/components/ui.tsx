@@ -172,29 +172,124 @@ export function NumberInput({
   )
 }
 
-export function Sheet({ open, onClose, title, children, labelledBy }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; labelledBy?: string }) {
+/**
+ * Bottom sheet. Swipe it down to close (from the grab bar, the title, or anywhere once the
+ * content is scrolled to the top). It rides above the on-screen keyboard: the visual viewport
+ * tells how much of the screen the keyboard covers. `full` gives it a fixed tall height, for
+ * search sheets whose results must appear right under the field instead of below the keyboard.
+ */
+export function Sheet({ open, onClose, title, children, labelledBy, full }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; labelledBy?: string; full?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
+  const scrimRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  }, [onClose])
+
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
     document.addEventListener('keydown', onKey)
     const prev = document.activeElement as HTMLElement | null
-    ref.current?.focus()
+    if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true })
     document.body.style.overflow = 'hidden'
+
+    // keyboard: lift the sheet by the part of the layout viewport the keyboard hides
+    const vv = window.visualViewport
+    const fit = () => {
+      const el = ref.current
+      if (!el || !vv) return
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+      el.style.setProperty('--kb', kb > 60 ? `${kb}px` : '0px')
+      el.style.setProperty('--vvh', `${vv.height}px`)
+      el.classList.toggle('kb', kb > 60)
+    }
+    fit()
+    vv?.addEventListener('resize', fit)
+    vv?.addEventListener('scroll', fit)
+
+    // swipe down to dismiss
+    const el = ref.current
+    let y0 = 0
+    let t0 = 0
+    let dy = 0
+    let tracking = false
+    let dragging = false
+    const fromHandle = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('.grab, .sheet-hd')
+    const setY = (y: number) => {
+      if (!el) return
+      el.style.transform = y ? `translateY(${y}px)` : ''
+      if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - y / 400))
+    }
+    const start = (e: TouchEvent) => {
+      if (!el || e.touches.length !== 1) return
+      tracking = fromHandle(e.target) || el.scrollTop <= 0
+      y0 = e.touches[0].clientY
+      t0 = performance.now()
+      dy = 0
+      dragging = false
+    }
+    const move = (e: TouchEvent) => {
+      if (!tracking || !el) return
+      const d = e.touches[0].clientY - y0
+      if (!dragging) {
+        if (d < 6) {
+          if (d < -6) tracking = false
+          return
+        }
+        if (!fromHandle(e.target) && el.scrollTop > 0) {
+          tracking = false
+          return
+        }
+        dragging = true
+        el.classList.remove('settle')
+        el.classList.add('dragging')
+        ;(document.activeElement as HTMLElement | null)?.blur?.()
+      }
+      e.preventDefault()
+      dy = Math.max(0, d)
+      setY(dy)
+    }
+    const end = () => {
+      if (!el || !dragging) {
+        tracking = false
+        return
+      }
+      const v = dy / Math.max(1, performance.now() - t0)
+      el.classList.remove('dragging')
+      el.classList.add('settle')
+      tracking = dragging = false
+      if (dy > 120 || (v > 0.5 && dy > 30)) {
+        setY(el.offsetHeight + 40)
+        setTimeout(() => close.current(), 200)
+      } else setY(0)
+    }
+    el?.addEventListener('touchstart', start, { passive: true })
+    el?.addEventListener('touchmove', move, { passive: false })
+    el?.addEventListener('touchend', end)
+    el?.addEventListener('touchcancel', end)
     return () => {
       document.removeEventListener('keydown', onKey)
+      vv?.removeEventListener('resize', fit)
+      vv?.removeEventListener('scroll', fit)
+      el?.removeEventListener('touchstart', start)
+      el?.removeEventListener('touchmove', move)
+      el?.removeEventListener('touchend', end)
+      el?.removeEventListener('touchcancel', end)
       document.body.style.overflow = ''
-      prev?.focus?.()
+      prev?.focus?.({ preventScroll: true })
     }
-  }, [open, onClose])
+  }, [open])
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <>
-      <div className="scrim" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby={labelledBy ?? (title ? titleId : undefined)} tabIndex={-1} ref={ref}>
-        <div className="grab" />
-        {title && <h3 id={titleId}>{title}</h3>}
+      <div className="scrim" ref={scrimRef} onClick={onClose} />
+      <div className={'sheet' + (full ? ' full' : '')} role="dialog" aria-modal="true" aria-labelledby={labelledBy ?? (title ? titleId : undefined)} tabIndex={-1} ref={ref}>
+        <div className="sheet-hd">
+          <div className="grab" />
+          {title && <h3 id={titleId}>{title}</h3>}
+        </div>
         {children}
       </div>
     </>,
