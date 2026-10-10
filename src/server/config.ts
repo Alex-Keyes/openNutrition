@@ -1,0 +1,63 @@
+// Server configuration from environment variables. Every variable is documented in .env.example.
+import { z } from 'zod'
+
+const bool = (def: boolean) =>
+  z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined || v === '' ? def : ['1', 'true', 'yes', 'on'].includes(v.toLowerCase())))
+
+const schema = z.object({
+  APP_URL: z.string().default('http://localhost:3000'),
+  SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  REGISTRATION_OPEN: bool(true),
+  COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
+  TRUST_PROXY: bool(false),
+
+  OFF_ENABLED: bool(true),
+  OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
+  OFF_USER_AGENT: z.string().default('openNutrition/0.1 (self-hosted; https://github.com/DuarteSantos8/openNutrition)'),
+  OFF_TIMEOUT_MS: z.coerce.number().int().min(500).default(6000),
+
+  USDA_ENABLED: bool(false),
+  USDA_API_KEY: z.string().optional(),
+  USDA_BASE_URL: z.string().default('https://api.nal.usda.gov/fdc/v1'),
+
+  DSLD_ENABLED: bool(true),
+  DSLD_BASE_URL: z.string().default('https://api.ods.od.nih.gov/dsld/v9'),
+
+  /** Optional commercial barcode provider slot (see src/modules/sources/commercial.ts). */
+  COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
+  COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
+
+  AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'mock']).default('none'),
+  OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
+  OLLAMA_MODEL: z.string().default('qwen2.5vl:7b'),
+  OPENAI_COMPAT_BASE_URL: z.string().optional(),
+  OPENAI_COMPAT_API_KEY: z.string().optional(),
+  OPENAI_COMPAT_MODEL: z.string().optional(),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
+  AI_IS_THIRD_PARTY: bool(false),
+
+  UPLOAD_DIR: z.string().default('./uploads'),
+  MAX_UPLOAD_MB: z.coerce.number().min(1).max(50).default(10),
+})
+
+export type Config = z.infer<typeof schema>
+
+let cached: Config | null = null
+export function config(): Config {
+  if (!cached) cached = schema.parse(process.env)
+  return cached
+}
+/** Tests change env between cases. */
+export function resetConfig() {
+  cached = null
+}
+
+export function cookieSecure(): boolean {
+  const c = config()
+  if (c.COOKIE_SECURE === 'true') return true
+  if (c.COOKIE_SECURE === 'false') return false
+  return c.APP_URL.startsWith('https://')
+}

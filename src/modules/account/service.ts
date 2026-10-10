@@ -1,0 +1,212 @@
+import { rm } from 'node:fs/promises'
+import path from 'node:path'
+import { count, eq, inArray } from 'drizzle-orm'
+import { z } from 'zod'
+import type { Db } from '@/db'
+import {
+  aiAnalyses,
+  apiTokens,
+  bodyWeights,
+  diaryEntries,
+  favouriteFoods,
+  foods,
+  nutritionTargets,
+  recentSearches,
+  recipeIngredients,
+  recipes,
+  savedMeals,
+  sessions,
+  supplementIngredients,
+  supplementIntakes,
+  supplements,
+  userSupplements,
+  users,
+  type MacroTargets,
+  type UserSettings,
+} from '@/db/schema'
+import { config } from '@/server/config'
+import { HttpError } from '@/server/http'
+import { DUMMY_HASH, hashPassword, verifyPassword } from '@/server/password'
+import type { User } from '@/server/session'
+
+export const DEFAULT_SETTINGS: UserSettings = {
+  mealSlots: [
+    { id: 'breakfast', name: 'Breakfast' },
+    { id: 'lunch', name: 'Lunch' },
+    { id: 'dinner', name: 'Dinner' },
+    { id: 'snacks', name: 'Snacks' },
+  ],
+  photoRetentionDays: 0,
+  aiPhotoConsent: false,
+  showMicronutrients: ['sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d'],
+}
+
+export const registerSchema = z.object({
+  email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
+  password: z.string().min(10, 'Use at least 10 characters').max(256),
+  displayName: z.string().trim().min(1).max(60),
+})
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254),
+  password: z.string().max(256),
+})
+
+export async function register(db: Db, input: z.infer<typeof registerSchema>): Promise<User> {
+  const [{ n }] = await db.select({ n: count() }).from(users)
+  if (n > 0 && !config().REGISTRATION_OPEN) throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
+  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1)
+  if (existing[0]) throw new HttpError(409, 'email_taken', 'An account with this email already exists')
+  const [u] = await db
+    .insert(users)
+    .values({
+      email: input.email,
+      passwordHash: await hashPassword(input.password),
+      displayName: input.displayName,
+      // the first account on a fresh server administers it (moderation of contributions)
+      role: n === 0 ? 'admin' : 'user',
+      settings: DEFAULT_SETTINGS,
+    })
+    .returning()
+  return u
+}
+
+export async function login(db: Db, input: z.infer<typeof loginSchema>): Promise<User> {
+  const [u] = await db.select().from(users).where(eq(users.email, input.email)).limit(1)
+  const ok = await verifyPassword(input.password, u?.passwordHash ?? DUMMY_HASH)
+  if (!u || !ok) throw new HttpError(401, 'invalid_credentials', 'Email or password is wrong')
+  return u
+}
+
+const mealSlot = z.object({ id: z.string().regex(/^[a-z0-9_-]{1,32}$/), name: z.string().trim().min(1).max(40) })
+
+export const updateMeSchema = z.object({
+  displayName: z.string().trim().min(1).max(60).optional(),
+  locale: z.enum(['en', 'de']).optional(),
+  unitSystem: z.enum(['metric', 'imperial']).optional(),
+  energyUnit: z.enum(['kcal', 'kj']).optional(),
+  theme: z.enum(['system', 'dark', 'light']).optional(),
+  settings: z
+    .object({
+      mealSlots: z.array(mealSlot).min(1).max(10).optional(),
+      photoRetentionDays: z.number().int().min(0).max(365).optional(),
+      aiPhotoConsent: z.boolean().optional(),
+      showMicronutrients: z.array(z.string().max(40)).max(20).optional(),
+    })
+    .optional(),
+})
+
+export async function updateMe(db: Db, user: User, input: z.infer<typeof updateMeSchema>): Promise<User> {
+  const ids = input.settings?.mealSlots?.map((s) => s.id)
+  if (ids && new Set(ids).size !== ids.length) throw new HttpError(400, 'duplicate_slot', 'Meal slot ids must be unique')
+  const settings = input.settings ? { ...user.settings, ...input.settings } : user.settings
+  const { settings: _s, ...rest } = input
+  const [u] = await db
+    .update(users)
+    .set({ ...rest, settings, updatedAt: new Date() })
+    .where(eq(users.id, user.id))
+    .returning()
+  return u
+}
+
+export const changePasswordSchema = z.object({ current: z.string().max(256), next: z.string().min(10).max(256) })
+
+export async function changePassword(db: Db, user: User, input: z.infer<typeof changePasswordSchema>, keepSessionId?: string) {
+  if (!(await verifyPassword(input.current, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Current password is wrong')
+  await db.update(users).set({ passwordHash: await hashPassword(input.next), updatedAt: new Date() }).where(eq(users.id, user.id))
+  // sign out every other device
+  const all = await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, user.id))
+  for (const s of all) if (s.id !== keepSessionId) await db.delete(sessions).where(eq(sessions.id, s.id))
+}
+
+export const targetsSchema = z.object({
+  effectiveFrom: z.iso.date(),
+  targets: z.object({
+    energy: z.number().min(0).max(20000).optional(),
+    protein: z.number().min(0).max(1000).optional(),
+    carbohydrate: z.number().min(0).max(2000).optional(),
+    fat: z.number().min(0).max(1000).optional(),
+    fibre: z.number().min(0).max(300).optional(),
+    sugars: z.number().min(0).max(1000).optional(),
+    sodium: z.number().min(0).max(20000).optional(),
+  }),
+})
+
+export async function setTargets(db: Db, userId: string, input: z.infer<typeof targetsSchema>) {
+  const [row] = await db
+    .insert(nutritionTargets)
+    .values({ userId, effectiveFrom: input.effectiveFrom, targets: input.targets })
+    .onConflictDoUpdate({ target: [nutritionTargets.userId, nutritionTargets.effectiveFrom], set: { targets: input.targets } })
+    .returning()
+  return row
+}
+
+export async function targetHistory(db: Db, userId: string) {
+  return db.select().from(nutritionTargets).where(eq(nutritionTargets.userId, userId)).orderBy(nutritionTargets.effectiveFrom)
+}
+
+/** The targets in effect on each date: the latest row with effectiveFrom <= date. */
+export function targetsOn(history: { effectiveFrom: string; targets: MacroTargets }[], date: string): MacroTargets | null {
+  let cur: MacroTargets | null = null
+  for (const h of history) if (h.effectiveFrom <= date) cur = h.targets
+  return cur
+}
+
+// ----------------------------------------------------------- export / delete --
+
+/** Everything stored about a user, as plain JSON. */
+export async function exportUserData(db: Db, user: User) {
+  const uid = user.id
+  const myRecipes = await db.select().from(recipes).where(eq(recipes.userId, uid))
+  const ingredients = myRecipes.length
+    ? await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, myRecipes.map((r) => r.id)))
+    : []
+  const mySupps = await db.select().from(supplements).where(eq(supplements.ownerId, uid))
+  const suppIngr = mySupps.length
+    ? await db.select().from(supplementIngredients).where(inArray(supplementIngredients.supplementId, mySupps.map((s) => s.id)))
+    : []
+  return {
+    format: 'opennutrition-export',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    account: {
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      locale: user.locale,
+      unitSystem: user.unitSystem,
+      energyUnit: user.energyUnit,
+      settings: user.settings,
+      createdAt: user.createdAt,
+    },
+    targets: await db.select().from(nutritionTargets).where(eq(nutritionTargets.userId, uid)),
+    diary: await db.select().from(diaryEntries).where(eq(diaryEntries.userId, uid)).orderBy(diaryEntries.date),
+    recipes: myRecipes.map((r) => ({ ...r, ingredients: ingredients.filter((i) => i.recipeId === r.id) })),
+    savedMeals: await db.select().from(savedMeals).where(eq(savedMeals.userId, uid)),
+    favouriteFoods: await db.select().from(favouriteFoods).where(eq(favouriteFoods.userId, uid)),
+    contributedFoods: await db.select().from(foods).where(eq(foods.createdBy, uid)),
+    supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),
+    supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),
+    supplementIntakes: await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(supplementIntakes.date),
+    bodyWeights: await db.select().from(bodyWeights).where(eq(bodyWeights.userId, uid)).orderBy(bodyWeights.date),
+    aiAnalyses: (await db.select().from(aiAnalyses).where(eq(aiAnalyses.userId, uid))).map(({ imagePath: _p, ...a }) => a),
+    recentSearches: await db.select().from(recentSearches).where(eq(recentSearches.userId, uid)),
+    apiTokens: (await db.select().from(apiTokens).where(eq(apiTokens.userId, uid))).map(({ tokenHash: _h, ...t }) => t),
+  }
+}
+
+/**
+ * Delete the account and everything owned by it. Rows cascade from users; contributed catalogue
+ * foods that are already public stay (anonymised, created_by -> null) because other people's
+ * diaries and recipes may reference them; pending contributions are removed.
+ */
+export async function deleteAccount(db: Db, user: User, password: string, uploadDir: string) {
+  if (!(await verifyPassword(password, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Password is wrong')
+  await db.transaction(async (tx) => {
+    const pending = await tx.select({ id: foods.id, status: foods.status }).from(foods).where(eq(foods.createdBy, user.id))
+    const drop = pending.filter((f) => f.status !== 'active').map((f) => f.id)
+    if (drop.length) await tx.delete(foods).where(inArray(foods.id, drop))
+    await tx.delete(users).where(eq(users.id, user.id))
+  })
+  await rm(path.join(uploadDir, 'meal-photos', user.id), { recursive: true, force: true })
+}
