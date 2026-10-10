@@ -16,6 +16,7 @@ import { addEntry, entryDto } from '../diary/service'
 import { foodDto, searchFoods, type Food } from '../foods/service'
 import { processMealPhoto } from './image'
 import { AiProviderError, visionProvider } from './providers'
+import { loadAiConfig } from './settings'
 import { parseAnalysis, type AiCandidate } from './schema'
 
 export type Analysis = typeof aiAnalyses.$inferSelect
@@ -42,12 +43,13 @@ function photoDir(userId: string) {
   return path.join(config().UPLOAD_DIR, 'meal-photos', userId)
 }
 
-let pingCache: { at: number; ok: boolean } | null = null
+let pingCache: { at: number; ok: boolean; key: string } | null = null
 
-export async function aiStatus(user: User) {
-  const p = visionProvider()
-  if (!p) return { enabled: false, available: false, provider: 'none', model: null, thirdParty: false, consentRequired: false }
-  if (!pingCache || Date.now() - pingCache.at > 30_000) pingCache = { at: Date.now(), ok: await p.ping(AbortSignal.timeout(2500)) }
+export async function aiStatus(db: Db, user: User) {
+  const p = visionProvider((await loadAiConfig(db)).cfg)
+  if (!p) return { enabled: false, available: false, provider: 'none', model: null, thirdParty: false, consentRequired: false, canConfigure: user.role === 'admin' }
+  const key = p.id + p.model
+  if (!pingCache || pingCache.key !== key || Date.now() - pingCache.at > 30_000) pingCache = { at: Date.now(), ok: await p.ping(AbortSignal.timeout(2500)), key }
   return {
     enabled: true,
     available: pingCache.ok,
@@ -55,6 +57,7 @@ export async function aiStatus(user: User) {
     model: p.model,
     thirdParty: p.thirdParty,
     consentRequired: p.thirdParty && !user.settings.aiPhotoConsent,
+    canConfigure: user.role === 'admin',
     photoRetentionDays: user.settings.photoRetentionDays,
   }
 }
@@ -83,7 +86,7 @@ export async function purgeExpiredPhotos(db: Db) {
 }
 
 export async function analyzeMealPhoto(db: Db, user: User, file: Buffer) {
-  const provider = visionProvider()
+  const provider = visionProvider((await loadAiConfig(db)).cfg)
   if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo analysis is not set up on this server. Add the foods manually.')
   if (provider.thirdParty && !user.settings.aiPhotoConsent)
     throw new HttpError(412, 'consent_required', 'This server sends photos to an external AI provider. Confirm in Settings before using photo analysis.')

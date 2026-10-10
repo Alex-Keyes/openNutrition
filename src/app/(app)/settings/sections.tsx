@@ -442,17 +442,113 @@ function PhotosPage() {
   const patch = usePatchMe()
   const s = useApi<{ enabled: boolean; provider: string; model: string | null; thirdParty: boolean; available: boolean }>('/api/v1/ai/status')
   return (
-    <section className="sect" id="ai">
-      <div className="sect-b">
-        <Row icon="sparkles" tint="var(--purple)" title={t('settings.aiProvider')} value={s.data ? (s.data.enabled ? `${s.data.provider} · ${s.data.model}` : t('settings.aiNone')) : '…'} />
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="shield" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('settings.aiConsent')}</span><span className="lrow-s">{t('settings.aiConsentHint')}</span></span>
-          <Switch checked={user.settings.aiPhotoConsent} onChange={(v) => patch({ settings: { aiPhotoConsent: v } })} label={t('settings.aiConsent')} />
+    <>
+      <section className="sect" id="ai">
+        <div className="sect-b">
+          <Row icon="sparkles" tint="var(--purple)" title={t('settings.aiProvider')} value={s.data ? (s.data.enabled ? `${s.data.model}` : t('settings.aiNone')) : '…'} />
+          {s.data?.enabled && <Row icon={s.data.available ? 'checkCircle' : 'warning'} tint={s.data.available ? 'var(--green)' : 'var(--orange)'} title={s.data.available ? t('ai.reachable') : t('ai.unreachable')} />}
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="shield" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('settings.aiConsent')}</span><span className="lrow-s">{t('settings.aiConsentHint')}</span></span>
+            <Switch checked={user.settings.aiPhotoConsent} onChange={(v) => patch({ settings: { aiPhotoConsent: v } })} label={t('settings.aiConsent')} />
+          </div>
+          <SelectRow icon="clock" tint="var(--grey)" title={t('settings.retention')} value={user.settings.photoRetentionDays} onChange={(d) => patch({ settings: { photoRetentionDays: d } })} options={[0, 1, 7, 30].map((d) => ({ value: d, label: t(`settings.retention.${d}` as MessageKey) }))} />
         </div>
-        <SelectRow icon="clock" tint="var(--grey)" title={t('settings.retention')} value={user.settings.photoRetentionDays} onChange={(d) => patch({ settings: { photoRetentionDays: d } })} options={[0, 1, 7, 30].map((d) => ({ value: d, label: t(`settings.retention.${d}` as MessageKey) }))} />
+        <div className="sect-f">{s.data?.thirdParty ? t('photo.thirdParty', { provider: s.data.provider, model: s.data.model ?? '' }) : user.settings.photoRetentionDays ? t('photo.retention.days', { n: user.settings.photoRetentionDays }) : t('photo.retention.none')}</div>
+      </section>
+      {user.role === 'admin' && <AiSetup onSaved={() => invalidate('/api/v1/ai/status')} />}
+    </>
+  )
+}
+
+type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; fromApp: boolean }
+const AI_PRESETS = [
+  { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
+  { id: 'gemini', label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
+  { id: 'anthropic', label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-haiku-4-5' },
+  { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
+]
+
+/** The admin points photo analysis at Ollama or an OpenAI-compatible service, then tests it. */
+function AiSetup({ onSaved }: { onSaved: () => void }) {
+  const { t } = useApp()
+  const r = useApi<AiCfg>('/api/v1/admin/ai')
+  if (!r.data) return <div className="sect-b skeleton" style={{ height: 160 }} />
+  return <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />
+}
+
+function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {
+  const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible'>(cur.provider === 'mock' ? 'none' : cur.provider)
+  const [ollamaBaseUrl, setOllamaBaseUrl] = useState(cur.ollamaBaseUrl || 'http://ollama:11434')
+  const [ollamaModel, setOllamaModel] = useState(cur.ollamaModel || 'qwen2.5vl:7b')
+  const [baseUrl, setBaseUrl] = useState(cur.baseUrl)
+  const [model, setModel] = useState(cur.model)
+  const [apiKey, setApiKey] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null)
+  const run = async (what: string, fn: () => Promise<void>) => {
+    setBusy(what)
+    try {
+      await fn()
+    } catch (e) {
+      toast((e as Error).message, true)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const save = () =>
+    run('save', async () => {
+      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, thirdParty: provider === 'openai-compatible' } })
+      setApiKey('')
+      const test = await api<{ ok: boolean; message?: string }>('/api/v1/admin/ai/test', { method: 'POST' }).catch(() => null)
+      setResult(provider === 'none' ? null : test)
+      toast(t('common.saved'))
+      onSaved()
+    })
+  return (
+    <section className="sect" id="setup">
+      <span className="sect-t">{t('ai.setup')}</span>
+      <div className="sect-b p-4">
+        <div className="mb-3">
+          <Segmented value={provider} onChange={setProvider} options={[{ value: 'none', label: t('ai.off') }, { value: 'ollama', label: 'Ollama' }, { value: 'openai-compatible', label: t('ai.online') }]} />
+        </div>
+        {provider === 'ollama' && (
+          <>
+            <p className="small muted mb-3">{t('ai.ollamaHint')}</p>
+            <label className="lbl" htmlFor="ai-ourl">{t('ai.address')}</label>
+            <input id="ai-ourl" className="field on2 mb-3" inputMode="url" autoCapitalize="off" value={ollamaBaseUrl} onChange={(e) => setOllamaBaseUrl(e.target.value)} />
+            <label className="lbl" htmlFor="ai-omodel">{t('ai.model')}</label>
+            <input id="ai-omodel" className="field on2 mb-3" autoCapitalize="off" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
+          </>
+        )}
+        {provider === 'openai-compatible' && (
+          <>
+            <div className="chips mb-3">
+              {AI_PRESETS.map((p) => (
+                <button key={p.id} className={'chip' + (baseUrl === p.baseUrl ? ' on' : '')} onClick={() => { setBaseUrl(p.baseUrl); setModel(p.model) }}>{p.label}</button>
+              ))}
+            </div>
+            <label className="lbl" htmlFor="ai-url">{t('ai.address')}</label>
+            <input id="ai-url" className="field on2 mb-3" inputMode="url" autoCapitalize="off" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://…/v1" />
+            <label className="lbl" htmlFor="ai-model">{t('ai.model')}</label>
+            <input id="ai-model" className="field on2 mb-3" autoCapitalize="off" value={model} onChange={(e) => setModel(e.target.value)} />
+            <label className="lbl" htmlFor="ai-key">{t('ai.key')}</label>
+            <input id="ai-key" className="field on2 mb-1" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={cur.hasKey ? t('ai.keyKept', { hint: cur.keyHint ?? '' }) : 'sk-…'} />
+            <p className="small muted mb-3">{t('ai.onlineHint')}</p>
+          </>
+        )}
+        {result && (
+          <div className={'banner ' + (result.ok ? 'info' : 'bad')}>
+            <Icon name={result.ok ? 'checkCircle' : 'warning'} />
+            <span>{result.ok ? t('ai.testOk') : (result.message ?? t('ai.testFailed'))}</span>
+          </div>
+        )}
+        <button className="btn primary mb-2" disabled={busy !== null} onClick={save}>{busy === 'save' ? t('common.loading') : t('ai.saveTest')}</button>
+        {cur.fromApp && (
+          <button className="btn plain sm !w-full" disabled={busy !== null} onClick={() => run('reset', async () => { await api('/api/v1/admin/ai', { method: 'DELETE' }); onSaved() })}>{t('ai.reset')}</button>
+        )}
       </div>
-      <div className="sect-f">{s.data?.thirdParty ? t('photo.thirdParty', { provider: s.data.provider, model: s.data.model ?? '' }) : user.settings.photoRetentionDays ? t('photo.retention.days', { n: user.settings.photoRetentionDays }) : t('photo.retention.none')}</div>
+      <div className="sect-f">{t('ai.setupFooter')}</div>
     </section>
   )
 }

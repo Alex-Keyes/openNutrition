@@ -42,17 +42,41 @@ async function post(url: string, body: unknown, signal: AbortSignal, headers: Re
   return res.json() as Promise<Record<string, unknown>>
 }
 
-function ollama(): VisionProvider {
+/** Where photos go. From the environment, or set by the admin in the app (which then wins). */
+export interface AiConfig {
+  provider: 'none' | 'ollama' | 'openai-compatible' | 'mock'
+  ollamaBaseUrl: string
+  ollamaModel: string
+  baseUrl: string
+  apiKey: string
+  model: string
+  /** images leave this server; users must agree first */
+  thirdParty: boolean
+}
+
+export function envAiConfig(): AiConfig {
   const c = config()
-  const base = c.OLLAMA_BASE_URL.replace(/\/$/, '')
+  return {
+    provider: c.AI_PROVIDER,
+    ollamaBaseUrl: c.OLLAMA_BASE_URL,
+    ollamaModel: c.OLLAMA_MODEL,
+    baseUrl: c.OPENAI_COMPAT_BASE_URL ?? '',
+    apiKey: c.OPENAI_COMPAT_API_KEY ?? '',
+    model: c.OPENAI_COMPAT_MODEL ?? '',
+    thirdParty: c.AI_PROVIDER === 'openai-compatible' ? true : c.AI_IS_THIRD_PARTY,
+  }
+}
+
+function ollama(c: AiConfig): VisionProvider {
+  const base = c.ollamaBaseUrl.replace(/\/$/, '')
   return {
     id: 'ollama',
-    model: c.OLLAMA_MODEL,
-    thirdParty: c.AI_IS_THIRD_PARTY,
+    model: c.ollamaModel,
+    thirdParty: c.thirdParty,
     async analyze(img, signal) {
       const r = await post(
         `${base}/api/chat`,
-        { model: c.OLLAMA_MODEL, stream: false, format: analysisJsonSchema, options: { temperature: 0 }, messages: [{ role: 'user', content: PROMPT, images: [img] }] },
+        { model: c.ollamaModel, stream: false, format: analysisJsonSchema, options: { temperature: 0 }, messages: [{ role: 'user', content: PROMPT, images: [img] }] },
         signal,
       )
       const msg = r.message as { content?: string } | undefined
@@ -64,8 +88,8 @@ function ollama(): VisionProvider {
         const res = await fetch(`${base}/api/tags`, { signal })
         if (!res.ok) return false
         const data = (await res.json()) as { models?: { name: string; model?: string }[] }
-        const want = c.OLLAMA_MODEL.includes(':') ? c.OLLAMA_MODEL : `${c.OLLAMA_MODEL}:latest`
-        return !!data.models?.some((m) => m.name === want || m.model === want || m.name === c.OLLAMA_MODEL)
+        const want = c.ollamaModel.includes(':') ? c.ollamaModel : `${c.ollamaModel}:latest`
+        return !!data.models?.some((m) => m.name === want || m.model === want || m.name === c.ollamaModel)
       } catch {
         return false
       }
@@ -73,22 +97,25 @@ function ollama(): VisionProvider {
   }
 }
 
-function openaiCompatible(): VisionProvider {
-  const c = config()
-  const base = (c.OPENAI_COMPAT_BASE_URL ?? '').replace(/\/$/, '')
-  const model = c.OPENAI_COMPAT_MODEL ?? ''
-  const headers: Record<string, string> = c.OPENAI_COMPAT_API_KEY ? { authorization: `Bearer ${c.OPENAI_COMPAT_API_KEY}` } : {}
+function authHeaders(c: AiConfig): Record<string, string> {
+  if (!c.apiKey) return {}
+  // Anthropic's OpenAI-compatible endpoint takes the bearer token; its model list wants x-api-key
+  return /anthropic\.com/.test(c.baseUrl) ? { authorization: `Bearer ${c.apiKey}`, 'x-api-key': c.apiKey, 'anthropic-version': '2023-06-01' } : { authorization: `Bearer ${c.apiKey}` }
+}
+
+function openaiCompatible(c: AiConfig): VisionProvider {
+  const base = c.baseUrl.replace(/\/$/, '')
+  const headers = authHeaders(c)
   return {
     id: 'openai-compatible',
-    model,
-    // assume a remote endpoint unless the operator says otherwise
-    thirdParty: true,
+    model: c.model,
+    thirdParty: c.thirdParty,
     async analyze(img, signal) {
-      if (!base || !model) throw new AiProviderError('unavailable', 'OPENAI_COMPAT_BASE_URL and OPENAI_COMPAT_MODEL must be set')
+      if (!base || !c.model) throw new AiProviderError('unavailable', 'The provider address and model must be set')
       const r = await post(
         `${base}/chat/completions`,
         {
-          model,
+          model: c.model,
           temperature: 0,
           response_format: { type: 'json_object' },
           messages: [{ role: 'user', content: [{ type: 'text', text: PROMPT + '\n\nJSON schema:\n' + JSON.stringify(analysisJsonSchema) }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] }],
@@ -134,12 +161,12 @@ function mock(): VisionProvider {
   }
 }
 
-export function visionProvider(): VisionProvider | null {
-  switch (config().AI_PROVIDER) {
+export function visionProvider(c: AiConfig = envAiConfig()): VisionProvider | null {
+  switch (c.provider) {
     case 'ollama':
-      return ollama()
+      return ollama(c)
     case 'openai-compatible':
-      return openaiCompatible()
+      return openaiCompatible(c)
     case 'mock':
       return mock()
     default:

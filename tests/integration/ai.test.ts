@@ -178,3 +178,22 @@ describe('provider failures', () => {
     expect(ok.json.analysis.result.isFood).toBe(false)
   })
 })
+
+describe('admin sets up the provider in the app', () => {
+  it('stores it, keeps the key secret, lets only the admin change it and can go back to the environment', async () => {
+    const { GET: getCfg, PUT: putCfg, DELETE: resetCfg } = await import('@/app/api/v1/admin/ai/route')
+    // the first account on a server is its admin: alice here
+    const admin = alice
+    const other = bob
+    expect((await call(getCfg, 'GET', '/x', { cookie: other.cookie })).status).toBe(403)
+    expect((await call(getCfg, 'GET', '/x', { cookie: admin.cookie })).status).toBe(200)
+    const saved = await call(putCfg, 'PUT', '/x', { cookie: admin.cookie, body: { provider: 'openai-compatible', baseUrl: 'https://api.example.test/v1', model: 'vision-1', apiKey: 'sk-secret-1234' } })
+    expect(saved.status).toBe(200)
+    expect(saved.json).toMatchObject({ provider: 'openai-compatible', model: 'vision-1', hasKey: true, keyHint: '…1234', fromApp: true })
+    expect(JSON.stringify(saved.json)).not.toContain('sk-secret')
+    const st = await call(status, 'GET', '/x', { cookie: other.cookie })
+    expect(st.json).toMatchObject({ enabled: true, provider: 'openai-compatible', model: 'vision-1', thirdParty: true })
+    const back = await call(resetCfg, 'DELETE', '/x', { cookie: admin.cookie })
+    expect(back.json.fromApp).toBe(false)
+  })
+})

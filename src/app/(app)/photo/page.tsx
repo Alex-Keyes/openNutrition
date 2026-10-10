@@ -47,6 +47,7 @@ interface AiStatus {
   model: string | null
   thirdParty: boolean
   consentRequired: boolean
+  canConfigure?: boolean
   photoRetentionDays?: number
 }
 interface Item {
@@ -161,8 +162,11 @@ export default function PhotoPage() {
       {s && !s.enabled && (
         <div className="card">
           <p className="font-semibold mb-1">{t('photo.disabled')}</p>
-          <p className="small muted mb-3">{t('photo.disabledHint')}</p>
-          <Link className="btn tinted" href={manualHref}><Icon name="magnifier" /> {t('photo.fallback')}</Link>
+          <p className="small muted mb-3">{s.canConfigure ? t('photo.setupHint') : t('photo.disabledHint')}</p>
+          <div className="grid gap-2">
+            {s.canConfigure && <Link className="btn primary" href="/settings/photos#setup"><Icon name="sparkles" /> {t('photo.setup')}</Link>}
+            <Link className="btn tinted" href={manualHref}><Icon name="magnifier" /> {t('photo.fallback')}</Link>
+          </div>
         </div>
       )}
       {s?.enabled && !analysis && (
