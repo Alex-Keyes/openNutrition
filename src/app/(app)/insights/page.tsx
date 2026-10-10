@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 // History from logged data only. Averages count logged days; incomplete days are marked.
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
@@ -219,8 +220,21 @@ export default function InsightsPage() {
             <NumberInput className="field on2" value={w} onChange={setW} placeholder={fmt.weightUnit} ariaLabel={t('insights.weight')} />
             <button className="btn tinted sm" onClick={logWeight} disabled={!w} aria-label={t('insights.logWeight')}><Icon name="plus" /></button>
           </div>
+          <OpenGymHint />
         </section>
       )}
     </>
+  )
+}
+
+function OpenGymHint() {
+  const { t } = useApp()
+  const st = useApi<{ linked: boolean; remoteName?: string | null }>('/api/v1/integration/opengym')
+  if (!st.data) return null
+  return (
+    <Link href="/settings/data#opengym" className="small mt-3 flex items-center gap-1.5 text-acc">
+      <Icon name={st.data.linked ? 'checkCircle' : 'repeat'} />
+      {st.data.linked ? t('og.fromOpenGym') : t('og.connectHint')}
+    </Link>
   )
 }

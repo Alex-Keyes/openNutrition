@@ -1,0 +1,162 @@
+// Body weight from openGym. The link uses openGym's own pairing: the user creates a pairing
+// code in openGym (Settings, Account, "Pair the mobile app"), enters it here, and this server
+// redeems it for the session token a paired phone would get. With it, sync reads the openGym
+// state and copies the weigh-ins into body_weights as source 'opengym'. Rules: a weight you
+// entered here yourself is never overwritten; imported rows follow openGym (changed values are
+// updated, weigh-ins removed there are removed here). openGym is never written to.
+
+import { and, eq, inArray } from 'drizzle-orm'
+import { z } from 'zod'
+import type { Db } from '@/db'
+import { bodyWeights, opengymLinks } from '@/db/schema'
+import { config } from '@/server/config'
+import { HttpError } from '@/server/http'
+
+const TIMEOUT = 6000
+const STALE_MS = 3 * 60 * 60 * 1000
+
+export const connectSchema = z.object({
+  baseUrl: z.string().trim().max(300),
+  code: z.string().trim().min(6).max(16),
+})
+
+export function normalizeBase(raw: string): string {
+  let s = raw.trim()
+  if (!/^https?:\/\//i.test(s)) s = 'https://' + s
+  let u: URL
+  try {
+    u = new URL(s)
+  } catch {
+    throw new HttpError(400, 'invalid_url', 'That does not look like a web address')
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new HttpError(400, 'invalid_url', 'Use an http(s) address')
+  return u.origin
+}
+
+async function get(url: string, init: RequestInit = {}): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), redirect: 'follow' })
+  } catch {
+    throw new HttpError(502, 'opengym_unreachable', 'openGym did not answer')
+  }
+}
+
+/** True when the server at `base` answers like an openGym API (public health + config shape). */
+export async function isOpenGym(base: string): Promise<boolean> {
+  try {
+    const [h, c] = await Promise.all([get(base + '/api/health'), get(base + '/api/config')])
+    if (!h.ok || !c.ok) return false
+    const health = (await h.json()) as Record<string, unknown>
+    const cfg = (await c.json()) as Record<string, unknown>
+    return health.ok === true && typeof health.users === 'number' && 'writable' in health && typeof cfg.invite_only === 'boolean'
+  } catch {
+    return false
+  }
+}
+
+/** Where openGym probably lives: OPENGYM_URL, then gym./opengym. next to this server's own domain. */
+export function candidates(appUrl = config().APP_URL, configured = config().OPENGYM_URL): string[] {
+  const out: string[] = []
+  if (configured) out.push(configured)
+  try {
+    const host = new URL(appUrl).hostname
+    const parts = host.split('.')
+    const domain = parts.length > 2 ? parts.slice(1).join('.') : host
+    if (domain.includes('.')) out.push(`https://gym.${domain}`, `https://opengym.${domain}`, `https://app.opengym.ch`)
+  } catch {}
+  return [...new Set(out.map((u) => normalizeBase(u)))]
+}
+
+export async function discover(): Promise<string | null> {
+  for (const base of candidates()) if (await isOpenGym(base)) return base
+  return null
+}
+
+export async function status(db: Db, userId: string) {
+  const [link] = await db.select().from(opengymLinks).where(eq(opengymLinks.userId, userId))
+  if (!link) return { linked: false as const, suggestion: candidates()[0] ?? null }
+  return { linked: true as const, baseUrl: link.baseUrl, remoteName: link.remoteName, lastSyncAt: link.lastSyncAt, lastError: link.lastError, imported: link.imported }
+}
+
+export async function connect(db: Db, userId: string, input: z.infer<typeof connectSchema>) {
+  const base = normalizeBase(input.baseUrl)
+  if (!(await isOpenGym(base))) throw new HttpError(400, 'not_opengym', 'No openGym server found at this address')
+  const r = await get(base + '/api/pair/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: input.code.toUpperCase().replace(/\s+/g, '') }) })
+  if (!r.ok) throw new HttpError(400, 'pair_invalid', 'openGym did not accept this code. Codes work once and for 5 minutes.')
+  const body = (await r.json()) as { token?: string; user?: { name?: string } }
+  if (!body.token) throw new HttpError(502, 'pair_invalid', 'openGym sent no token')
+  const values = { userId, baseUrl: base, token: body.token, remoteName: body.user?.name ?? null, lastError: null, lastSyncAt: null, imported: 0 }
+  await db.insert(opengymLinks).values(values).onConflictDoUpdate({ target: opengymLinks.userId, set: values })
+  return sync(db, userId)
+}
+
+export async function disconnect(db: Db, userId: string, removeImported: boolean) {
+  await db.delete(opengymLinks).where(eq(opengymLinks.userId, userId))
+  if (removeImported) await db.delete(bodyWeights).where(and(eq(bodyWeights.userId, userId), eq(bodyWeights.source, 'opengym')))
+}
+
+interface Remote {
+  state: { bodyweight?: { d?: unknown; w?: unknown }[]; unit?: unknown } | null
+}
+
+/** openGym weigh-ins as one weight per day in kg (the last entry of a day wins). */
+export function remoteWeights(data: Remote): Map<string, number> {
+  const out = new Map<string, number>()
+  const lb = data.state?.unit === 'lb'
+  for (const e of data.state?.bodyweight ?? []) {
+    if (typeof e?.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(e.d) || typeof e.w !== 'number' || !(e.w > 0)) continue
+    const kg = lb ? e.w * 0.45359237 : e.w
+    if (kg < 20 || kg > 400) continue
+    out.set(e.d, Math.round(kg * 100) / 100)
+  }
+  return out
+}
+
+export async function sync(db: Db, userId: string) {
+  const [link] = await db.select().from(opengymLinks).where(eq(opengymLinks.userId, userId))
+  if (!link) throw new HttpError(404, 'not_linked', 'openGym is not connected')
+  const auth = { authorization: `Bearer ${link.token}`, accept: 'application/json' }
+  try {
+    // a paired token is renewed by /api/me once it is past half its life
+    const me = await get(link.baseUrl + '/api/me', { headers: auth })
+    if (me.status === 401) throw new HttpError(401, 'opengym_signed_out', 'openGym ended this connection. Pair again.')
+    const meBody = (await me.json().catch(() => ({}))) as { token?: string; user?: { name?: string } }
+    const token = meBody.token ?? link.token
+    const r = await get(link.baseUrl + '/api/data', { headers: { ...auth, authorization: `Bearer ${token}` } })
+    if (!r.ok) throw new HttpError(502, 'opengym_error', `openGym answered HTTP ${r.status}`)
+    const remote = remoteWeights((await r.json()) as Remote)
+
+    const local = await db.select().from(bodyWeights).where(eq(bodyWeights.userId, userId))
+    const byDate = new Map(local.map((w) => [w.date, w]))
+    let changed = 0
+    for (const [date, kg] of remote) {
+      const cur = byDate.get(date)
+      if (!cur) {
+        await db.insert(bodyWeights).values({ userId, date, weightKg: kg, source: 'opengym' })
+        changed++
+      } else if (cur.source === 'opengym' && Math.abs(cur.weightKg - kg) > 0.001) {
+        await db.update(bodyWeights).set({ weightKg: kg }).where(eq(bodyWeights.id, cur.id))
+        changed++
+      }
+    }
+    const gone = local.filter((w) => w.source === 'opengym' && !remote.has(w.date)).map((w) => w.id)
+    if (gone.length) await db.delete(bodyWeights).where(inArray(bodyWeights.id, gone))
+    await db
+      .update(opengymLinks)
+      .set({ token, remoteName: meBody.user?.name ?? link.remoteName, lastSyncAt: new Date(), lastError: null, imported: [...remote.keys()].filter((d) => byDate.get(d)?.source !== 'manual').length })
+      .where(eq(opengymLinks.userId, userId))
+    return { ...(await status(db, userId)), changed, removed: gone.length }
+  } catch (e) {
+    const msg = e instanceof HttpError ? e.message : 'Sync failed'
+    await db.update(opengymLinks).set({ lastError: msg }).where(eq(opengymLinks.userId, userId))
+    throw e
+  }
+}
+
+/** Sync quietly when the last one is older than a few hours (used when charts are opened). */
+export async function syncIfStale(db: Db, userId: string): Promise<void> {
+  const [link] = await db.select({ lastSyncAt: opengymLinks.lastSyncAt, lastError: opengymLinks.lastError }).from(opengymLinks).where(eq(opengymLinks.userId, userId))
+  if (!link) return
+  if (link.lastSyncAt && Date.now() - link.lastSyncAt.getTime() < STALE_MS) return
+  await sync(db, userId).catch(() => {})
+}

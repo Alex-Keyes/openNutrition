@@ -58,3 +58,24 @@ bound. No food names, photos or supplement details are exposed.
 - Its own scope; least data needed; read-only unless there is a clear reason.
 - Consent is per user, visible in Settings, revocable, and logged (`last_used_at`).
 - Rate limited and covered by tests for scope enforcement and isolation (see `tests/integration/analytics.test.ts`).
+
+
+## Body weight from openGym (implemented)
+
+The other direction already works: openNutrition reads weigh-ins from openGym.
+
+1. Settings, Your data, openGym: "Find" probes `OPENGYM_URL`, then `gym.<domain>` and
+   `opengym.<domain>` next to `APP_URL`, and accepts a server whose public `/api/health` and
+   `/api/config` answer like openGym.
+2. The user creates a pairing code in openGym (Settings, Account, "Pair the mobile app") and
+   types it in. openNutrition redeems it at `POST /api/pair/redeem` for the same session token a
+   paired phone gets, and keeps it server side (`opengym_links`).
+3. Sync reads `GET /api/me` (which renews the token once it is past half its life) and
+   `GET /api/data`, and copies `state.bodyweight` (`{ d, w }`, converted from lb when
+   `state.unit` is `lb`) into `body_weights` with `source = 'opengym'`.
+
+Rules: a weight entered in openNutrition is never overwritten; imported rows follow openGym
+(changed values are updated, removed weigh-ins are removed). Sync runs on demand and by itself
+when Insights loads and the last sync is older than three hours. Disconnecting can remove the
+imported rows. "Sign out everywhere" in openGym ends the link; the next sync then asks to pair
+again. openGym is never written to.

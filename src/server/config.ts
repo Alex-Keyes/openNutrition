@@ -14,6 +14,9 @@ const schema = z.object({
   COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   TRUST_PROXY: bool(false),
 
+  /** openGym server to suggest when linking body weight; otherwise guessed from APP_URL (gym.<domain>). */
+  OPENGYM_URL: z.string().optional(),
+
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
   OFF_USER_AGENT: z.string().default('openNutrition/0.1 (self-hosted; https://github.com/DuarteSantos8/openNutrition)'),

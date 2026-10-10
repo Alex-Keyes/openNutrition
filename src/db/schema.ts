@@ -42,6 +42,8 @@ export interface UserSettings {
   showMicronutrients: string[]
   /** the setup survey was finished or skipped */
   onboarded?: boolean
+  /** what the activity rings show, outside in (up to four) */
+  rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'supplements'; color: string }[]
   /** answers from the setup survey, kept so a re-run starts from them */
   profile?: {
     goal: 'lose' | 'maintain' | 'gain' | 'recomp'
@@ -470,10 +472,26 @@ export const bodyWeights = pgTable(
     date: date('date', { mode: 'string' }).notNull(),
     weightKg: real('weight_kg').notNull(),
     note: text('note'),
+    /** 'opengym' rows are kept in step with the linked openGym account; manual rows win */
+    source: text('source', { enum: ['manual', 'opengym'] }).notNull().default('manual'),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
 )
+
+/** A linked openGym account: its server and the session token its pairing code was redeemed for. */
+export const opengymLinks = pgTable('opengym_links', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  baseUrl: text('base_url').notNull(),
+  token: text('token').notNull(),
+  remoteName: text('remote_name'),
+  lastSyncAt: ts('last_sync_at'),
+  lastError: text('last_error'),
+  imported: integer('imported').notNull().default(0),
+  createdAt: createdAt(),
+})
 
 export const aiAnalyses = pgTable(
   'ai_analyses',
