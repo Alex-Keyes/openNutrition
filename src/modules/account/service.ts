@@ -111,7 +111,7 @@ export const updateMeSchema = z.object({
         .array(
           z.object({
             metric: z.enum(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'supplements']),
-            color: z.enum(['red', 'green', 'cyan', 'orange', 'yellow', 'purple', 'blue', 'pink', 'white']),
+            color: z.enum(['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate']),
           }),
         )
         .min(1)

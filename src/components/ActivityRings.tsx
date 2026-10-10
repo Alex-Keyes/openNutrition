@@ -1,7 +1,7 @@
 // Nested progress rings in the Apple Fitness style: one ring per goal, outside in. A ring
 // closes at 100 %; past that it keeps going for a second lap, with a soft shadow on its head so
 // the overlap reads. A ring without a goal shows only its track.
-import type { CSSProperties } from 'react'
+import { useId, type CSSProperties } from 'react'
 
 export interface RingSpec {
   value: number | undefined
@@ -40,6 +40,10 @@ export function ActivityRings({
   const g = gap ?? Math.max(1, sw * 0.18)
   const c = size / 2
   const shadow = size >= 60
+  // a soft gradient along each ring (deeper at the start, full colour at the head) gives depth;
+  // tiny rings stay flat
+  const uid = useId().replace(/:/g, '')
+  const grad = size >= 24
   return (
     <svg
       width={size}
@@ -50,8 +54,19 @@ export function ActivityRings({
       aria-hidden={label ? undefined : true}
       style={{ transform: 'rotate(-90deg)', flex: 'none', overflow: 'visible', pointerEvents: 'none', ...style }}
     >
+      {grad && (
+        <defs>
+          {rings.map((rg, i) => (
+            <linearGradient key={i} id={`${uid}g${i}`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" style={{ stopColor: `color-mix(in srgb, ${rg.color} 76%, #000)` }} />
+              <stop offset="1" style={{ stopColor: rg.color }} />
+            </linearGradient>
+          ))}
+        </defs>
+      )}
       {rings.map((rg, i) => {
         const r = c - sw / 2 - i * (sw + g)
+        const paint = grad ? `url(#${uid}g${i})` : rg.color
         if (r <= sw / 2) return null
         const circ = 2 * Math.PI * r
         const p = ringProgress(rg.value, rg.goal)
@@ -67,7 +82,7 @@ export function ActivityRings({
                 cy={c}
                 r={r}
                 fill="none"
-                stroke={rg.color}
+                stroke={paint}
                 strokeWidth={sw}
                 strokeLinecap="round"
                 strokeDasharray={`${Math.max(0.001, first * circ)} ${circ}`}
@@ -81,7 +96,7 @@ export function ActivityRings({
                 cy={c}
                 r={r}
                 fill="none"
-                stroke={rg.color}
+                stroke={paint}
                 strokeWidth={sw}
                 strokeLinecap="round"
                 strokeDasharray={`${over * circ} ${circ}`}

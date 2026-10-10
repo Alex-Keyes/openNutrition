@@ -40,10 +40,10 @@
   --protein: #ff375f;
   --carbs: #3b82f6;
   --fat: #1f9e8d;
-  /* activity ring swatches (the user picks one per ring) */
-  --rc-red: #fa1e5a; --rc-green: #9be81f; --rc-cyan: #1ad8f0; --rc-orange: #ff9a1f; --rc-yellow: #ffd426;
-  --rc-purple: #b66dff; --rc-blue: #3d8bff; --rc-pink: #ff6fc8; --rc-white: #f2f2f7;
-  --ring-energy: var(--rc-red);
+  /* activity ring swatches, openNutrition's own palette (the user picks one per ring) */
+  --rc-pearl: #f3ede4; --rc-coral: #ff7b6b; --rc-amber: #ffc15a; --rc-lime: #c3ef5a; --rc-jade: #45d6a4;
+  --rc-sky: #72b8ff; --rc-violet: #ab8cff; --rc-rose: #ff92c2; --rc-slate: #a7b0bf;
+  --ring-energy: var(--rc-pearl);
 
   --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-xl: 22px; --r-card: 14px;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -72,8 +72,8 @@
   --protein: #e11d48;
   --carbs: #2563eb;
   --fat: #0d9488;
-  --rc-red: #e8104b; --rc-green: #4fae0c; --rc-cyan: #0aa6c2; --rc-orange: #ef7d00; --rc-yellow: #d9a300;
-  --rc-purple: #9a46e6; --rc-blue: #1f6fe8; --rc-pink: #e0429f; --rc-white: #3a3a3c;
+  --rc-pearl: #4a4440; --rc-coral: #e2533f; --rc-amber: #c98700; --rc-lime: #6c9f12; --rc-jade: #119a6c;
+  --rc-sky: #2d7fe0; --rc-violet: #7656e0; --rc-rose: #d4508c; --rc-slate: #5d6675;
   color-scheme: light;
 }
 
@@ -84,8 +84,8 @@
     --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
     --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
     --protein: #e11d48; --carbs: #2563eb; --fat: #0d9488;
-    --rc-red: #e8104b; --rc-green: #4fae0c; --rc-cyan: #0aa6c2; --rc-orange: #ef7d00; --rc-yellow: #d9a300;
-    --rc-purple: #9a46e6; --rc-blue: #1f6fe8; --rc-pink: #e0429f; --rc-white: #3a3a3c;
+    --rc-pearl: #4a4440; --rc-coral: #e2533f; --rc-amber: #c98700; --rc-lime: #6c9f12; --rc-jade: #119a6c;
+    --rc-sky: #2d7fe0; --rc-violet: #7656e0; --rc-rose: #d4508c; --rc-slate: #5d6675;
     color-scheme: light;
   }
 }

@@ -16,7 +16,7 @@ import type { MessageKey } from '@/i18n'
 
 export const PAGES = {
   targets: { title: 'settings.targets', icon: 'target', tint: 'var(--green)' },
-  rings: { title: 'rings.title', icon: 'circle', tint: 'var(--rc-red)' },
+  rings: { title: 'rings.title', icon: 'circle', tint: 'var(--rc-coral)' },
   meals: { title: 'settings.meals', icon: 'utensils', tint: 'var(--orange)' },
   general: { title: 'settings.general', icon: 'globe', tint: 'var(--teal)' },
   look: { title: 'settings.theme', icon: 'moon', tint: 'var(--indigo)' },
@@ -192,7 +192,7 @@ function RingsPage() {
     save(next)
   }
   const free = RING_METRICS.filter((m) => !rings.some((r) => r.metric === m))
-  const freeColor = RING_COLORS.find((c) => !rings.some((r) => r.color === c)) ?? 'white'
+  const freeColor: RingColor = RING_COLORS.find((c) => !rings.some((r) => r.color === c)) ?? 'slate'
   return (
     <>
       <div className="rings-preview">

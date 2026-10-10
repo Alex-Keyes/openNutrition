@@ -137,7 +137,7 @@ export default function WelcomePage() {
         })
       }
       // taking supplements: a fourth ring shows the doses taken each day
-      const rings = Object.keys(supps).length && !user.settings.rings?.some((r) => r.metric === 'supplements') ? [...userRings(user).slice(0, MAX_RINGS - 1), { metric: 'supplements' as const, color: 'purple' as const }] : undefined
+      const rings = Object.keys(supps).length && !user.settings.rings?.some((r) => r.metric === 'supplements') ? [...userRings(user).slice(0, MAX_RINGS - 1), { metric: 'supplements' as const, color: 'violet' as const }] : undefined
       await patchMe({ settings: { onboarded: true, mealSlots, ...(profile ? { profile } : {}), ...(rings ? { rings } : {}) } })
       invalidate('/api/v1/')
       go('done', 1)
@@ -179,7 +179,7 @@ export default function WelcomePage() {
         {step === 'intro' && (
           <div className="wz-intro">
             <div className="wz-hero">
-              <ActivityRings draw size={168} rings={[{ value: 1, goal: 1, color: ringColor('red') }, { value: 0.8, goal: 1, color: ringColor('green') }, { value: 0.62, goal: 1, color: ringColor('cyan') }]} />
+              <ActivityRings draw size={168} rings={[{ value: 1, goal: 1, color: ringColor('pearl') }, { value: 0.8, goal: 1, color: ringColor('coral') }, { value: 0.62, goal: 1, color: ringColor('sky') }]} />
               <span className="wz-hero-logo"><Mark size={52} rounded={false} /></span>
             </div>
             <h1 className="wz-h">{t('welcome.hello', { name: user.displayName.split(' ')[0] })}</h1>
@@ -271,7 +271,7 @@ export default function WelcomePage() {
             <h1 className="wz-h">{t('welcome.result.title')}</h1>
             <p className="wz-p">{t('welcome.result.sub')}</p>
             <div className="wz-result">
-              <ActivityRings draw size={150} rings={[{ value: 1, goal: 1, color: ringColor('red') }, { value: 1, goal: 1, color: ringColor('green') }, { value: 1, goal: 1, color: ringColor('cyan') }]} />
+              <ActivityRings draw size={150} rings={[{ value: 1, goal: 1, color: ringColor('pearl') }, { value: 1, goal: 1, color: ringColor('coral') }, { value: 1, goal: 1, color: ringColor('sky') }]} />
               <div className="wz-energy">
                 <span className="num"><CountUp value={final.energy ?? 0} format={(v) => fmt.energyNum(v)} /></span>
                 <small>{fmt.energyUnit} {t('welcome.perDay')}</small>
@@ -280,7 +280,7 @@ export default function WelcomePage() {
             <div className="sect-b mb-3">
               {(['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const).map((k, i) => (
                 <div key={k} className="lrow stagger" style={{ '--i': i } as React.CSSProperties}>
-                  <span className="t-dot" style={{ background: [ringColor('red'), ringColor('green'), ringColor('cyan'), 'var(--fat)', 'var(--grey)'][i] }} />
+                  <span className="t-dot" style={{ background: [ringColor('pearl'), ringColor('coral'), ringColor('sky'), 'var(--fat)', 'var(--grey)'][i] }} />
                   <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
                   {editing ? (
                     <NumberInput
