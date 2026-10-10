@@ -10,6 +10,7 @@ import { DataTable } from '@/components/charts'
 import { Heatmap, type HeatDay } from '@/components/Heatmap'
 import Icon from '@/components/Icon'
 import { weightTrend } from '@/lib/client/weightTrend'
+import { SwipeRow } from '@/components/SwipeRow'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
 import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -148,7 +149,7 @@ export default function StatsPage() {
       )}
 
       <section className="card" aria-labelledby="hm-h">
-        <h2 id="hm-h">{t('insights.heatmap')}</h2>
+        <h2 id="hm-h" className="h-ic"><Icon name="target" />{t('insights.heatmap')}</h2>
         {rings.length > 1 && (
           <div className="seg-range">
             <Segmented value={heatMetric} onChange={setHeatMetric} options={rings.map((r) => ({ value: r.metric, label: <span className="text-[12px]">{metricName(r.metric)}</span> }))} />
@@ -179,7 +180,7 @@ export default function StatsPage() {
       {data && !nothing && (
         <>
           <section className="card" aria-labelledby="cal-h">
-            <h2 id="cal-h">{t('insights.calories')} ({fmt.energyUnit})</h2>
+            <h2 id="cal-h" className="h-ic"><Icon name="flame" />{t('insights.calories')} ({fmt.energyUnit})</h2>
             <LineChart {...chart} points={calPts} h={160} unit={fmt.energyUnit} color={colorOf('energy')} goal={lastTargets?.energy ? fmt.energyValue(lastTargets.energy) : null} formatValue={(v) => fmt.num(Math.round(v), 0)} label={t('insights.calories')} />
             {data.consistency.incompleteDays > 0 && <p className="small miss mt-2">{t('insights.incompleteDays', { n: data.consistency.incompleteDays })}</p>}
             <DataTable
@@ -191,7 +192,7 @@ export default function StatsPage() {
           </section>
 
           <section className="card" aria-labelledby="mac-h">
-            <h2 id="mac-h">{t('insights.macros')} (g)</h2>
+            <h2 id="mac-h" className="h-ic"><Icon name="wheat" />{t('insights.macros')} (g)</h2>
             <LineChart {...chart} points={macroAnchors} series={macroSeries} h={150} formatValue={(v) => fmt.num(Math.round(v), 0)} label={t('insights.macros')} />
             <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 small">
               {(['protein', 'carbohydrate', 'fat'] as const).map((c) => (
@@ -207,7 +208,7 @@ export default function StatsPage() {
           </section>
 
           <section className="card" aria-labelledby="avg-h">
-            <h2 id="avg-h">{Number(range) > 90 ? t('insights.monthly') : t('insights.weekly')}</h2>
+            <h2 id="avg-h" className="h-ic"><Icon name="chart" />{Number(range) > 90 ? t('insights.monthly') : t('insights.weekly')}</h2>
             {avgs.filter((a) => a.loggedDays > 0).map((a) => {
               const e = a.average.energy
               const goal = lastTargets?.energy
@@ -227,7 +228,7 @@ export default function StatsPage() {
           </section>
 
           <section className="card" aria-labelledby="drk-h">
-            <h2 id="drk-h">{t('drinks.title')}</h2>
+            <h2 id="drk-h" className="h-ic"><Icon name="glass" />{t('drinks.title')}</h2>
             <div className="seg-range">
               <Segmented value={drinkMetric} onChange={setDrinkMetric} options={(['water', 'alcohol', 'caffeine'] as const).map((m) => ({ value: m, label: <span className="text-[13px]">{t(`nutrient.${m}` as MessageKey)}</span> }))} />
             </div>
@@ -244,7 +245,7 @@ export default function StatsPage() {
           </section>
 
           <section className="card" aria-labelledby="mic-h">
-            <h2 id="mic-h">{t('insights.micros')}</h2>
+            <h2 id="mic-h" className="h-ic"><Icon name="leaf" />{t('insights.micros')}</h2>
             <div className="sect-b !bg-surface-2 mb-2.5">
               <SelectRow title={t('insights.chooseNutrient')} value={micro} onChange={setMicro} options={MICROS.map((c) => ({ value: c, label: t(`nutrient.${c}` as MessageKey) }))} />
             </div>
@@ -254,7 +255,7 @@ export default function StatsPage() {
 
           {data.supplements.length > 0 && suppSel && (
             <section className="card" aria-labelledby="sup-h">
-              <h2 id="sup-h">{t('insights.supplements')}</h2>
+              <h2 id="sup-h" className="h-ic"><Icon name="pill" />{t('insights.supplements')}</h2>
               <div className="sect-b !bg-surface-2 mb-2.5">
                 <SelectRow title={t('supp.ingredientName')} value={supp} onChange={setSupp} options={data.supplements.map((s, i) => ({ value: i, label: `${s.name} (${s.unit})` }))} searchPlaceholder={t('common.search')} />
               </div>
@@ -325,7 +326,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
   return (
     <section className="card" aria-labelledby="w-h">
       <div className="row-between mb-2">
-        <h2 id="w-h" className="!m-0">{t('insights.weight')}</h2>
+        <h2 id="w-h" className="h-ic !m-0"><Icon name="scale" />{t('insights.weight')}</h2>
         <div className="flex gap-2">
           <button className="btn sm" style={target ? { color: 'var(--yellow)' } : undefined} onClick={() => setGoalOpen(true)}>
             <Icon name={fromOpenGym ? 'repeat' : 'target'} /> {target ? fmt.num(fmt.weightValue(target), 1) : t('insights.goal')}
@@ -384,13 +385,15 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
         {list.data && list.data.items.length > 0 && (
           <div className="sect-b">
             {[...list.data.items].reverse().map((x) => (
-              <div key={x.id} className="lrow">
+              <SwipeRow key={x.id} onDelete={() => removeWeight(x)} deleteLabel={t('common.delete')}>
+              <div className="lrow">
                 <span className="lrow-m">
                   <span className="lrow-t num">{fmt.weight(x.weightKg)}</span>
                   <span className="lrow-s">{fmt.date(x.date)}{x.source === 'opengym' ? ' · openGym' : ''}</span>
                 </span>
                 <button className="iconbtn" aria-label={t('common.delete')} onClick={() => removeWeight(x)}><Icon name="trash" /></button>
               </div>
+              </SwipeRow>
             ))}
           </div>
         )}

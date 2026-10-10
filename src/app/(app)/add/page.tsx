@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useApp } from '@/components/AppProvider'
 import { defaultMeal } from '@/components/AddSheet'
 import { FoodBrowser } from '@/components/FoodBrowser'
+import { mealIcon } from '@/lib/client/icons'
 import Icon from '@/components/Icon'
 import { DatePill, Header } from '@/components/ui'
 import { goBack, localISO, relDay } from '@/lib/client/format'
@@ -21,7 +22,7 @@ export default function AddPage() {
       <Header title={t('add.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
       <div className="fs-where -mt-2">
         <label className="pill-select">
-          <Icon name="utensils" />
+          <Icon name={mealIcon(meal, user.settings.mealSlots.find((m) => m.id === meal)?.name)} />
           <span className="truncate">{user.settings.mealSlots.find((m) => m.id === meal)?.name ?? meal}</span>
           <Icon name="chevronDown" />
           <select value={meal} onChange={(e) => set({ meal: e.target.value })} aria-label={t('food.meal')}>

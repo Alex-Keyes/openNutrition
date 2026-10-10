@@ -7,6 +7,7 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
+import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { ensurePush, pushSupported } from '@/lib/client/push'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -109,7 +110,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const rings = userRings(user)
   const dot = (k: string) => {
     const r = rings.find((x) => x.metric === k)
-    return r ? ringColor(r.color) : 'var(--surface-3)'
+    return r ? ringColor(r.color) : 'var(--grey)'
   }
   const conv = (v: number | undefined) => (v === undefined ? null : kj ? Math.round(v * 4.184) : v)
   const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : (current?.[k] ?? null)])) as Record<string, number | null>
@@ -146,7 +147,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
         <div className="sect-b">
           {TARGET_FIELDS.map(([k, u]) => (
             <label key={k} className="lrow t-row" htmlFor={'t-' + k}>
-              <span className="t-dot" style={{ background: dot(k) }} />
+              <span className="meal-i" style={{ '--tint': dot(k) } as React.CSSProperties}><Icon name={nutrientIcon(k)} /></span>
               <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
               <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
               <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
@@ -371,7 +372,7 @@ function MealsPage() {
       <Section footer={t('settings.mealsHint')}>
         {slots.map((s, i) => (
           <div key={s.id} className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="utensils" /></span>
+            <span className="lrow-i" style={{ '--tint': MEAL_TINT[mealIcon(s.id, s.name)] } as React.CSSProperties}><Icon name={mealIcon(s.id, s.name)} /></span>
             <input className="t-name" value={s.name} onChange={(e) => setSlots((x) => x.map((y, j) => (j === i ? { ...y, name: e.target.value } : y)))} aria-label={t('common.name')} />
             <button className="iconbtn !bg-transparent !text-[var(--red)]" disabled={slots.length <= 1} onClick={() => setSlots((x) => x.filter((_, j) => j !== i))} aria-label={t('common.delete')}><Icon name="minus" /></button>
           </div>

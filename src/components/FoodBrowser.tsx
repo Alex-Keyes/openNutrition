@@ -7,10 +7,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useApp } from './AppProvider'
+import { SwipeRow } from './SwipeRow'
 import { FoodRow } from './FoodRow'
 import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import Icon from './Icon'
-import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText } from './ui'
+import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText, Tip } from './ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
 import type { Food, Totals } from '@/lib/client/types'
@@ -119,9 +120,10 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
             <Segmented value={view} onChange={setView} options={views.map((v) => ({ value: v.value, label: <span className="text-[13px]">{v.label}</span> }))} />
           </div>
           {view === 'categories' && <Categories onPick={setCategory} />}
-          {view === 'recent' && <FoodList path="/api/v1/foods/recent" empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))} />}
-          {view === 'favourites' && <FoodList path="/api/v1/favourites" empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} />}
-          {view === 'mine' && <FoodList path="/api/v1/foods?mine=true&pageSize=50" empty={t('foods.noMine')} icon="plusCircle" onPick={(f) => pick(f, 'search')} action={<Link href="/contribute" className="btn tinted sm">{t('foods.addProduct')}</Link>} />}
+          {view === 'recent' && <Tip id="swipe-food" icon="plus">{t('tip.swipeFood')}</Tip>}
+          {view === 'recent' && <FoodList path="/api/v1/foods/recent" favIds={favIds} empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))} />}
+          {view === 'favourites' && <FoodList path="/api/v1/favourites" favIds={favIds} empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} />}
+          {view === 'mine' && <FoodList path="/api/v1/foods?mine=true&pageSize=50" favIds={favIds} empty={t('foods.noMine')} icon="plusCircle" onPick={(f) => pick(f, 'search')} action={<Link href="/contribute" className="btn tinted sm">{t('foods.addProduct')}</Link>} />}
           {view === 'recipes' && <Recipes onPick={(food) => setSelected({ food, kind: 'recipe' })} />}
           {view === 'meals' && <SavedMeals date={date} meal={meal} />}
         </>
@@ -254,25 +256,59 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
   )
 }
 
-function FoodList({ path, empty, icon, onPick, onQuick, action }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode }) {
+function FoodList({ path, empty, icon, onPick, onQuick, action, favIds }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode; favIds?: Set<string> }) {
   const { t } = useApp()
+  async function toggleFav(f: Food) {
+    const on = !favIds?.has(f.id)
+    try {
+      await api(`/api/v1/favourites/${f.id}`, { method: on ? 'PUT' : 'DELETE' })
+      invalidate('/api/v1/favourites')
+      toast(on ? t('food.favAdded', { name: f.name }) : t('food.favRemoved', { name: f.name }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   const r = useApi<{ items: Food[] }>(path)
   if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
   if (!r.data) return <><Skeleton h={56} /><Skeleton h={56} /></>
   if (!r.data.items.length) return <Empty icon={icon} title={empty} action={action} />
-  return <section className="sect-b">{r.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} onQuick={onQuick && (() => onQuick(f))} />)}</section>
+  // swipe: toward the end logs it again (recent foods), toward the start (un)marks a favourite
+  return (
+    <section className="sect-b">
+      {r.data.items.map((f) => (
+        <SwipeRow
+          key={f.id}
+          onCopy={onQuick && f.last ? () => onQuick(f) : undefined}
+          copyIcon="plus"
+          copyLabel={t('add.logShort')}
+          onDelete={() => void toggleFav(f)}
+          deleteIcon={favIds?.has(f.id) ? 'star' : 'starFill'}
+          deleteLabel={favIds?.has(f.id) ? t('food.unfavourite') : t('food.favourite')}
+          deleteTone="yellow"
+        >
+          <FoodRow food={f} onClick={() => onPick(f)} onQuick={onQuick && (() => onQuick(f))} />
+        </SwipeRow>
+      ))}
+    </section>
+  )
 }
 
 const CAT_ICON: [RegExp, string, string][] = [
-  [/vegetable/i, 'leaf', 'var(--green)'],
-  [/fruit/i, 'leaf', 'var(--orange)'],
-  [/dairy|egg/i, 'drop', 'var(--blue)'],
-  [/cereal|grain|pasta|baked/i, 'bowl', 'var(--yellow)'],
-  [/legume|nut|seed/i, 'leaf', 'var(--teal)'],
-  [/fish|shellfish/i, 'drop', 'var(--indigo)'],
-  [/beef|pork|poultry|lamb|sausage|meat/i, 'utensils', 'var(--red)'],
-  [/beverage|drink/i, 'drop', 'var(--teal)'],
+  [/vegetable/i, 'carrot', 'var(--green)'],
+  [/fruit/i, 'apple', 'var(--red)'],
+  [/dairy|milk|cheese/i, 'milk', 'var(--blue)'],
+  [/egg/i, 'egg', 'var(--yellow)'],
+  [/cereal|grain|pasta/i, 'wheat', 'var(--yellow)'],
+  [/baked|bread/i, 'wheat', 'var(--orange)'],
+  [/legume/i, 'leaf', 'var(--teal)'],
+  [/nut|seed/i, 'nut', 'var(--orange)'],
+  [/fish|shellfish/i, 'fish', 'var(--indigo)'],
+  [/poultry/i, 'drumstick', 'var(--orange)'],
+  [/beef|pork|lamb|sausage|meat/i, 'beef', 'var(--red)'],
+  [/beverage|drink/i, 'cup', 'var(--teal)'],
   [/fat|oil/i, 'drop', 'var(--yellow)'],
+  [/sweet|snack/i, 'cookie', 'var(--purple)'],
+  [/spice|herb/i, 'leaf', 'var(--green)'],
 ]
 
 const CAT_DE: Record<string, string> = {

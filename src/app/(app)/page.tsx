@@ -11,10 +11,11 @@ import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { SwipeRow } from '@/components/SwipeRow'
-import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast, errorText } from '@/components/ui'
+import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast, errorText, Tip } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
+import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { ringColor, ringSpecs, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
 import type { Day, Entry, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -140,6 +141,7 @@ export default function TodayPage() {
 
       <TrainingChip date={date} />
       <WeekStrip date={date} today={today} onPick={setDate} />
+      <Tip id="swipe-day" icon="sparkles">{t('tip.swipeDay')}</Tip>
 
       {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} stale={!!day.data} />}
 
@@ -179,13 +181,14 @@ export default function TodayPage() {
 
       {/* meals */}
       <div className="sec-t">
-        <span>{t('dash.meals')}</span>
+        <span className="h-ic"><Icon name="utensils" />{t('dash.meals')}</span>
         {day.data && day.data.meals.every((m) => m.entries.length === 0) && prevMeals > 0 && (
           <button className="btn plain xs" onClick={() => copyFrom(addDays(date, -1))}>
             <Icon name="repeat" /> {t('meal.repeatYesterday')}
           </button>
         )}
       </div>
+      {day.data && day.data.meals.some((m) => m.entries.length > 0) && <Tip id="swipe-entry" icon="arrowsCycle">{t('tip.swipeEntry')}</Tip>}
       {day.data && day.data.totals.food.count === 0 && <Empty icon="bowl" title={t('dash.emptyDay')}>{t('dash.emptyDayHint')}</Empty>}
       {!day.data && !day.error && (
         <>
@@ -195,7 +198,8 @@ export default function TodayPage() {
       )}
       {day.data?.meals.map((m) => (
         <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty')} aria-label={m.name}>
-          <div className={'flex items-center gap-2 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
+          <div className={'flex items-center gap-3 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
+            <span className="meal-i" style={{ '--tint': MEAL_TINT[mealIcon(m.id, m.name)] } as React.CSSProperties} aria-hidden="true"><Icon name={mealIcon(m.id, m.name)} /></span>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-[17px]">{m.name}</div>
               <div className="small muted num">
@@ -302,6 +306,38 @@ function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: Return
   return `${fmt.num(e.amount)} ${e.unit.replace('_', ' ')}`
 }
 
+/** What each ring stands for, how far it is today, and the way to change them. */
+function RingsExplained({ open, onClose, day }: { open: boolean; onClose: () => void; day: RingValues }) {
+  const { t, fmt, user } = useApp()
+  const conf = userRings(user)
+  const fmtV = (m: RingMetric, v: number | undefined) =>
+    v === undefined ? '?' : m === 'energy' ? fmt.energy(v) : m === 'water' ? `${fmt.num(v / 1000, 1)} l` : m === 'supplements' ? String(v) : `${fmt.num(v, 0)} g`
+  return (
+    <Sheet open={open} onClose={onClose} title={t('rings.explainTitle')}>
+      <p className="small muted mb-3">{t('rings.explainIntro')}</p>
+      <section className="sect-b mb-3">
+        {conf.map((r, i) => {
+          const v = day.values[r.metric]
+          const g = day.targets[r.metric]
+          const pct = v !== undefined && g ? Math.round((v / g) * 100) : null
+          return (
+            <div key={r.metric} className="lrow">
+              <span className="meal-i" style={{ '--tint': ringColor(r.color) } as React.CSSProperties}><Icon name={nutrientIcon(r.metric)} /></span>
+              <span className="lrow-m">
+                <span className="lrow-t">{t(i === 0 ? 'rings.outer' : i === conf.length - 1 ? 'rings.inner' : 'rings.middle')} · {r.metric === 'supplements' ? t('tab.supplements') : t(`nutrient.${r.metric}` as MessageKey)}</span>
+                <span className="lrow-s num">{fmtV(r.metric, v)}{g ? ` / ${fmtV(r.metric, g)}` : ` · ${t('rings.noGoal')}`}</span>
+              </span>
+              {pct !== null && <span className="lrow-v num">{pct} %</span>}
+            </div>
+          )
+        })}
+      </section>
+      <p className="small muted mb-4">{t('rings.explainFull')}</p>
+      <Link href="/settings/rings" className="btn tinted" onClick={onClose}><Icon name="pencil" /> {t('rings.customise')}</Link>
+    </Sheet>
+  )
+}
+
 /** Limits rather than goals: going well past them is worth a colour. */
 const CEILING = new Set<NutrientCode>(['energy', 'carbohydrate', 'fat', 'sugars', 'sodium'])
 
@@ -326,20 +362,21 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
     values: { energy: val('energy'), protein: val('protein'), carbohydrate: val('carbohydrate'), fat: val('fat'), fibre: val('fibre'), water, supplements: doses?.due ? doses.taken : undefined },
     targets: { energy: targets?.energy, protein: targets?.protein, carbohydrate: targets?.carbohydrate, fat: targets?.fat, fibre: targets?.fibre, water: targets?.water, supplements: doses?.due || undefined },
   }
+  const [explain, setExplain] = useState(false)
   const stat = (c: RingMetric, color: string) => {
     const v = day.values[c]
     const g = day.targets[c]
     if (c === 'supplements')
       return (
         <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-          <dt><span>{t('tab.supplements')}</span></dt>
+          <dt><Icon name="pill" /><span>{t('tab.supplements')}</span></dt>
           <dd className="ov-v num">{doses?.due ? <><b>{doses.taken}</b><span>/{doses.due}</span></> : <span>{t('rings.noneDue')}</span>}</dd>
         </div>
       )
     if (c === 'water')
       return (
         <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-          <dt><span>{t('drinks.water')}</span></dt>
+          <dt><Icon name="glass" /><span>{t('drinks.water')}</span></dt>
           <dd className="ov-v num"><b>{fmt.num(water / 1000, 1)}</b><span>{g ? `/${fmt.num(g / 1000, 1)}` : ''} l</span></dd>
         </div>
       )
@@ -349,7 +386,7 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
     const unit = c === 'energy' ? fmt.energyUnit : 'g'
     return (
       <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-        <dt><span>{t(`nutrient.${c}` as MessageKey)}</span></dt>
+        <dt><Icon name={nutrientIcon(c)} /><span>{t(`nutrient.${c}` as MessageKey)}</span></dt>
         <dd className="ov-v num">
           <b className={over ? 'over' : undefined}>{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</b>
           <span>{g ? `/${n(g)}` : ''}{c === 'energy' ? '' : ` ${unit}`}</span>
@@ -361,13 +398,13 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
   return (
     <>
       <div className="flex items-center gap-6">
-        <Link href="/settings/rings" aria-label={t('rings.customise')} className="flex-none">
+        <button type="button" onClick={() => setExplain(true)} aria-label={t('rings.explainTitle')} className="flex-none press rounded-full">
           <ActivityRings
             size={128}
             rings={ringSpecs(conf, day)}
             label={`${eaten !== undefined ? fmt.energy(eaten) : t('common.unknown')} ${t('dash.consumed')}${goal ? `, ${t('dash.goal')} ${fmt.energy(goal)}` : ''}`}
           />
-        </Link>
+        </button>
         <div className="flex-1 min-w-0">
           <div className="ov-big num">{remaining !== null ? fmt.energyNum(Math.abs(remaining)) : eaten !== undefined ? fmt.energyNum(eaten) : '?'}</div>
           <div className="small muted">{remaining !== null ? `${fmt.energyUnit} ${remaining >= 0 ? t('dash.remaining') : t('dash.over')}` : `${fmt.energyUnit} ${t('dash.consumed')}`}</div>
@@ -398,7 +435,7 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
             const g = c === 'fibre' || c === 'sugars' || c === 'sodium' ? targets?.[c] : undefined
             return (
               <div key={c} className="flex justify-between py-1.5 hair">
-                <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
+                <dt className="flex items-center gap-2"><Icon name={nutrientIcon(c)} className="dim" />{t(`nutrient.${c}` as MessageKey)}</dt>
                 <dd className="num">
                   {v === undefined ? (
                     <span className="dim">{t('common.unknown')}</span>
@@ -415,6 +452,7 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
           })}
         </dl>
       </details>
+      <RingsExplained open={explain} onClose={() => setExplain(false)} day={day} />
     </>
   )
 }
@@ -425,8 +463,12 @@ function WeekStrip({ date, today, onPick }: { date: string; today: string; onPic
   const start = addDays(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7))
   const r = useApi<{ days: (RingValues & { date: string })[] }>(`/api/v1/analytics/rings?from=${start}&to=${addDays(start, 6)}`)
   const conf = userRings(useApp().user)
+  // swipe the strip for the week before or after (never past today)
+  const strip = useRef<HTMLDivElement>(null)
+  const later = addDays(date, 7) > today ? today : addDays(date, 7)
+  useSwipeNav(strip, { onPrev: () => onPick(addDays(date, -7)), onNext: () => onPick(later), canNext: date < today })
   return (
-    <div className="wk-strip" role="tablist">
+    <div className="wk-strip" role="tablist" ref={strip}>
       {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
         const day = r.data?.days.find((x) => x.date === d)
         return (
@@ -481,7 +523,7 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
   return (
     <>
       <div className="sec-t">
-        <span>{t('dash.supplementsToday')}</span>
+        <span className="h-ic"><Icon name="pill" />{t('dash.supplementsToday')}</span>
         <Link href="/supplements" className="hit text-acc">{t('common.more')}</Link>
       </div>
       <section className="sect-b mb-3">
@@ -496,7 +538,8 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
                 </div>
               )}
               {list.map(({ i, d }) => (
-                <div key={i.id + d.time} className="lrow">
+                <SwipeRow key={i.id + d.time} className={d.taken ? 'swrow-off' : undefined} onCopy={d.taken ? undefined : () => take(i, d.time, d.servings)} copyIcon="check" copyLabel={t('supp.take')}>
+                <div className="lrow">
                   <span className="lrow-m">
                     <span className="lrow-t truncate">{i.supplement.name}</span>
                     <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
@@ -507,6 +550,7 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
                     <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>
                   )}
                 </div>
+                </SwipeRow>
               ))}
             </Fragment>
           )
@@ -590,7 +634,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
   return (
     <section className="card water-card" aria-labelledby="water-h">
       <h2 id="water-h" className="!mb-1 flex items-center justify-between">
-        <span>{t('drinks.title')}</span>
+        <span className="h-ic"><Icon name="glass" />{t('drinks.title')}</span>
         <Link href="/settings/drinks" className="hit text-acc text-[13px] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
       </h2>
       <div className="water-head">

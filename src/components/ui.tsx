@@ -525,3 +525,44 @@ export function SelectRow<T extends string | number>({ icon, tint, title, value,
     </>
   )
 }
+
+// ------------------------------------------------------------------ tips --
+// A one-line hint about a gesture or feature, shown until it is closed once (per device).
+
+const tipSubs = new Set<() => void>()
+function tipDone(id: string): boolean {
+  try {
+    return localStorage.getItem('on-tip:' + id) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function Tip({ id, icon = 'info', children }: { id: string; icon?: string; children: ReactNode }) {
+  const done = useSyncExternalStore(
+    (cb) => {
+      tipSubs.add(cb)
+      return () => {
+        tipSubs.delete(cb)
+      }
+    },
+    () => tipDone(id),
+    () => true,
+  )
+  if (done) return null
+  const close = () => {
+    try {
+      localStorage.setItem('on-tip:' + id, '1')
+    } catch {
+      // private mode: it comes back next time, that is all
+    }
+    tipSubs.forEach((f) => f())
+  }
+  return (
+    <div className="tip" role="note">
+      <Icon name={icon} />
+      <span>{children}</span>
+      <button onClick={close} aria-label="OK"><Icon name="xmark" /></button>
+    </div>
+  )
+}

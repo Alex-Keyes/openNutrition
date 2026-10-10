@@ -8,6 +8,7 @@ import type { MessageKey, T } from '@/i18n'
 import type { Entry, Food } from '@/lib/client/types'
 import { api, invalidate } from '@/lib/client/api'
 import { useApp } from './AppProvider'
+import { mealIcon } from '@/lib/client/icons'
 import Icon from './Icon'
 import { NutrientRows } from './NutrientRows'
 import { DatePill, Sheet, Stepper, Switch, toast, errorText } from './ui'
@@ -286,7 +287,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
       {/* where it goes */}
       <div className="fs-where">
         <label className="pill-select">
-          <Icon name="utensils" />
+          <Icon name={mealIcon(mealSlot, mealName)} />
           <span className="truncate">{mealName}</span>
           <Icon name="chevronDown" />
           <select value={mealSlot} onChange={(e) => setMealSlot(e.target.value)} aria-label={t('food.meal')}>

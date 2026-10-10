@@ -332,7 +332,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .ov-stat { min-width: 0; }
 .ov-stat dt { display: flex; align-items: center; gap: 5px; color: var(--label-2); font-size: 13px; white-space: nowrap; overflow: hidden; letter-spacing: -0.01em; }
 .ov-stat dt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.ov-stat dt::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+.ov-stat dt .icn { color: var(--c); font-size: 14px; flex: none; stroke-width: 2.2; }
 .ov-stat dt small { font-size: 12px; color: var(--label-3); }
 .ov-v { display: flex; align-items: baseline; column-gap: 2px; margin-top: 2px; white-space: nowrap; }
 .ov-v b { font-size: clamp(17px, 5.2vw, 21px); font-weight: 700; letter-spacing: -0.02em; }
@@ -633,3 +633,24 @@ button.hm-c { cursor: pointer; }
 .bar.goalbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--yellow); transform: translateX(-1px); }
 
 .t-pct { width: 38px; flex: none; text-align: end; font-size: 13px; color: var(--label-3); }
+
+/* swipe sides in other colours (favourite, take, ...) */
+.swpane.t-yellow { background: color-mix(in srgb, var(--yellow) 22%, var(--surface)); }
+.swpane.t-yellow button { background: var(--yellow); color: #000; }
+.swpane.t-orange { background: color-mix(in srgb, var(--orange) 22%, var(--surface)); }
+.swpane.t-orange button { background: var(--orange); color: #000; }
+.swpane.t-blue { background: color-mix(in srgb, var(--blue) 22%, var(--surface)); }
+.swpane.t-blue button { background: var(--blue); color: #fff; }
+.swrow + .swrow .lrow-quick::before { content: ''; position: absolute; inset-inline-start: 14px; inset-inline-end: 0; top: 0; height: 0.5px; background: var(--sep); z-index: 2; }
+
+.meal-i { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 16%, transparent); font-size: 18px; }
+
+.tip { display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 12px; margin: 0 0 12px; border-radius: var(--r); font-size: 13.5px; line-height: 1.35; color: var(--label-2); background: color-mix(in srgb, var(--acc) 9%, var(--surface)); }
+.tip > .icn { color: var(--acc); font-size: 18px; flex: none; }
+.tip > span { flex: 1; min-width: 0; }
+.tip > button { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: var(--label-3); position: relative; }
+.tip > button::after { content: ''; position: absolute; inset: -7px; }
+
+/* a heading with a small leading icon */
+.h-ic { display: flex; align-items: center; gap: 7px; }
+.h-ic > .icn { font-size: 1.05em; color: var(--label-2); flex: none; }

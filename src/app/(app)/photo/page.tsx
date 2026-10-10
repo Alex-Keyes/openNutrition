@@ -275,6 +275,23 @@ export default function PhotoPage() {
               </label>
             </div>
           )}
+          {!preview && !working && (
+            <section className="sect-b mb-3" aria-label={t('photo.tipsTitle')}>
+              {(
+                [
+                  ['arrowsCycle', 'photo.tip.above'],
+                  ['image', 'photo.tip.plate'],
+                  ['sun', 'photo.tip.light'],
+                  ['list', 'photo.tip.apart'],
+                ] as const
+              ).map(([icon, key]) => (
+                <div key={key} className="lrow !min-h-0 !py-2.5">
+                  <span className="lrow-i !w-7 !h-7" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name={icon} /></span>
+                  <span className="lrow-s !text-[14px] !text-[var(--label)]">{t(key)}</span>
+                </div>
+              ))}
+            </section>
+          )}
           {preview && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="" className={'w-full rounded-[var(--r-card)] mb-3 object-cover ' + (working ? 'max-h-48' : 'max-h-72')} />

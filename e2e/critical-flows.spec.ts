@@ -284,3 +284,38 @@ test('13. offline: water logged without a connection shows at once, survives a r
   await expect(page.locator('.water-card .drink-chip')).toHaveCount(2)
   await expect(page.locator('.water-card .drink-chip', { hasText: 'Water' })).toContainText('2×')
 })
+
+/** A finger swipe on a row (the gesture only listens to touch pointers). */
+async function swipe(sel: string, dx: number) {
+  await page.locator(sel).first().evaluate(async (el, dx) => {
+    const r = el.getBoundingClientRect()
+    const y = r.top + r.height / 2
+    const x0 = r.left + r.width / 2
+    const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y }))
+    fire('pointerdown', x0)
+    for (let i = 1; i <= 12; i++) {
+      fire('pointermove', x0 + (dx * i) / 12)
+      await new Promise((r) => setTimeout(r, 16))
+    }
+    fire('pointerup', x0 + dx)
+  }, dx)
+}
+
+test('14. swipe: an entry away and back with Undo; a recent food logged with a swipe', async () => {
+  await page.goto('/')
+  const rows = page.locator('.card .swrow')
+  await expect(rows.first()).toBeVisible()
+  const before = await rows.count()
+  await swipe('.card .swrow', -320)
+  await expect(rows).toHaveCount(before - 1)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(rows).toHaveCount(before)
+  // the Add page: swipe a recent food toward the end to log its last portion
+  const snacks = page.locator('section[aria-label="Snacks"] .swrow')
+  const had = await snacks.count()
+  await page.goto('/add?meal=snacks')
+  await swipe('section.sect-b .swrow', 320)
+  await expect(page.getByText(/logged/i).first()).toBeVisible()
+  await page.goto('/')
+  await expect(snacks).toHaveCount(had + 1)
+})

@@ -4,9 +4,10 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
+import { SwipeRow } from '@/components/SwipeRow'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
-import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText } from '@/components/ui'
+import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText, Tip } from '@/components/ui'
 import { ensurePush } from '@/lib/client/push'
 import { usePatchMe } from '../settings/sections'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
@@ -48,6 +49,21 @@ export default function SupplementsPage() {
     }
   }
   const refresh = () => invalidate('/api/v1/stack', '/api/v1/intakes', '/api/v1/diary/', '/api/v1/analytics/')
+  async function removeFromStack(i: StackItem) {
+    try {
+      await api(`/api/v1/stack/${i.id}`, { method: 'DELETE' })
+      toast(t('supp.removed', { name: i.supplement.name }), false, {
+        label: t('common.undo'),
+        run: () =>
+          void api('/api/v1/stack', { body: { supplementId: i.supplementId, schedule: i.schedule, countsTowardTotals: i.countsTowardTotals, favourite: i.favourite } })
+            .then(refresh)
+            .catch((e) => toast(errorText(e, t), true)),
+      })
+      refresh()
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   async function removeIntake(h: Intake) {
     try {
       await api(`/api/v1/intakes/${h.id}`, { method: 'DELETE' })
@@ -105,10 +121,12 @@ export default function SupplementsPage() {
           {t('supp.stackEmptyHint')}
         </Empty>
       )}
+      {items.length > 0 && <Tip id="swipe-supp" icon="pill">{t('tip.swipeSupp')}</Tip>}
       {items.length > 0 && (
         <section className="sect-b mb-3">
           {items.map((i) => (
-            <button key={i.id} className="lrow tap" onClick={() => openItem(i)}>
+            <SwipeRow key={i.id} onCopy={() => take(i, i.today.doses.find((d) => !d.taken)?.time ?? null, i.schedule?.servings ?? 1)} copyIcon="check" copyLabel={t('supp.take')} onDelete={() => removeFromStack(i)} deleteIcon="minus" deleteLabel={t('supp.removeShort')}>
+            <button className="lrow tap" onClick={() => openItem(i)}>
               <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
               <span className="lrow-m">
                 <span className="lrow-t flex items-center gap-1.5 min-w-0">{i.favourite && <Icon name="starFill" className="text-acc flex-none text-[14px]" label={t('supp.favourite')} />}<span className="truncate">{i.supplement.name}</span></span>
@@ -119,6 +137,7 @@ export default function SupplementsPage() {
               </span>
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
+            </SwipeRow>
           ))}
         </section>
       )}
@@ -130,13 +149,15 @@ export default function SupplementsPage() {
       {history.data && history.data.items.length > 0 && (
         <section className="sect-b mb-3">
           {history.data.items.slice(0, 40).map((h) => (
-            <div key={h.id} className="lrow">
+            <SwipeRow key={h.id} onDelete={() => removeIntake(h)} deleteLabel={t('common.delete')}>
+            <div className="lrow">
               <span className="lrow-m">
                 <span className="lrow-t truncate">{h.snapshot.name}</span>
                 <span className="lrow-s">{fmt.date(h.date)} {fmt.time(h.takenAt)} · {h.servings} × {h.snapshot.servingQuantity} {unitWord(h.snapshot.servingUnit, t)}{!h.countsTowardTotals ? ` · ${t('supp.notCounted')}` : ''}</span>
               </span>
               <button className="iconbtn" aria-label={t('common.delete')} onClick={() => removeIntake(h)}><Icon name="trash" /></button>
             </div>
+            </SwipeRow>
           ))}
         </section>
       )}
