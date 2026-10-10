@@ -1,0 +1,297 @@
+'use client'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { useApp } from '@/components/AppProvider'
+import Icon from '@/components/Icon'
+import { SupplementLabel } from '@/components/SupplementParts'
+import { Empty, ErrorBox, Header, NumberInput, Sheet, Skeleton, Switch, toast } from '@/components/ui'
+import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
+import { addDays, localISO } from '@/lib/client/format'
+import type { Intake, StackItem, Supplement } from '@/lib/client/types'
+import type { MessageKey } from '@/i18n'
+
+export default function SupplementsPage() {
+  const { t, fmt } = useApp()
+  const params = useSearchParams()
+  const router = useRouter()
+  const date = params.get('date') ?? localISO()
+  const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
+  const history = useApi<{ items: Intake[] }>(`/api/v1/intakes?from=${addDays(date, -13)}&to=${date}`)
+  const [finding, setFinding] = useState(false)
+  const [open, setOpen] = useState<{ supplement: Supplement; item: StackItem | null } | null>(null)
+  const productParam = params.get('product')
+  const [picking, setPicking] = useState(params.get('log') === '1' && !productParam)
+
+  useEffect(() => {
+    if (!productParam) return
+    let live = true
+    api<{ supplement: Supplement }>(`/api/v1/supplements/${productParam}`)
+      .then((r) => live && setOpen({ supplement: r.supplement, item: null }))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [productParam])
+
+  async function take(i: StackItem, time: string | null, servings: number) {
+    try {
+      await api('/api/v1/intakes', { body: { supplementId: i.supplementId, servings, date, scheduledTime: time } })
+      refresh()
+      toast(t('supp.taken'))
+    } catch (e) {
+      toast((e as ApiError).code === 'already_taken' ? t('supp.alreadyTaken') : (e as Error).message, true)
+    }
+  }
+  const refresh = () => invalidate('/api/v1/stack', '/api/v1/intakes', '/api/v1/diary/', '/api/v1/analytics/')
+  const items = stack.data?.items ?? []
+  const due = items.filter((i) => i.today.doses.length)
+  const openItem = (i: StackItem) => setOpen({ supplement: i.supplement, item: i })
+
+  return (
+    <>
+      <Header
+        title={t('supp.title')}
+        sub={date === localISO() ? undefined : fmt.date(date)}
+        right={<button className="iconbtn !bg-acc-soft !text-acc" onClick={() => setFinding(true)} aria-label={t('supp.find')}><Icon name="plus" /></button>}
+      />
+      {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} />}
+
+      {due.length > 0 && (
+        <>
+          <div className="sec-t"><span>{t('supp.due')}</span></div>
+          <section className="sect-b mb-3">
+            {due.flatMap((i) =>
+              i.today.doses.map((d) => (
+                <div key={i.id + d.time} className="lrow">
+                  <span className="lrow-m">
+                    <span className="lrow-t truncate">{i.supplement.name}</span>
+                    <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {i.supplement.servingUnit}</span>
+                  </span>
+                  {d.taken ? <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
+                </div>
+              )),
+            )}
+          </section>
+        </>
+      )}
+
+      <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
+      {stack.loading && <Skeleton h={60} />}
+      {stack.data && !items.length && (
+        <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => setFinding(true)}>{t('supp.find')}</button>}>
+          {t('supp.stackEmptyHint')}
+        </Empty>
+      )}
+      {items.length > 0 && (
+        <section className="sect-b mb-3">
+          {items.map((i) => (
+            <button key={i.id} className="lrow tap" onClick={() => openItem(i)}>
+              <span className="lrow-i" style={{ '--tint': 'var(--surface-3)' } as React.CSSProperties}><Icon name="pill" /></span>
+              <span className="lrow-m">
+                <span className="lrow-t truncate">{i.favourite && <Icon name="starFill" className="inline text-acc me-1 -mt-0.5" />}{i.supplement.name}</span>
+                <span className="lrow-s truncate">
+                  {[i.supplement.brand, t(`supp.cat.${i.supplement.category}` as MessageKey), i.schedule?.times.join(', ')].filter(Boolean).join(' · ')}
+                  {!i.active && ' · off'}
+                </span>
+              </span>
+              <span className="lrow-c"><Icon name="chevronRight" /></span>
+            </button>
+          ))}
+        </section>
+      )}
+
+      <div className="sec-t"><span>{t('supp.history')}</span><span>{fmt.date(addDays(date, -13), { day: 'numeric', month: 'short' })} – {fmt.date(date, { day: 'numeric', month: 'short' })}</span></div>
+      {history.data && !history.data.items.length && <p className="small muted px-1">{t('supp.noHistory')}</p>}
+      {history.data && history.data.items.length > 0 && (
+        <section className="sect-b mb-3">
+          {history.data.items.slice(0, 40).map((h) => (
+            <div key={h.id} className="lrow">
+              <span className="lrow-m">
+                <span className="lrow-t truncate">{h.snapshot.name}</span>
+                <span className="lrow-s">{fmt.date(h.date)} {fmt.time(h.takenAt)} · {h.servings} × {h.snapshot.servingQuantity} {h.snapshot.servingUnit}{!h.countsTowardTotals ? ` · ${t('supp.notCounted')}` : ''}</span>
+              </span>
+              <button className="iconbtn" aria-label={t('common.delete')} onClick={async () => { await api(`/api/v1/intakes/${h.id}`, { method: 'DELETE' }); refresh() }}><Icon name="trash" /></button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <FindSheet open={finding} onClose={() => setFinding(false)} onOpen={(s) => { setFinding(false); setOpen({ supplement: s, item: items.find((i) => i.supplementId === s.id) ?? null }) }} />
+      <ProductSheet key={open?.supplement.id ?? 'none'} data={open} date={date} onClose={() => { setOpen(null); if (productParam) router.replace('/supplements') }} onChanged={refresh} />
+      <Sheet open={picking} onClose={() => setPicking(false)} title={t('supp.logIntake')}>
+        {!items.length ? <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => { setPicking(false); setFinding(true) }}>{t('supp.find')}</button>} /> : (
+          <section className="sect-b">
+            {items.map((i) => (
+              <button key={i.id} className="lrow tap" onClick={() => { setPicking(false); openItem(i) }}>
+                <span className="lrow-m"><span className="lrow-t">{i.supplement.name}</span><span className="lrow-s">{i.supplement.brand}</span></span>
+                <span className="lrow-c"><Icon name="chevronRight" /></span>
+              </button>
+            ))}
+          </section>
+        )}
+      </Sheet>
+    </>
+  )
+}
+
+function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => void; onOpen: (s: Supplement) => void }) {
+  const { t } = useApp()
+  const [q, setQ] = useState('')
+  const [dq, setDq] = useState('')
+  const [dsld, setDsld] = useState<{ id: string; brand: string; name: string; offMarket: boolean }[] | null>(null)
+  const [dsldBusy, setDsldBusy] = useState(false)
+  const [dsldErr, setDsldErr] = useState<ApiError | null>(null)
+  useEffect(() => {
+    const id = setTimeout(() => setDq(q.trim()), 250)
+    return () => clearTimeout(id)
+  }, [q])
+  const r = useApi<{ items: Supplement[] }>(open ? `/api/v1/supplements?q=${encodeURIComponent(dq)}&pageSize=20` : null)
+  async function searchDsld() {
+    setDsldBusy(true)
+    setDsldErr(null)
+    try {
+      setDsld((await api<{ items: { id: string; brand: string; name: string; offMarket: boolean }[] }>(`/api/v1/supplements/dsld?q=${encodeURIComponent(dq)}`)).items)
+    } catch (e) {
+      setDsldErr(e as ApiError)
+    } finally {
+      setDsldBusy(false)
+    }
+  }
+  async function importLabel(id: string) {
+    try {
+      const res = await api<{ supplement: Supplement }>(`/api/v1/supplements/dsld/${id}`, { method: 'POST' })
+      invalidate('/api/v1/supplements')
+      onOpen(res.supplement)
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title={t('supp.find')}>
+      <input className="field on2 mb-3" type="search" value={q} onChange={(e) => { setQ(e.target.value); setDsld(null) }} placeholder={t('supp.searchPlaceholder')} aria-label={t('supp.searchPlaceholder')} />
+      <Link href="/supplements/new" className="btn tinted mb-3"><Icon name="pencil" /> {t('supp.addOwn')}</Link>
+      {r.data && r.data.items.length > 0 && (
+        <section className="sect-b mb-3">
+          {r.data.items.map((s) => (
+            <button key={s.id} className="lrow tap" onClick={() => onOpen(s)}>
+              <span className="lrow-m"><span className="lrow-t truncate">{s.name}</span><span className="lrow-s truncate">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`source.${s.source}` as MessageKey)].filter(Boolean).join(' · ')}</span></span>
+              <span className="lrow-c"><Icon name="chevronRight" /></span>
+            </button>
+          ))}
+        </section>
+      )}
+      {dq.length >= 2 && (
+        <button className="btn mb-3" onClick={searchDsld} disabled={dsldBusy}><Icon name="globe" /> {dsldBusy ? t('common.loading') : t('supp.searchDsld')}</button>
+      )}
+      {dsldErr && <ErrorBox error={dsldErr} t={t} />}
+      {dsld && (
+        <section className="sect-b">
+          {dsld.length === 0 && <div className="lrow muted">{t('add.noResults')}</div>}
+          {dsld.map((d) => (
+            <div key={d.id} className="lrow">
+              <span className="lrow-m"><span className="lrow-t truncate">{d.name}</span><span className="lrow-s truncate">{d.brand}{d.offMarket ? ` · ${t('supp.offMarket')}` : ''}</span></span>
+              <button className="btn tinted xs" onClick={() => importLabel(d.id)}>{t('supp.import')}</button>
+            </div>
+          ))}
+        </section>
+      )}
+    </Sheet>
+  )
+}
+
+const DAYS = [1, 2, 3, 4, 5, 6, 0]
+
+function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: Supplement; item: StackItem | null } | null; date: string; onClose: () => void; onChanged: () => void }) {
+  const { t } = useApp()
+  const item = data?.item ?? null
+  const [servings, setServings] = useState<number | null>(item?.schedule?.servings ?? 1)
+  const [times, setTimes] = useState<string[]>(item?.schedule?.times ?? [])
+  const [days, setDays] = useState<number[]>(item?.schedule?.days ?? [])
+  const [newTime, setNewTime] = useState('08:00')
+  const [counts, setCounts] = useState(item?.countsTowardTotals ?? true)
+  const [fav, setFav] = useState(item?.favourite ?? false)
+  const [busy, setBusy] = useState(false)
+  if (!data) return null
+  const s = data.supplement
+  const dayNames = t('weekday.short').split(',')
+
+  async function saveStack() {
+    setBusy(true)
+    const schedule = times.length ? { times: [...times].sort(), days, servings: servings ?? 1 } : null
+    try {
+      if (item) await api(`/api/v1/stack/${item.id}`, { method: 'PATCH', body: { schedule, countsTowardTotals: counts, favourite: fav } })
+      else await api('/api/v1/stack', { body: { supplementId: s.id, schedule, countsTowardTotals: counts, favourite: fav } })
+      onChanged()
+      toast(t('common.saved'))
+      onClose()
+    } catch (e) {
+      toast((e as Error).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function logNow() {
+    if (!servings) return
+    try {
+      await api('/api/v1/intakes', { body: { supplementId: s.id, servings, date, countsTowardTotals: counts } })
+      onChanged()
+      toast(t('supp.taken'))
+      onClose()
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  async function remove() {
+    if (!item) return
+    await api(`/api/v1/stack/${item.id}`, { method: 'DELETE' })
+    onChanged()
+    onClose()
+  }
+
+  return (
+    <Sheet open onClose={onClose} title={s.name}>
+      <div className="small muted -mt-2 mb-3">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`supp.form.${s.form}` as MessageKey)].filter(Boolean).join(' · ')}</div>
+      <div className="card !bg-surface"><SupplementLabel s={s} /></div>
+
+      <div className="flex items-end gap-2 mb-4">
+        <div className="flex-1">
+          <label className="lbl" htmlFor="ps-serv">{t('supp.servingsPerDose')}</label>
+          <NumberInput id="ps-serv" className="field on2" value={servings} onChange={setServings} />
+        </div>
+        <button className="btn primary sm !py-[13px]" onClick={logNow} disabled={!servings}><Icon name="check" /> {t('supp.logIntake')}</button>
+      </div>
+
+      <div className="card !bg-surface">
+        <h2>{t('supp.schedule')}</h2>
+        <div className="lbl">{t('supp.times')}</div>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {times.map((tm) => (
+            <button key={tm} className="chip on inline-flex items-center gap-1" onClick={() => setTimes((x) => x.filter((y) => y !== tm))} aria-label={`${tm} ×`}>{tm} <Icon name="xmark" /></button>
+          ))}
+          <span className="inline-flex gap-1">
+            <input type="time" className="field on2 !py-1 !w-[110px]" value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label={t('supp.times')} />
+            <button className="iconbtn" onClick={() => newTime && !times.includes(newTime) && setTimes((x) => [...x, newTime])} aria-label={t('common.add')}><Icon name="plus" /></button>
+          </span>
+        </div>
+        <div className="lbl">{t('supp.days')}</div>
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          <button className={'chip' + (days.length === 0 ? ' on' : '')} onClick={() => setDays([])}>{t('supp.everyDay')}</button>
+          {DAYS.map((d) => (
+            <button key={d} className={'chip' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>{dayNames[d]}</button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3 py-2">
+          <div><div className="text-[15px]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
+          <Switch checked={counts} onChange={setCounts} label={t('supp.counts')} />
+        </div>
+        <div className="flex items-center justify-between gap-3 py-2">
+          <div className="text-[15px]">{t('supp.favourite')}</div>
+          <Switch checked={fav} onChange={setFav} label={t('supp.favourite')} />
+        </div>
+      </div>
+      <button className="btn tinted mb-2" onClick={saveStack} disabled={busy}>{item ? t('common.save') : t('supp.addToStack')}</button>
+      {item && <button className="btn danger" onClick={remove}>{t('supp.remove')}</button>}
+    </Sheet>
+  )
+}
