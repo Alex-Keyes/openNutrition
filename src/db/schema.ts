@@ -411,6 +411,7 @@ export interface SupplementSnapshot {
   servingQuantity: number
   servingUnit: string
   servingWeightG: number | null
+  barcode: string | null
   source: string
   license: string
   ingredients: {
