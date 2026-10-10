@@ -714,6 +714,11 @@ const de: Record<MessageKey, string> = {
   'train.rest': 'Ruhetag in openGym',
   'train.planned': 'Geplant: {name}',
   'welcome.fromOpenGym': 'Aus openGym',
+  'ai.remoteOllama': 'Läuft woanders',
+  'ai.remoteOllamaHint': 'Einschalten, wenn Ollama nicht auf diesem Server läuft, damit vor dem Senden gefragt wird.',
+  'og.disconnectConfirm': 'openGym trennen und die von dort geholten Gewichtseinträge entfernen? Hier eingetragene Gewichte bleiben.',
+  'push.water.done': 'Eingetragen: 250 ml Wasser',
+  'push.water.doneBody': 'Heute {drank} von {goal} l.',
   'weekday.short': 'So,Mo,Di,Mi,Do,Fr,Sa',
 }
 

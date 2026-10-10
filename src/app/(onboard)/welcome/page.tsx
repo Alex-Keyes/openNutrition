@@ -100,14 +100,19 @@ export default function WelcomePage() {
   }
   async function skip() {
     if (fromSettings) return goBack(router, '/settings')
-    await patchMe({ settings: { onboarded: true } }).catch(() => {})
-    router.replace('/')
+    try {
+      await patchMe({ settings: { onboarded: true } })
+      router.replace('/')
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
   }
   async function saveTargets() {
     if (!final || !goal || !everyday || !birthYear || !heightCm) return
     const targets = Object.fromEntries(Object.entries(final).filter(([, v]) => v !== null && v !== undefined)) as Record<string, number>
     await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets } })
-    if (weightKg) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch(() => {})
+    // a weight taken over from openGym stays openGym's; only one typed here is saved
+    if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch(() => {})
     return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, birthYear, heightCm: Math.round(heightCm), everyday, trainingDays }
   }
   async function finishTargetsOnly() {
@@ -129,7 +134,8 @@ export default function WelcomePage() {
     try {
       const profile = suggestion ? await saveTargets() : undefined
       const existing = new Map(user.settings.mealSlots.map((s) => [s.id, s.name]))
-      const mealSlots = MEAL_OPTIONS.filter((m) => meals.includes(m)).map((id) => ({ id, name: existing.get(id) ?? t(`welcome.meal.${id}` as MessageKey) }))
+      const custom = user.settings.mealSlots.filter((s) => !(MEAL_OPTIONS as readonly string[]).includes(s.id))
+      const mealSlots = [...MEAL_OPTIONS.filter((m) => meals.includes(m)).map((id) => ({ id, name: existing.get(id) ?? t(`welcome.meal.${id}` as MessageKey) })), ...custom].slice(0, 10)
       for (const [id, v] of Object.entries(supps) as [SuppId, { when: When; productId: string | null }][]) {
         const def = SUPPS.find((s) => s.id === id)!
         let supplementId = v.productId

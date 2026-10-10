@@ -193,7 +193,7 @@ describe('drinks', () => {
   it('keeps drinks apart from meals, sums their volume and counts what they contain', async () => {
     const u = await signUp('drinker')
     const D = '2026-10-09'
-    expect((await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 1, unit: 'serving:glass', sourceKind: 'drink', snapshot: drink('Water', {}) } })).status).toBe(201)
+    expect((await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 1, unit: 'serving:glass', sourceKind: 'drink', snapshot: drink('Water', { energy: 0, protein: 0, carbohydrate: 0, fat: 0, sugars: 0, fibre: 0, alcohol: 0 }) } })).status).toBe(201)
     await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 330, unit: 'ml', sourceKind: 'drink', estimated: true, snapshot: drink('Cola', { energy: 42, carbohydrate: 10.6, sugars: 10.6 }) } })
     await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 0.5, unit: 'l', sourceKind: 'drink', estimated: true, snapshot: drink('Beer', { energy: 43, alcohol: 3.9, carbohydrate: 3.6 }) } })
     const r = await call(day, 'GET', '/x', { cookie: u.cookie, params: { date: D } })
@@ -203,5 +203,15 @@ describe('drinks', () => {
     expect(r.json.totals.food.totals.sugars).toBeCloseTo(34.98, 1)
     expect(r.json.totals.food.totals.alcohol).toBeCloseTo(19.5, 1)
     expect(Math.round(r.json.totals.food.totals.energy)).toBe(354) // 138.6 + 215
+  })
+  it('plain water never makes the day look incomplete', async () => {
+    const u = await signUp('water-only')
+    const D = '2026-10-09'
+    await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'lunch', custom: { name: 'Meal', nutrients: { energy: 600, protein: 40, carbohydrate: 60, fat: 20 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+    await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 500, unit: 'ml', sourceKind: 'drink', snapshot: drink('Water', { energy: 0, protein: 0, carbohydrate: 0, fat: 0, sugars: 0, fibre: 0, alcohol: 0 }) } })
+    const r = await call(day, 'GET', '/x', { cookie: u.cookie, params: { date: D } })
+    expect(r.json.totals.food.flags.energy).not.toBe('partial')
+    expect(r.json.totals.food.flags.protein).not.toBe('partial')
+    expect(r.json.totals.food.totals.energy).toBe(600)
   })
 })

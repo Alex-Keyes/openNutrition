@@ -122,9 +122,9 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
 
         <div className="sec-t !mt-0"><span>{t('drinks.title')}</span></div>
         <div className="water-actions mb-4">
-          <button className="btn tinted" onClick={() => water(250)}><Icon name="glass" /> 250 ml</button>
-          <button className="btn tinted" onClick={() => water(500)}><Icon name="glass" /> 500 ml</button>
-          <button className="btn" onClick={() => { onClose(); setDrink(true) }}><Icon name="cup" /> {t('drinks.other')}</button>
+          <button className="btn tinted" onClick={() => water(250)}>+250 ml</button>
+          <button className="btn tinted" onClick={() => water(500)}>+500 ml</button>
+          <button className="btn" onClick={() => { onClose(); setDrink(true) }}><Icon name="plus" /> {t('drinks.other')}</button>
         </div>
 
         <div className="sec-t !mt-0"><span>{t('insights.weight')}</span></div>

@@ -132,6 +132,19 @@ describe('openGym body weight link', () => {
     expect((await call(linkStatus, 'GET', '/x', { cookie: u.cookie })).json.linked).toBe(false)
   })
 
+  it('does not stall pages while openGym is down: one try, then a pause', async () => {
+    const { syncIfStale } = await import('@/modules/integration/opengym')
+    const { opengymLinks } = await import('@/db/schema')
+    const u = await signUp('og-down')
+    await h.db.insert(opengymLinks).values({ userId: u.id, baseUrl: 'http://127.0.0.1:9', token: 't' })
+    await syncIfStale(h.db, u.id) // fails fast (connection refused) and records the attempt
+    const t0 = Date.now()
+    await Promise.all([syncIfStale(h.db, u.id), syncIfStale(h.db, u.id)])
+    expect(Date.now() - t0).toBeLessThan(200)
+    const st = await call(linkStatus, 'GET', '/x', { cookie: u.cookie })
+    expect(st.json.lastError).toBeTruthy()
+  })
+
   it('refuses servers that are not openGym', async () => {
     const u = await signUp('og2')
     const r = await call(link, 'POST', '/x', { cookie: u.cookie, body: { baseUrl: 'http://127.0.0.1:9', code: 'K7WQ2MZP' } })

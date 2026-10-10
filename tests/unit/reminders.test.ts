@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { localNow, waterReminderDue } from '@/modules/push/service'
+import { isPushEndpoint, localNow, waterReminderDue } from '@/modules/push/service'
 
 const base = { from: '09:00', to: '21:00', everyMin: 120, goalMl: 2400, lastSentMs: null, nowMs: 10_000_000 }
 const at = (h: number, m = 0) => h * 60 + m
@@ -24,5 +24,16 @@ describe('water reminders', () => {
     const d = new Date('2026-10-10T22:30:00Z')
     expect(localNow(d, 'Europe/Zurich')).toEqual({ date: '2026-10-11', minutes: 30 })
     expect(localNow(d, 'America/New_York')).toEqual({ date: '2026-10-10', minutes: 18 * 60 + 30 })
+  })
+})
+
+describe('push endpoints', () => {
+  it('accepts the browsers push services over https and nothing else', () => {
+    expect(isPushEndpoint('https://fcm.googleapis.com/fcm/send/abc')).toBe(true)
+    expect(isPushEndpoint('https://updates.push.services.mozilla.com/wpush/v2/x')).toBe(true)
+    expect(isPushEndpoint('https://web.push.apple.com/QAbc')).toBe(true)
+    expect(isPushEndpoint('http://fcm.googleapis.com/x')).toBe(false)
+    expect(isPushEndpoint('https://10.0.0.5/x')).toBe(false)
+    expect(isPushEndpoint('https://evil.example/fcm.googleapis.com')).toBe(false)
   })
 })

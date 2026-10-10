@@ -210,10 +210,14 @@ export default function TodayPage() {
               <button
                 className="btn"
                 onClick={async () => {
-                  await api(`/api/v1/diary/entries/${editing.id}/duplicate`, { body: {} })
-                  invalidate('/api/v1/diary/', '/api/v1/analytics/')
-                  setEditing(null)
-                  toast(t('common.saved'))
+                  try {
+                    await api(`/api/v1/diary/entries/${editing.id}/duplicate`, { body: {} })
+                    invalidate('/api/v1/diary/', '/api/v1/analytics/')
+                    setEditing(null)
+                    toast(t('common.saved'))
+                  } catch (e) {
+                    toast((e as Error).message, true)
+                  }
                 }}
               >
                 <Icon name="copy" /> {t('common.duplicate')}
@@ -221,10 +225,14 @@ export default function TodayPage() {
               <button
                 className="btn danger"
                 onClick={async () => {
-                  await api(`/api/v1/diary/entries/${editing.id}`, { method: 'DELETE' })
-                  invalidate('/api/v1/diary/', '/api/v1/analytics/')
-                  setEditing(null)
-                  toast(t('common.deleted'))
+                  try {
+                    await api(`/api/v1/diary/entries/${editing.id}`, { method: 'DELETE' })
+                    invalidate('/api/v1/diary/', '/api/v1/analytics/')
+                    setEditing(null)
+                    toast(t('common.deleted'))
+                  } catch (e) {
+                    toast((e as Error).message, true)
+                  }
                 }}
               >
                 <Icon name="trash" /> {t('common.delete')}
@@ -486,8 +494,12 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
     }
   }
   const undo = async (id: string) => {
-    await api(`/api/v1/diary/entries/${id}`, { method: 'DELETE' })
-    invalidate('/api/v1/diary/', '/api/v1/analytics/')
+    try {
+      await api(`/api/v1/diary/entries/${id}`, { method: 'DELETE' })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
   }
   return (
     <section className="card water-card" aria-labelledby="water-h">
@@ -503,15 +515,15 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
         <i style={{ width: `${goal ? Math.min(100, (ml / goal) * 100) : ml ? 100 : 0}%` }} />
       </div>
       <div className="water-actions">
-        <button className="btn tinted" onClick={() => add(250)}><Icon name="glass" /> 250 ml</button>
-        <button className="btn tinted" onClick={() => add(500)}><Icon name="glass" /> 500 ml</button>
-        <button className="btn" onClick={() => setSheet(true)}><Icon name="cup" /> {t('drinks.other')}</button>
+        <button className="btn tinted" onClick={() => add(250)}>+250 ml</button>
+        <button className="btn tinted" onClick={() => add(500)}>+500 ml</button>
+        <button className="btn" onClick={() => setSheet(true)}><Icon name="plus" /> {t('drinks.other')}</button>
       </div>
       {day && day.drinks.entries.length > 0 && (
         <div className="drink-chips">
           {day.drinks.entries.map((e) => (
             <span key={e.id} className="drink-chip">
-              {e.name} · {fmt.num(e.unit === 'ml' ? e.amount : e.unit === 'l' ? e.amount * 1000 : (e.equivalentQuantity ?? e.amount))} ml
+              {e.name}{e.ml ? ` · ${fmt.num(e.ml)} ml` : ''}
               <button onClick={() => undo(e.id)} aria-label={t('common.delete')}><Icon name="xmark" /></button>
             </span>
           ))}

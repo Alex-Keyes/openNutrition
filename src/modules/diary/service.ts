@@ -212,7 +212,7 @@ export async function copyEntries(db: Db, user: User, input: z.infer<typeof copy
   const out: DiaryEntry[] = []
   for (const e of src) {
     const slot = input.toMeal ?? e.mealSlot
-    if (!user.settings.mealSlots.some((s) => s.id === slot)) continue
+    if (slot !== DRINKS_SLOT && !user.settings.mealSlots.some((s) => s.id === slot)) continue
     const [row] = await db.insert(diaryEntries).values(cloneValues(e, input.toDate, slot, await nextPosition(db, user.id, input.toDate, slot), 'copy')).returning()
     out.push(row)
   }
@@ -262,7 +262,7 @@ export async function getDay(db: Db, user: User, date: string) {
     date,
     meals,
     drinks: {
-      entries: drinkList.map(entryDto),
+      entries: drinkList.map((e) => ({ ...entryDto(e), ml: Math.round(volumeMl(e)) })),
       ml: Math.round(drinkList.reduce((a, e) => a + volumeMl(e), 0)),
       subtotal: sumNutrients(drinkList.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))),
     },

@@ -484,6 +484,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   const [baseUrl, setBaseUrl] = useState(cur.baseUrl)
   const [model, setModel] = useState(cur.model)
   const [apiKey, setApiKey] = useState('')
+  const [remoteOllama, setRemoteOllama] = useState(cur.provider === 'ollama' && cur.thirdParty)
   const [busy, setBusy] = useState<string | null>(null)
   const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null)
   const run = async (what: string, fn: () => Promise<void>) => {
@@ -498,7 +499,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   }
   const save = () =>
     run('save', async () => {
-      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, thirdParty: provider === 'openai-compatible' } })
+      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, thirdParty: provider === 'openai-compatible' || (provider === 'ollama' && remoteOllama) } })
       setApiKey('')
       const test = await api<{ ok: boolean; message?: string }>('/api/v1/admin/ai/test', { method: 'POST' }).catch(() => null)
       setResult(provider === 'none' ? null : test)
@@ -519,6 +520,10 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
             <input id="ai-ourl" className="field on2 mb-3" inputMode="url" autoCapitalize="off" value={ollamaBaseUrl} onChange={(e) => setOllamaBaseUrl(e.target.value)} />
             <label className="lbl" htmlFor="ai-omodel">{t('ai.model')}</label>
             <input id="ai-omodel" className="field on2 mb-3" autoCapitalize="off" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <span className="text-[15px]">{t('ai.remoteOllama')}<span className="block small muted">{t('ai.remoteOllamaHint')}</span></span>
+              <Switch checked={remoteOllama} onChange={setRemoteOllama} label={t('ai.remoteOllama')} />
+            </div>
           </>
         )}
         {provider === 'openai-compatible' && (
@@ -645,7 +650,7 @@ function OpenGymSection() {
               subtitle={data.lastError ? <span className="miss">{data.lastError}</span> : data.lastSyncAt ? t('og.lastSync', { when: `${fmt.date(data.lastSyncAt.slice(0, 10))} ${fmt.time(data.lastSyncAt)}`, n: data.imported }) : undefined}
               onClick={() => run('sync', async () => { const r = await api<{ changed: number }>('/api/v1/integration/opengym/sync', { method: 'POST' }); refresh(); toast(t('og.synced', { n: r.changed })) })}
             />
-            <Row title={<span className="text-[var(--red)]">{t('og.disconnect')}</span>} onClick={() => run('off', async () => { await api('/api/v1/integration/opengym?removeImported=1', { method: 'DELETE' }); refresh() })} />
+            <Row title={<span className="text-[var(--red)]">{t('og.disconnect')}</span>} onClick={() => window.confirm(t('og.disconnectConfirm')) && run('off', async () => { await api('/api/v1/integration/opengym?removeImported=1', { method: 'DELETE' }); refresh() })} />
           </>
         ) : (
           <div className="p-4">

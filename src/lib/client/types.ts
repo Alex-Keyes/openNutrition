@@ -111,7 +111,7 @@ export interface Intake {
 export interface Day {
   date: string
   meals: { id: string; name: string; entries: Entry[]; subtotal: Totals }[]
-  drinks: { entries: Entry[]; ml: number; subtotal: Totals }
+  drinks: { entries: (Entry & { ml: number })[]; ml: number; subtotal: Totals }
   supplementIntakes: Intake[]
   totals: { food: Totals; supplements: Totals; combined: Totals }
   possibleDoubleCount: string[]

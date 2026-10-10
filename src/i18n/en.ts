@@ -713,6 +713,11 @@ const en = {
   'train.rest': 'Rest day in openGym',
   'train.planned': 'Planned: {name}',
   'welcome.fromOpenGym': 'From openGym',
+  'ai.remoteOllama': 'Runs elsewhere',
+  'ai.remoteOllamaHint': 'Turn on when Ollama is not on this server, so users are asked before photos leave.',
+  'og.disconnectConfirm': 'Disconnect openGym and remove the weigh-ins it brought? Weights you entered here stay.',
+  'push.water.done': 'Logged: 250 ml water',
+  'push.water.doneBody': '{drank} of {goal} l today.',
   'weekday.short': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
 } as const
 

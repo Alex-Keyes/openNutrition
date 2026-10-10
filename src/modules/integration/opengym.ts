@@ -30,18 +30,29 @@ export function normalizeBase(raw: string): string {
     throw new HttpError(400, 'invalid_url', 'That does not look like a web address')
   }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new HttpError(400, 'invalid_url', 'Use an http(s) address')
+  // in production only https (an openGym server is public or behind TLS anyway), so the
+  // server cannot be pointed at plain-http services on its own network
+  if (u.protocol !== 'https:' && process.env.NODE_ENV === 'production' && u.origin !== safeConfigured()) throw new HttpError(400, 'invalid_url', 'Use an https address')
   return u.origin
 }
 
 async function get(url: string, init: RequestInit = {}): Promise<Response> {
   try {
-    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), redirect: 'follow' })
+    return await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT), redirect: 'error' })
   } catch {
     throw new HttpError(502, 'opengym_unreachable', 'openGym did not answer')
   }
 }
 
 /** True when the server at `base` answers like an openGym API (public health + config shape). */
+function safeConfigured(): string | null {
+  try {
+    return config().OPENGYM_URL ? new URL(config().OPENGYM_URL!.includes('://') ? config().OPENGYM_URL! : 'https://' + config().OPENGYM_URL).origin : null
+  } catch {
+    return null
+  }
+}
+
 export async function isOpenGym(base: string): Promise<boolean> {
   try {
     const [h, c] = await Promise.all([get(base + '/api/health'), get(base + '/api/config')])
@@ -156,7 +167,21 @@ export function remoteWeights(data: Remote): Map<string, number> {
   return out
 }
 
-export async function sync(db: Db, userId: string) {
+const inFlight = new Map<string, Promise<Awaited<ReturnType<typeof runSync>>>>()
+const lastAttempt = new Map<string, number>()
+const RETRY_MS = 15 * 60 * 1000
+
+/** One sync per user at a time: a second caller waits for the running one. */
+export function sync(db: Db, userId: string) {
+  const running = inFlight.get(userId)
+  if (running) return running
+  lastAttempt.set(userId, Date.now())
+  const p = runSync(db, userId).finally(() => inFlight.delete(userId))
+  inFlight.set(userId, p)
+  return p
+}
+
+async function runSync(db: Db, userId: string) {
   const [link] = await db.select().from(opengymLinks).where(eq(opengymLinks.userId, userId))
   if (!link) throw new HttpError(404, 'not_linked', 'openGym is not connected')
   const auth = { authorization: `Bearer ${link.token}`, accept: 'application/json' }
@@ -179,8 +204,8 @@ export async function sync(db: Db, userId: string) {
     for (const [date, kg] of remote) {
       const cur = byDate.get(date)
       if (!cur) {
-        await db.insert(bodyWeights).values({ userId, date, weightKg: kg, source: 'opengym' })
-        changed++
+        const ins = await db.insert(bodyWeights).values({ userId, date, weightKg: kg, source: 'opengym' }).onConflictDoNothing().returning({ id: bodyWeights.id })
+        if (ins.length) changed++
       } else if (cur.source === 'opengym' && Math.abs(cur.weightKg - kg) > 0.001) {
         await db.update(bodyWeights).set({ weightKg: kg }).where(eq(bodyWeights.id, cur.id))
         changed++
@@ -226,5 +251,8 @@ export async function syncIfStale(db: Db, userId: string): Promise<void> {
   const [link] = await db.select({ lastSyncAt: opengymLinks.lastSyncAt, lastError: opengymLinks.lastError }).from(opengymLinks).where(eq(opengymLinks.userId, userId))
   if (!link) return
   if (link.lastSyncAt && Date.now() - link.lastSyncAt.getTime() < STALE_MS) return
+  // after a failed try, wait before the next one, so pages do not stall while openGym is down
+  const tried = lastAttempt.get(userId)
+  if (tried && Date.now() - tried < RETRY_MS) return
   await sync(db, userId).catch(() => {})
 }

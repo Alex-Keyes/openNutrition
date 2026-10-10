@@ -74,26 +74,44 @@ self.addEventListener('push', (e) => {
   )
 })
 
+function localDate() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+async function openApp(url) {
+  const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+  for (const c of list) {
+    try {
+      if ('navigate' in c) await c.navigate(url)
+      if ('focus' in c) return c.focus()
+    } catch {
+      // a window this worker does not control cannot be navigated; open a fresh one below
+    }
+  }
+  return self.clients.openWindow(url)
+}
+
 self.addEventListener('notificationclick', (e) => {
   const msg = e.notification.data || {}
   e.notification.close()
   if (e.action === 'drink' && msg.drink) {
     const d = msg.drink
     e.waitUntil(
+      // the day is the device's day at the moment of the tap, not when the reminder was sent
       fetch('/api/v1/diary/entries', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ date: d.date, mealSlot: 'drinks', amount: d.ml, unit: 'ml', sourceKind: 'drink', estimated: false, snapshot: { name: d.name, source: 'drink', sourceId: 'water', basisUnit: 'ml', nutrients: {}, servings: [], license: null, attribution: d.attribution } }),
-      }).catch(() => {}),
+        body: JSON.stringify({ date: localDate(), mealSlot: 'drinks', amount: d.ml, unit: 'ml', sourceKind: 'drink', estimated: false, snapshot: { name: d.name, source: 'drink', sourceId: 'water', basisUnit: 'ml', nutrients: { energy: 0, protein: 0, carbohydrate: 0, fat: 0, sugars: 0, fibre: 0, alcohol: 0 }, servings: [], license: null, attribution: d.attribution } }),
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error(String(res.status))
+          return self.registration.showNotification(d.done || '✓', { body: d.doneBody || '', tag: 'water', icon: '/icons/icon-192.png', silent: true })
+        })
+        .catch(() => openApp('/')),
     )
     return
   }
-  const url = msg.url || '/'
-  e.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const c of list) if ('focus' in c) return c.navigate(url).then((w) => (w || c).focus())
-      return self.clients.openWindow(url)
-    }),
-  )
+  e.waitUntil(openApp(msg.url || '/'))
 })

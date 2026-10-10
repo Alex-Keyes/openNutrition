@@ -34,7 +34,9 @@ export const aiConfigSchema = z.object({
 export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>) {
   const { cfg } = await loadAiConfig(db)
   const { clearKey, ...rest } = input
-  const value: AiConfig = { ...cfg, ...rest, apiKey: clearKey ? '' : rest.apiKey || cfg.apiKey }
+  // a stored key is only kept for the same address: it never goes to a host it was not made for
+  const keep = !clearKey && (rest.baseUrl || cfg.baseUrl) === cfg.baseUrl
+  const value: AiConfig = { ...cfg, ...rest, apiKey: rest.apiKey || (keep ? cfg.apiKey : '') }
   await db.insert(appConfig).values({ key: 'ai', value }).onConflictDoUpdate({ target: appConfig.key, set: { value, updatedAt: new Date() } })
   cache = null
   return publicAiConfig(db)

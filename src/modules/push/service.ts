@@ -31,8 +31,23 @@ export async function vapidKeys(db: Db) {
   return keys
 }
 
+/** Push services browsers actually use; a subscription pointing anywhere else is refused. */
+const PUSH_HOSTS = [/^fcm\.googleapis\.com$/, /^android\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/, /^web\.push\.apple\.com$/, /(^|\.)push\.apple\.com$/]
+
+export function isPushEndpoint(raw: string): boolean {
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'https:' && PUSH_HOSTS.some((re) => re.test(u.hostname))
+  } catch {
+    return false
+  }
+}
+
 export const subscribeSchema = z.object({
-  subscription: z.object({ endpoint: z.url().max(1000), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) }),
+  subscription: z.object({
+    endpoint: z.url().max(1000).refine(isPushEndpoint, 'Not a known push service'),
+    keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }),
+  }),
   timezone: z.string().max(60).optional(),
 })
 
@@ -61,7 +76,7 @@ export interface PushMessage {
   tag?: string
   url?: string
   /** a "+250 ml" button that logs water straight from the notification */
-  drink?: { ml: number; name: string; label: string; date: string; attribution: string }
+  drink?: { ml: number; name: string; label: string; date: string; attribution: string; done?: string; doneBody?: string }
 }
 
 /** Sends to every device of the user; subscriptions the push service has dropped are removed. */
@@ -145,7 +160,7 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
       body: t('push.water.body', { drank: (drank / 1000).toFixed(1), goal: (goal / 1000).toFixed(1) }),
       tag: 'water',
       url: '/',
-      drink: { ml: 250, name: t('drinks.kind.water'), label: t('push.water.action'), date: local.date, attribution: t('drinks.attribution') },
+      drink: { ml: 250, name: t('drinks.kind.water'), label: t('push.water.action'), date: local.date, attribution: t('drinks.attribution'), done: t('push.water.done'), doneBody: t('push.water.doneBody', { drank: ((drank + 250) / 1000).toFixed(1), goal: (goal / 1000).toFixed(1) }) },
     })
     lastSent.set(u.id, now.getTime())
     if (sent) reminded++
