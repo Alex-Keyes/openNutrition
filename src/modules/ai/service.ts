@@ -62,12 +62,33 @@ export async function aiStatus(db: Db, user: User) {
   }
 }
 
-/** Find catalogue candidates for one AI guess: the name first, then its search terms. */
+const FILLER = new Set(['and', 'with', 'the', 'raw', 'fresh', 'cooked', 'food', 'dish', 'small', 'large', 'piece', 'slice', 'plain', 'mixed'])
+/** Word stems of a food name, so "carrots" still finds "Carrots, raw" and "Karotten" stays apart. */
+function stems(s: string): string[] {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z]+/)
+    .filter((w) => w.length >= 3 && !FILLER.has(w))
+    .map((w) => w.slice(0, Math.max(4, w.length - 2)))
+}
+
+/**
+ * Find catalogue candidates for one AI guess: the name first, then its search terms. A result
+ * must share a real word with what the model saw; the fuzzy search alone would otherwise offer
+ * tomato purée for "pizza" when the catalogue has no pizza.
+ */
 async function matchCandidate(db: Db, userId: string, c: AiCandidate): Promise<Food[]> {
+  const want = new Set([c.name, ...c.searchTerms].flatMap(stems))
+  const related = (f: Food) => {
+    const words = (f.name + ' ' + (f.brand ?? '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/)
+    return [...want].some((st) => words.some((w) => w.startsWith(st)))
+  }
   const seen = new Map<string, Food>()
   for (const q of [c.name, ...c.searchTerms].slice(0, 4)) {
-    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 4, complete: false, mine: false, source: undefined, hasBarcode: undefined })
-    for (const f of r.items) if (!seen.has(f.id)) seen.set(f.id, f)
+    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 6, complete: false, mine: false, source: undefined, hasBarcode: undefined })
+    for (const f of r.items) if (!seen.has(f.id) && related(f)) seen.set(f.id, f)
     if (seen.size >= 5) break
   }
   return [...seen.values()].slice(0, 5)

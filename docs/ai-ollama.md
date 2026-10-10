@@ -20,10 +20,10 @@ offers manual entry.
 ```bash
 # with Docker Compose
 docker compose --profile ai up -d
-docker compose exec ollama ollama pull qwen2.5vl:7b
+docker compose exec ollama ollama pull gemma3:4b
 
 # or on the host: https://ollama.com/download, then
-ollama pull qwen2.5vl:7b
+ollama pull gemma3:4b
 ```
 
 `.env`:
@@ -31,21 +31,23 @@ ollama pull qwen2.5vl:7b
 ```
 AI_PROVIDER=ollama
 OLLAMA_BASE_URL=http://ollama:11434     # Compose service; http://localhost:11434 on the host
-OLLAMA_MODEL=qwen2.5vl:7b
-AI_TIMEOUT_MS=120000
+OLLAMA_MODEL=gemma3:4b
 ```
 
 Model choice (any Ollama model with vision works):
 
 | Model | Notes |
 | --- | --- |
-| `qwen2.5vl:7b` | default; good food recognition, ~6 GB VRAM or a patient CPU |
-| `qwen2.5vl:3b` | smaller machines |
-| `gemma3:4b` / `gemma3:12b` | alternatives with vision |
+| `gemma3:4b` | default; the best fit for a CPU: 256 tokens per image, about 1 to 3 minutes on 4 cores |
+| `qwen2.5vl:7b` | good food recognition with a GPU (~6 GB VRAM); several minutes per photo on a CPU |
+| `gemma3:12b` | more accurate, needs a GPU |
 | `llama3.2-vision:11b` | larger, slower on CPU |
 
-On a CPU-only server an analysis can take a minute; raise `AI_TIMEOUT_MS` if needed. Settings shows the
-provider and model, and whether it is reachable.
+An analysis runs as a job: the upload waits up to `AI_INLINE_WAIT_MS` (20 s), then the page polls and shows
+how long it has been running. The user can leave and come back (`/photo?a=<id>`), and gets a push
+notification when a late result is in. Ollama gets at least 10 minutes (`AI_TIMEOUT_MS` for other
+providers, default 2 minutes). The answer is streamed, so Node's 5-minute header timeout never applies.
+In Settings → Photos the admin picks the model from the ones the Ollama server has pulled.
 
 ## Other providers
 

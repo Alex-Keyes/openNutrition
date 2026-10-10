@@ -35,7 +35,7 @@ const schema = z.object({
 
   AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'mock']).default('none'),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
-  OLLAMA_MODEL: z.string().default('qwen2.5vl:7b'),
+  OLLAMA_MODEL: z.string().default('gemma3:4b'),
   OPENAI_COMPAT_BASE_URL: z.string().optional(),
   OPENAI_COMPAT_API_KEY: z.string().optional(),
   OPENAI_COMPAT_MODEL: z.string().optional(),

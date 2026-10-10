@@ -63,3 +63,38 @@ export async function testAiConfig(db: Db): Promise<{ ok: boolean; message?: str
   const ok = await p.ping(AbortSignal.timeout(6000))
   return ok ? { ok } : { ok, message: cfg.provider === 'ollama' ? `Ollama did not answer at ${cfg.ollamaBaseUrl}, or the model ${cfg.ollamaModel} is not pulled` : 'The provider did not accept the address or key' }
 }
+
+/**
+ * The models an Ollama server has pulled, and whether each can look at images, so the admin
+ * picks one from a list instead of typing a name that is not there.
+ */
+export async function ollamaModels(baseUrl: string): Promise<{ ok: boolean; models: { name: string; size: number; vision: boolean | null }[] }> {
+  let u: URL
+  try {
+    u = new URL(baseUrl)
+  } catch {
+    return { ok: false, models: [] }
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { ok: false, models: [] }
+  const base = u.toString().replace(/\/$/, '')
+  try {
+    const res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(4000), redirect: 'error' })
+    if (!res.ok) return { ok: false, models: [] }
+    const data = (await res.json()) as { models?: { name: string; size?: number }[] }
+    const list = (data.models ?? []).slice(0, 30)
+    const models = await Promise.all(
+      list.map(async (m) => {
+        try {
+          const r = await fetch(`${base}/api/show`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: m.name }), signal: AbortSignal.timeout(3000), redirect: 'error' })
+          const caps = ((await r.json()) as { capabilities?: string[] }).capabilities
+          return { name: m.name, size: m.size ?? 0, vision: Array.isArray(caps) ? caps.includes('vision') : null }
+        } catch {
+          return { name: m.name, size: m.size ?? 0, vision: null }
+        }
+      }),
+    )
+    return { ok: true, models }
+  } catch {
+    return { ok: false, models: [] }
+  }
+}

@@ -136,7 +136,9 @@ export default function PhotoPage() {
         else remember(null)
       })
       .catch(() => remember(null))
-      .finally(() => setResume(null))
+      .finally(() => {
+        if (!gone) setResume(null)
+      })
     return () => {
       gone = true
     }
@@ -188,6 +190,7 @@ export default function PhotoPage() {
     setPreview(null)
   }
 
+  const working = busy || !!pending || !!resume
   const waited = pending && now ? Math.max(0, Math.round((now - new Date(pending.createdAt).getTime()) / 1000)) : 0
 
   const kcal = (it: Item) => {
@@ -259,7 +262,7 @@ export default function PhotoPage() {
               <p className="mb-3">{t('photo.consentNeeded')}</p>
               <Link className="btn tinted" href="/settings#ai">{t('tab.settings')}</Link>
             </div>
-          ) : (
+          ) : working ? null : (
             <div className="grid gap-2 mb-3">
               <label className="btn primary">
                 <Icon name="camera" /> {t('photo.take')}
@@ -273,9 +276,9 @@ export default function PhotoPage() {
           )}
           {preview && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="" className="w-full rounded-[var(--r-card)] mb-3 max-h-72 object-cover" />
+            <img src={preview} alt="" className={'w-full rounded-[var(--r-card)] mb-3 object-cover ' + (working ? 'max-h-48' : 'max-h-72')} />
           )}
-          {(busy || pending || resume) && (
+          {working && (
             <div className="card" aria-live="polite">
               <div className="flex items-center gap-3">
                 <span className="skeleton w-6 h-6 rounded-full shrink-0" />

@@ -220,6 +220,17 @@ describe('slow providers', () => {
     setEnv({ AI_INLINE_WAIT_MS: undefined })
   })
 
+  it('offers no catalogue match rather than an unrelated one', async () => {
+    setEnv({ AI_PROVIDER: 'ollama' })
+    const pizza = { isFood: true, foods: [{ name: 'pizza', searchTerms: ['margherita pizza'], estimatedGrams: 300, portionDescription: null, confidence: 'high', notes: null }, { name: 'sliced bananas', searchTerms: [], estimatedGrams: 80, portionDescription: null, confidence: 'high', notes: null }], uncertainties: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ message: { content: JSON.stringify(pizza) } }))))
+    const r = await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: form(jpeg) })
+    expect(r.status).toBe(201)
+    const [p, b] = r.json.analysis.result.candidates
+    expect(p.matches).toEqual([])
+    expect(b.matches[0].name).toMatch(/Bananas/)
+  })
+
   it('discarding a running analysis stops the model and keeps it discarded', async () => {
     setEnv({ AI_PROVIDER: 'ollama', AI_INLINE_WAIT_MS: '10' })
     let seen: AbortSignal | null | undefined

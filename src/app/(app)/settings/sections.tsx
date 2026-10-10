@@ -480,7 +480,11 @@ function AiSetup({ onSaved }: { onSaved: () => void }) {
 function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {
   const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible'>(cur.provider === 'mock' ? 'none' : cur.provider)
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState(cur.ollamaBaseUrl || 'http://ollama:11434')
-  const [ollamaModel, setOllamaModel] = useState(cur.ollamaModel || 'qwen2.5vl:7b')
+  const [ollamaModel, setOllamaModel] = useState(cur.ollamaModel || 'gemma3:4b')
+  // the address the model list was fetched for: updated when the field loses focus
+  const [probe, setProbe] = useState(cur.ollamaBaseUrl || 'http://ollama:11434')
+  const models = useApi<{ ok: boolean; models: { name: string; size: number; vision: boolean | null }[] }>(provider === 'ollama' && probe ? `/api/v1/admin/ai/models?url=${encodeURIComponent(probe)}` : null)
+  const seeing = (models.data?.models ?? []).filter((m) => m.vision !== false)
   const [baseUrl, setBaseUrl] = useState(cur.baseUrl)
   const [model, setModel] = useState(cur.model)
   const [apiKey, setApiKey] = useState('')
@@ -517,9 +521,23 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
           <>
             <p className="small muted mb-3">{t('ai.ollamaHint')}</p>
             <label className="lbl" htmlFor="ai-ourl">{t('ai.address')}</label>
-            <input id="ai-ourl" className="field on2 mb-3" inputMode="url" autoCapitalize="off" value={ollamaBaseUrl} onChange={(e) => setOllamaBaseUrl(e.target.value)} />
+            <input id="ai-ourl" className="field on2 mb-3" inputMode="url" autoCapitalize="off" value={ollamaBaseUrl} onChange={(e) => setOllamaBaseUrl(e.target.value)} onBlur={() => setProbe(ollamaBaseUrl.trim())} />
             <label className="lbl" htmlFor="ai-omodel">{t('ai.model')}</label>
-            <input id="ai-omodel" className="field on2 mb-3" autoCapitalize="off" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
+            <input id="ai-omodel" className="field on2 mb-2" autoCapitalize="off" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
+            <div className="mb-3 small">
+              {models.loading && <span className="muted">{t('common.loading')}</span>}
+              {models.data && !models.data.ok && <span className="text-[var(--orange)]">{t('ai.noOllama')}</span>}
+              {models.data?.ok && seeing.length === 0 && <span className="muted">{t('ai.noVisionModel')}</span>}
+              {seeing.length > 0 && (
+                <div className="chips">
+                  {seeing.map((m) => (
+                    <button key={m.name} className={'chip' + (ollamaModel === m.name ? ' on' : '')} onClick={() => setOllamaModel(m.name)}>
+                      {m.name} <span className="opacity-60">· {(m.size / 1e9).toFixed(1)} GB</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div className="flex items-center justify-between gap-3 mb-3">
               <span className="text-[15px]">{t('ai.remoteOllama')}<span className="block small muted">{t('ai.remoteOllamaHint')}</span></span>
               <Switch checked={remoteOllama} onChange={setRemoteOllama} label={t('ai.remoteOllama')} />
