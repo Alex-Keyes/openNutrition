@@ -1,0 +1,140 @@
+/* ============================================================================
+   openNutrition design tokens
+   ----------------------------------------------------------------------------
+   Same family as openGym (frontend/src/index.css there): a neutral surface ramp
+   on true black, Apple system colours, hairline separators and one accent.
+   Green is spent on progress, active states and the primary action only;
+   everything else is greys. Light mode mirrors the ramp.
+   ========================================================================== */
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --bg: #000000;
+  --bg-el: #0e0e10;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+
+  --label: #ffffff;
+  --label-2: rgba(235, 235, 245, 0.6);
+  --label-3: rgba(235, 235, 245, 0.32);
+  --label-4: rgba(235, 235, 245, 0.18);
+
+  --sep: rgba(84, 84, 88, 0.6);
+  --sep-op: rgba(84, 84, 88, 0.34);
+
+  --green: #30d158; --blue: #0a84ff; --red: #ff453a; --orange: #ff9f0a;
+  --yellow: #ffd60a; --teal: #40c8e0; --indigo: #5e5ce6; --purple: #bf5af2;
+  --grey: #8e8e93;
+
+  --acc: var(--green);
+  --acc-2: #248a3d;
+  --on-acc: #000000;
+  --acc-soft: color-mix(in srgb, var(--acc) 16%, transparent);
+  --acc-line: color-mix(in srgb, var(--acc) 38%, transparent);
+
+  /* macro colours: distinct but quiet, so green keeps meaning "progress" */
+  --protein: #64d2ff;
+  --carbs: #ffd60a;
+  --fat: #ff9f0a;
+
+  --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-xl: 22px; --r-card: 14px;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --fast: 140ms; --med: 220ms;
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sat: env(safe-area-inset-top, 0px);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f2f2f7;
+  --bg-el: #f7f7fa;
+  --surface: #ffffff;
+  --surface-2: #ececef;
+  --surface-3: #e3e3e8;
+  --label: #000000;
+  --label-2: rgba(60, 60, 67, 0.6);
+  --label-3: rgba(60, 60, 67, 0.3);
+  --label-4: rgba(60, 60, 67, 0.16);
+  --sep: rgba(60, 60, 67, 0.29);
+  --sep-op: rgba(60, 60, 67, 0.2);
+  --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500;
+  --yellow: #ffcc00; --teal: #30b0c7; --indigo: #5856d6; --purple: #af52de;
+  --acc-2: #248a3d;
+  --on-acc: #000000;
+  --protein: #0a84c8;
+  --carbs: #b38f00;
+  --fat: #c76b00;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"]) {
+    --bg: #f2f2f7; --bg-el: #f7f7fa; --surface: #ffffff; --surface-2: #ececef; --surface-3: #e3e3e8;
+    --label: #000000; --label-2: rgba(60, 60, 67, 0.6); --label-3: rgba(60, 60, 67, 0.3); --label-4: rgba(60, 60, 67, 0.16);
+    --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
+    --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
+    --protein: #0a84c8; --carbs: #b38f00; --fat: #c76b00;
+    color-scheme: light;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-el: var(--bg-el);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-label: var(--label);
+  --color-label-2: var(--label-2);
+  --color-label-3: var(--label-3);
+  --color-label-4: var(--label-4);
+  --color-sep: var(--sep);
+  --color-acc: var(--acc);
+  --color-acc-2: var(--acc-2);
+  --color-on-acc: var(--on-acc);
+  --color-acc-soft: var(--acc-soft);
+  --color-danger: var(--red);
+  --color-warn: var(--orange);
+  --color-info: var(--blue);
+  --color-protein: var(--protein);
+  --color-carbs: var(--carbs);
+  --color-fat: var(--fat);
+  --radius-card: var(--r-card);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+* { -webkit-tap-highlight-color: transparent; }
+html { background: var(--bg); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--bg);
+  color: var(--label);
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.29;
+  letter-spacing: -0.01em;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+:focus { outline: none; }
+:focus-visible { outline: 2.5px solid var(--acc); outline-offset: 2px; border-radius: 6px; }
+input, select, textarea, button { font: inherit; color: inherit; letter-spacing: inherit; }
+
+.icn {
+  width: 1em; height: 1em; flex: none; display: block;
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.hair { box-shadow: inset 0 -0.5px 0 var(--sep); }
+.press { transition: transform var(--fast) var(--ease), background-color var(--fast); }
+.press:active { transform: scale(0.975); }
+
+@keyframes viewfade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.vfade { animation: viewfade var(--med) var(--ease); }
+@keyframes shimmer { 0% { opacity: 0.55; } 50% { opacity: 1; } 100% { opacity: 0.55; } }
+.skeleton { background: var(--surface-2); border-radius: var(--r-sm); animation: shimmer 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
