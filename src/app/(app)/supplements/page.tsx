@@ -61,8 +61,10 @@ export default function SupplementsPage() {
         <>
           <div className="sec-t"><span>{t('supp.due')}</span></div>
           <section className="sect-b mb-3">
-            {due.flatMap((i) =>
-              i.today.doses.map((d) => (
+            {due
+              .flatMap((i) => i.today.doses.map((d) => ({ i, d })))
+              .sort((a, b) => a.d.time.localeCompare(b.d.time))
+              .map(({ i, d }) => (
                 <div key={i.id + d.time} className="lrow">
                   <span className="lrow-m">
                     <span className="lrow-t truncate">{i.supplement.name}</span>
@@ -70,8 +72,7 @@ export default function SupplementsPage() {
                   </span>
                   {d.taken ? <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
                 </div>
-              )),
-            )}
+              ))}
           </section>
         </>
       )}
@@ -89,7 +90,7 @@ export default function SupplementsPage() {
             <button key={i.id} className="lrow tap" onClick={() => openItem(i)}>
               <span className="lrow-i" style={{ '--tint': 'var(--surface-3)' } as React.CSSProperties}><Icon name="pill" /></span>
               <span className="lrow-m">
-                <span className="lrow-t truncate">{i.favourite && <Icon name="starFill" className="inline text-acc me-1 -mt-0.5" />}{i.supplement.name}</span>
+                <span className="lrow-t flex items-center gap-1.5 min-w-0">{i.favourite && <Icon name="starFill" className="text-acc flex-none text-[14px]" label={t('supp.favourite')} />}<span className="truncate">{i.supplement.name}</span></span>
                 <span className="lrow-s truncate">
                   {[i.supplement.brand, t(`supp.cat.${i.supplement.category}` as MessageKey), i.schedule?.times.join(', ')].filter(Boolean).join(' · ')}
                   {!i.active && ' · off'}

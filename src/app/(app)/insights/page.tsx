@@ -209,6 +209,7 @@ export default function InsightsPage() {
               formatDate={short}
               label={t('insights.weight')}
               minZero={false}
+              connectGaps
             />
           ) : (
             <p className="small muted mb-2">{t('insights.noWeight')}</p>

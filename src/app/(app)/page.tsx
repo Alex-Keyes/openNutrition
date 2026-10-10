@@ -160,7 +160,7 @@ export default function TodayPage() {
               <span className="lrow-m">
                 <span className="lrow-t truncate">{e.name}</span>
                 <span className="lrow-s truncate">
-                  {formatAmount(e, fmt)}
+                  {formatAmount(e, fmt, t)}
                   {e.brand ? ` · ${e.brand}` : ''}
                   {e.estimated && <span className="est"> · {t('food.estimated')}</span>}
                 </span>
@@ -234,7 +234,8 @@ export default function TodayPage() {
   )
 }
 
-function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt']): string {
+function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: ReturnType<typeof useApp>['t']): string {
+  if (e.snapshot.source === 'custom') return t('source.custom')
   if (e.unit.startsWith('serving')) {
     const s = e.snapshot.servings.find((x) => `serving:${x.id}` === e.unit) ?? e.snapshot.servings.find((x) => x.id === e.snapshot.defaultServingId)
     const what = s ? s.label : 'serving'
@@ -354,8 +355,10 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
         <Link href="/supplements" className="text-acc">{t('common.more')}</Link>
       </div>
       <section className="sect-b mb-3">
-        {due.flatMap((i) =>
-          i.today.doses.map((d) => (
+        {due
+          .flatMap((i) => i.today.doses.map((d) => ({ i, d })))
+          .sort((a, b) => a.d.time.localeCompare(b.d.time))
+          .map(({ i, d }) => (
             <div key={i.id + d.time} className="lrow">
               <span className="lrow-m">
                 <span className="lrow-t truncate">{i.supplement.name}</span>
@@ -367,8 +370,7 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
                 <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>
               )}
             </div>
-          )),
-        )}
+          ))}
       </section>
       {allTaken && <p className="small muted mb-3">{t('dash.allTaken')}</p>}
     </>

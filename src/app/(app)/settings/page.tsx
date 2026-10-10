@@ -192,7 +192,7 @@ function DataSection() {
 
       <Section title={t('settings.sessions')}>
         {sessions.data?.sessions.map((s, i) => (
-          <Row key={i} title={(s.userAgent ?? '?').replace(/\(.*?\)/g, '').slice(0, 48)} subtitle={`${fmt.date(s.lastSeenAt.slice(0, 10))}${s.current ? ` · ${t('settings.current')}` : ''}`} />
+          <Row key={i} title={deviceName(s.userAgent)} subtitle={`${fmt.date(s.lastSeenAt.slice(0, 10))}${s.current ? ` · ${t('settings.current')}` : ''}`} />
         ))}
         <Row title={t('settings.signOutOthers')} onClick={async () => { await api('/api/v1/me/sessions', { method: 'DELETE' }); invalidate('/api/v1/me/sessions'); toast(t('common.saved')) }} />
       </Section>
@@ -253,4 +253,12 @@ function DataSection() {
       </Sheet>
     </>
   )
+}
+
+/** "Firefox on Android" from a user-agent string; good enough to tell devices apart. */
+function deviceName(ua: string | null): string {
+  if (!ua) return '?'
+  const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : /node|undici/i.test(ua) ? 'API client' : 'Browser'
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : ''
+  return os ? `${browser} · ${os}` : browser
 }

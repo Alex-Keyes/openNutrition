@@ -166,6 +166,7 @@ export function LineChart({
   formatDate,
   label,
   minZero = true,
+  connectGaps = false,
 }: {
   series: LineSeries[]
   height?: number
@@ -173,13 +174,18 @@ export function LineChart({
   formatDate: (d: string) => string
   label: string
   minZero?: boolean
+  /** join points across missing days (sparse measurements like body weight) */
+  connectGaps?: boolean
 }) {
   const [ref, width] = useWidth<HTMLDivElement>()
   const [hover, setHover] = useState<number | null>(null)
   const dates = series[0]?.points.map((p) => p.date) ?? []
   const vals = series.flatMap((s) => s.points.map((p) => p.value).filter((v): v is number => v !== null))
-  const hi = niceMax(Math.max(1, ...vals))
-  const lo = minZero ? 0 : Math.floor(Math.min(...vals, hi) * 0.98)
+  const vmax = Math.max(...vals, 0)
+  const vmin = vals.length ? Math.min(...vals) : 0
+  const pad = Math.max(0.5, (vmax - vmin) * 0.15)
+  const hi = minZero ? niceMax(Math.max(1, vmax)) : Math.ceil(vmax + pad)
+  const lo = minZero ? 0 : Math.floor(vmin - pad)
   const iw = width - PAD.l - PAD.r - (series.length > 1 ? 54 : 0)
   const ih = height - PAD.t - PAD.b
   const x = (i: number) => PAD.l + (dates.length <= 1 ? iw / 2 : (i / (dates.length - 1)) * iw)
@@ -191,7 +197,7 @@ export function LineChart({
     let pen = false
     s.points.forEach((p, i) => {
       if (p.value === null) {
-        pen = false
+        if (!connectGaps) pen = false
         return
       }
       d += `${pen ? 'L' : 'M'}${x(i)},${y(p.value)}`
@@ -222,7 +228,8 @@ export function LineChart({
         ))}
         {series.map((s) =>
           s.points.map((p, i) =>
-            p.value !== null && (hover === i || (s.points.filter((q) => q.value !== null).length <= 2)) ? (
+            p.value !== null &&
+            (hover === i || connectGaps || s.points.filter((q) => q.value !== null).length <= 2 || (!connectGaps && s.points[i - 1]?.value == null && s.points[i + 1]?.value == null)) ? (
               <circle key={s.name + i} cx={x(i)} cy={y(p.value)} r={4} fill={s.color} stroke="var(--surface)" strokeWidth={2} />
             ) : null,
           ),
