@@ -1,0 +1,35 @@
+# Known limitations and manual setup
+
+## Manual setup an operator must do
+
+- Set `POSTGRES_PASSWORD`, `APP_URL` and `OFF_USER_AGENT` (with a contact address) in `.env`.
+- Run `npm run db:seed` (tools container) once for the bundled USDA foods and supplement labels.
+- For Swiss foods: download the FSVO workbook and run the Swiss importer (not bundled, see data-sources.md).
+- For a large packaged-food catalogue: import a filtered Open Food Facts dump; otherwise products are fetched
+  live on first scan.
+- For AI photos: run Ollama and pull a vision model (docs/ai-ollama.md).
+- Fill in the bracketed parts of the privacy notice (`src/app/(public)/privacy/page.tsx`).
+- Put the app behind HTTPS (camera access requires a secure context, except on localhost).
+- Schedule database backups.
+
+## Limitations
+
+- **Offline**: the PWA shows the last loaded screens and data offline, but changes need a connection; there is
+  no offline write queue yet.
+- **Single process state**: rate limits and the barcode miss cache are in memory per process.
+- **Search** is trigram-based on name and brand. It handles typos and German/English names that exist in the
+  data, but has no cross-language synonyms ("Haferflocken" does not find "oats" unless a record has both).
+- **Barcode scanning on iOS** depends on the browser; where the camera is unavailable, manual entry works.
+  UPC-E without a format hint is treated as EAN-8 when its check digit is valid as EAN-8.
+- **Supplement chemistry** covers 19 exactly defined compounds. Other forms keep their compound weight with
+  "elemental amount unknown" until a user enters the label's elemental value.
+- **IU conversions**: only vitamin D. Vitamin A and E IU values are kept but not added to totals.
+- **Recipes** snapshot their ingredients when saved; editing a catalogue food later does not update existing
+  recipes until the recipe is saved again.
+- **Moderation** is simple: approve or reject contributions; no edit history or voting.
+- **Charts** are custom SVG with tooltips and table views; no zooming or export.
+- **Languages**: English and German. Add a language by copying `src/i18n/de.ts`.
+- **Native apps**: none yet; the PWA installs on Android and iOS.
+- **Name**: "OpenNutrition" is also used by an unrelated open dataset project. Check before publishing under
+  this name.
+- **Shared code with openGym**: the apps share a visual language but no code package yet.
