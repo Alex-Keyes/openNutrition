@@ -33,8 +33,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     try {
       if (mode === 'login') await api('/api/v1/auth/login', { body: { email, password } })
       else {
-        await api('/api/v1/auth/register', { body: { email, password, displayName: name } })
-        if (locale === 'de') await api('/api/v1/me', { method: 'PATCH', body: { locale: 'de' } })
+        await api('/api/v1/auth/register', { body: { email, password, displayName: name, locale } })
       }
       router.replace(mode === 'register' ? '/settings?welcome=1' : target)
       router.refresh()

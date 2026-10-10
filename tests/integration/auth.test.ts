@@ -92,6 +92,15 @@ describe('profile, targets, export and deletion', () => {
     expect(dup.status).toBe(400)
   })
 
+  it('localises untouched default meal names with the language', async () => {
+    const u = await signUp('lang')
+    const de = await call(patchMe, 'PATCH', '/api/v1/me', { cookie: u.cookie, body: { locale: 'de' } })
+    expect(de.json.user.settings.mealSlots[0].name).toBe('Frühstück')
+    await call(patchMe, 'PATCH', '/api/v1/me', { cookie: u.cookie, body: { settings: { mealSlots: [{ id: 'breakfast', name: 'Zmorge' }] } } })
+    const en = await call(patchMe, 'PATCH', '/api/v1/me', { cookie: u.cookie, body: { locale: 'en' } })
+    expect(en.json.user.settings.mealSlots[0].name).toBe('Zmorge')
+  })
+
   it('versions targets by date', async () => {
     const u = await signUp('targets')
     await call(putTargets, 'PUT', '/x', { cookie: u.cookie, body: { effectiveFrom: '2026-01-01', targets: { energy: 2500, protein: 160 } } })

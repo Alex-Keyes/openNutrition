@@ -41,10 +41,23 @@ export const DEFAULT_SETTINGS: UserSettings = {
   showMicronutrients: ['sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d'],
 }
 
+const DEFAULT_MEAL_NAMES: Record<string, Record<string, string>> = {
+  en: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },
+  de: { breakfast: 'Frühstück', lunch: 'Mittagessen', dinner: 'Abendessen', snacks: 'Snacks' },
+}
+
+/** Default meal names follow the language as long as the user has not renamed them. */
+function localizeSlots(slots: UserSettings['mealSlots'], from: string, to: string): UserSettings['mealSlots'] {
+  const a = DEFAULT_MEAL_NAMES[from] ?? DEFAULT_MEAL_NAMES.en
+  const b = DEFAULT_MEAL_NAMES[to] ?? DEFAULT_MEAL_NAMES.en
+  return slots.map((s) => (a[s.id] && a[s.id] === s.name && b[s.id] ? { ...s, name: b[s.id] } : s))
+}
+
 export const registerSchema = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
   password: z.string().min(10, 'Use at least 10 characters').max(256),
   displayName: z.string().trim().min(1).max(60),
+  locale: z.enum(['en', 'de']).optional(),
 })
 
 export const loginSchema = z.object({
@@ -65,7 +78,8 @@ export async function register(db: Db, input: z.infer<typeof registerSchema>): P
       displayName: input.displayName,
       // the first account on a fresh server administers it (moderation of contributions)
       role: n === 0 ? 'admin' : 'user',
-      settings: DEFAULT_SETTINGS,
+      locale: input.locale ?? 'en',
+      settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', input.locale ?? 'en') },
     })
     .returning()
   return u
@@ -99,7 +113,9 @@ export const updateMeSchema = z.object({
 export async function updateMe(db: Db, user: User, input: z.infer<typeof updateMeSchema>): Promise<User> {
   const ids = input.settings?.mealSlots?.map((s) => s.id)
   if (ids && new Set(ids).size !== ids.length) throw new HttpError(400, 'duplicate_slot', 'Meal slot ids must be unique')
-  const settings = input.settings ? { ...user.settings, ...input.settings } : user.settings
+  let settings = input.settings ? { ...user.settings, ...input.settings } : user.settings
+  if (input.locale && input.locale !== user.locale && !input.settings?.mealSlots)
+    settings = { ...settings, mealSlots: localizeSlots(settings.mealSlots, user.locale, input.locale) }
   const { settings: _s, ...rest } = input
   const [u] = await db
     .update(users)
