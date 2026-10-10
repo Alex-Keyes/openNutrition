@@ -42,6 +42,8 @@ export interface UserSettings {
   showMicronutrients: string[]
   /** the setup survey was finished or skipped */
   onboarded?: boolean
+  /** goal line on the body-weight chart */
+  targetWeightKg?: number | null
   /** what the activity rings show, outside in (up to four) */
   rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'supplements'; color: string }[]
   /** answers from the setup survey, kept so a re-run starts from them */

@@ -133,7 +133,7 @@ test('7. daily totals and historical charts', async () => {
   const energy = await todayEnergy()
   expect(Number(energy.replace(/[^\d]/g, ''))).toBeGreaterThan(303)
   await page.goto('/insights')
-  await page.getByRole('radio', { name: '7 days' }).click()
+  await page.getByRole('radio', { name: '1W' }).click()
   await expect(page.getByRole('img', { name: 'Calories' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Macros' })).toBeVisible()
   await page.getByText('Show as table').first().click()
@@ -216,7 +216,7 @@ test('10. the + button tracks: a supplement is logged without setting anything u
   // logging comes first; the schedule stays folded away
   await expect(sheet.getByRole('button', { name: 'Log intake' })).toBeVisible()
   await expect(sheet.getByText('Times', { exact: true })).toBeHidden()
-  await sheet.getByRole('button', { name: '+' }).click()
+  await sheet.getByRole('button', { name: /^\+ / }).click()
   await sheet.getByRole('button', { name: 'Log intake' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Taken' })).toBeVisible()
   await expect(page.locator('.lrow', { hasText: '2 ×' }).first()).toBeVisible()

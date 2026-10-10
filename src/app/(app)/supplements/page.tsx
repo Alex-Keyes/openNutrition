@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
-import { Empty, ErrorBox, Header, NumberInput, Sheet, Skeleton, Switch, toast } from '@/components/ui'
+import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import type { Intake, StackItem, Supplement } from '@/lib/client/types'
@@ -278,11 +278,7 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
             <div className="text-[15px]">{t('supp.servingsPerDose')}</div>
             <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${s.servingUnit}` : '–'}</div>
           </div>
-          <div className="stepper">
-            <button onClick={() => setServings((v) => Math.max(0.5, (v ?? 1) - (v && v <= 1 ? 0.5 : 1)))} aria-label="−"><Icon name="minus" /></button>
-            <NumberInput className="stepper-in num" value={servings} onChange={setServings} ariaLabel={t('supp.servingsPerDose')} />
-            <button onClick={() => setServings((v) => (v ?? 0) + 1)} aria-label="+"><Icon name="plus" /></button>
-          </div>
+          <div style={{ width: 150 }}><Stepper value={servings} onChange={setServings} step={1} min={0.5} max={50} ariaLabel={t('supp.servingsPerDose')} /></div>
         </div>
         <button className="btn primary" onClick={logNow} disabled={!servings}><Icon name="check" /> {t('supp.logIntake')}</button>
       </div>

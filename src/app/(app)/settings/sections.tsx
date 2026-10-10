@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { NumberInput, Row, Section, Segmented, Sheet, Switch, toast } from '@/components/ui'
+import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Switch, toast } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -335,13 +335,7 @@ function PhotosPage() {
           <span className="lrow-m"><span className="lrow-t">{t('settings.aiConsent')}</span><span className="lrow-s">{t('settings.aiConsentHint')}</span></span>
           <Switch checked={user.settings.aiPhotoConsent} onChange={(v) => patch({ settings: { aiPhotoConsent: v } })} label={t('settings.aiConsent')} />
         </div>
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--grey)' } as React.CSSProperties}><Icon name="clock" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('settings.retention')}</span></span>
-          <select className="sel-plain" value={user.settings.photoRetentionDays} onChange={(e) => patch({ settings: { photoRetentionDays: Number(e.target.value) } })} aria-label={t('settings.retention')}>
-            {[0, 1, 7, 30].map((d) => <option key={d} value={d}>{t(`settings.retention.${d}` as MessageKey)}</option>)}
-          </select>
-        </div>
+        <SelectRow icon="clock" tint="var(--grey)" title={t('settings.retention')} value={user.settings.photoRetentionDays} onChange={(d) => patch({ settings: { photoRetentionDays: d } })} options={[0, 1, 7, 30].map((d) => ({ value: d, label: t(`settings.retention.${d}` as MessageKey) }))} />
       </div>
       <div className="sect-f">{s.data?.thirdParty ? t('photo.thirdParty', { provider: s.data.provider, model: s.data.model ?? '' }) : user.settings.photoRetentionDays ? t('photo.retention.days', { n: user.settings.photoRetentionDays }) : t('photo.retention.none')}</div>
     </section>

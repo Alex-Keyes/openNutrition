@@ -1,14 +1,20 @@
 'use client'
+// History from logged data only, laid out like openGym's Stats screen: stat tiles, the goal
+// heatmap of the last twelve months, then curves drawn by openGym's line chart. Averages count
+// logged days; incomplete days say so in the tooltip and the table.
 import Link from 'next/link'
-// History from logged data only. Averages count logged days; incomplete days are marked.
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
-import { BarChart, DataTable, LineChart } from '@/components/charts'
+import { DataTable } from '@/components/charts'
+import { Heatmap, type HeatDay } from '@/components/Heatmap'
 import Icon from '@/components/Icon'
-import { DatePill, Empty, ErrorBox, Header, NumberInput, Segmented, Skeleton, toast } from '@/components/ui'
+import { LineChart, type ChartPoint } from '@/components/LineChart'
+import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO, relDay } from '@/lib/client/format'
+import { ringColor, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
+import type { User } from '@/lib/client/types'
 import { lbToKg } from '@/lib/nutrients/units'
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import type { MessageKey } from '@/i18n'
@@ -42,6 +48,8 @@ interface History {
 
 const RANGES = ['7', '30', '90', '365'] as const
 const MICROS: NutrientCode[] = ['fibre', 'sugars', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine', 'saturated_fat']
+const MACRO_FALLBACK: Record<string, string> = { protein: 'var(--protein)', carbohydrate: 'var(--carbs)', fat: 'var(--fat)' }
+const ms = (iso: string) => Date.parse(iso + 'T12:00:00Z')
 
 export default function InsightsPage() {
   const { t, fmt, user } = useApp()
@@ -50,189 +58,282 @@ export default function InsightsPage() {
   const to = localISO()
   const from = addDays(to, -(Number(range) - 1))
   const h = useApi<History>(`/api/v1/analytics/history?from=${from}&to=${to}`)
+  const year = useApi<{ days: (RingValues & { date: string; logged: boolean })[] }>(`/api/v1/analytics/rings?from=${addDays(to, -370)}&to=${to}`)
+  const rings = userRings(user)
+  const [heatMetric, setHeatMetric] = useState<RingMetric>(rings[0]?.metric ?? 'energy')
   const [micro, setMicro] = useState<NutrientCode>('fibre')
   const [supp, setSupp] = useState(0)
-  const [w, setW] = useState<number | null>(null)
-  const [wDate, setWDate] = useState(to)
-
-  const short = (d: string) => fmt.date(d, { day: 'numeric', month: 'short' })
   const data = h.data
-
-  async function logWeight() {
-    if (!w) return
-    try {
-      await api('/api/v1/body-weights', { body: { date: wDate, weightKg: user.unitSystem === 'imperial' ? lbToKg(w) : w } })
-      invalidate('/api/v1/analytics/', '/api/v1/body-weights')
-      setW(null)
-      toast(t('common.saved'))
-    } catch (e) {
-      toast((e as Error).message, true)
-    }
+  const locale = user.locale === 'de' ? 'de-CH' : 'en-GB'
+  const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))
+  const dayName = (i: number) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 5 + i)))
+  const short = (d: string) => fmt.date(d, { weekday: 'short', day: 'numeric', month: 'short' })
+  const metricName = (m: RingMetric) => (m === 'supplements' ? t('tab.supplements') : t(`nutrient.${m}` as MessageKey))
+  const colorOf = (m: string, fallback = 'var(--acc)') => {
+    const r = rings.find((x) => x.metric === m)
+    return r ? ringColor(r.color) : (MACRO_FALLBACK[m] ?? fallback)
   }
 
-  const macroSeries = data
-    ? (['protein', 'carbohydrate', 'fat'] as const).map((c, i) => ({
-        name: t(`nutrient.${c}` as MessageKey),
-        color: ['var(--protein)', 'var(--carbs)', 'var(--fat)'][i],
-        points: data.days.map((d) => ({ date: d.date, value: d.logged ? (d.food[c] ?? null) : null })),
-      }))
-    : []
+  const logged = data?.days.filter((d) => d.logged) ?? []
+  const energyDays = logged.filter((d) => d.food.energy !== undefined)
+  const avgEnergy = energyDays.length ? energyDays.reduce((a, d) => a + d.food.energy!, 0) / energyDays.length : null
+  const weights = data?.bodyWeights ?? []
+  const wDelta = weights.length > 1 ? weights[weights.length - 1].weightKg - weights[0].weightKg : null
+  const lastTargets = [...(data?.days ?? [])].reverse().find((d) => d.targets)?.targets ?? null
+
+  const calPts: ChartPoint[] = energyDays.map((d) => ({ t: ms(d.date), y: fmt.energyValue(d.food.energy!), d: d.date, note: d.incomplete ? t('insights.incomplete') : undefined }))
+  const macroAnchors: ChartPoint[] = logged.map((d) => ({
+    t: ms(d.date),
+    y: 0,
+    d: d.date,
+    note: (['protein', 'carbohydrate', 'fat'] as const).map((c) => `${t(`nutrient.${c}` as MessageKey).slice(0, 1)} ${d.food[c] !== undefined ? fmt.num(d.food[c]!, 0) : '?'}`).join(' · ') + ' g',
+  }))
+  const macroSeries = (['protein', 'carbohydrate', 'fat'] as const).map((c) => ({
+    color: colorOf(c),
+    points: logged.filter((d) => d.food[c] !== undefined).map((d) => ({ t: ms(d.date), y: d.food[c]!, d: d.date })),
+  }))
+  const microPts: ChartPoint[] = (data?.days ?? []).flatMap((d) => {
+    const f = d.food[micro]
+    const s = d.supplements[micro]
+    if (f === undefined && s === undefined) return []
+    return [{ t: ms(d.date), y: (f ?? 0) + (s ?? 0), d: d.date, note: d.partial.includes(micro) ? t('insights.incomplete') : undefined }]
+  })
+  const suppSel = data?.supplements[supp]
+  const suppPts: ChartPoint[] = suppSel ? Object.entries(suppSel.byDate).sort().map(([d, v]) => ({ t: ms(d), y: v, d })) : []
+  const heatDays: HeatDay[] = (year.data?.days ?? []).map((d) => ({ date: d.date, value: d.values[heatMetric], goal: d.targets[heatMetric], logged: d.logged }))
   const avgs = data ? (Number(range) > 90 ? data.months : data.weeks) : []
   const nothing = data && data.consistency.loggedDays === 0 && data.bodyWeights.length === 0
+  const chart = { formatDate: short, monthName, empty: t('insights.noData') }
 
   return (
     <>
-      <Header title={t('insights.title')} />
-      <div className="mb-4">
+      <Header
+        title={t('insights.title')}
+        sub={t('insights.sub')}
+        right={
+          <Link href="/calendar" className="iconbtn" aria-label={t('cal.title')}>
+            <Icon name="calendar" />
+          </Link>
+        }
+      />
+      {h.error && <ErrorBox error={h.error} onRetry={h.reload} t={t} />}
+      {!data && !h.error && <><Skeleton h={180} /><Skeleton h={160} /><Skeleton h={220} /></>}
+
+      {data && (
+        <div className="tiles">
+          <div className="tile"><div className="l"><Icon name="calendar" />{t('insights.tile.logged')}</div><div className="v">{data.consistency.loggedDays}<small> / {data.consistency.days}</small></div></div>
+          <div className="tile"><div className="l"><Icon name="flame" />{t('insights.tile.streak')}</div><div className="v">{data.consistency.currentStreak}<small> {t('insights.tile.days')}</small></div></div>
+          <div className="tile"><div className="l"><Icon name="bolt" />{t('insights.tile.avgEnergy')}</div><div className="v">{avgEnergy !== null ? fmt.energyNum(avgEnergy) : '–'}<small> {fmt.energyUnit}</small></div></div>
+          <div className="tile"><div className="l"><Icon name="scale" />{t('insights.tile.weight')}</div><div className="v" style={{ fontSize: 22 }}>{wDelta === null ? '–' : `${wDelta > 0 ? '+' : ''}${fmt.num(fmt.weightValue(wDelta), 1)} ${fmt.weightUnit}`}</div></div>
+        </div>
+      )}
+
+      <section className="card" aria-labelledby="hm-h">
+        <h2 id="hm-h">{t('insights.heatmap')}</h2>
+        {rings.length > 1 && (
+          <div className="seg-range">
+            <Segmented value={heatMetric} onChange={setHeatMetric} options={rings.map((r) => ({ value: r.metric, label: <span className="text-[12px]">{metricName(r.metric)}</span> }))} />
+          </div>
+        )}
+        {year.data ? (
+          <Heatmap
+            days={heatDays}
+            onDay={(d) => router.push(d === to ? '/' : `/?date=${d}`)}
+            monthName={monthName}
+            dayName={dayName}
+            title={(d) => `${fmt.date(d.date)}${d.goal && d.value !== undefined ? ` · ${Math.round((d.value / d.goal) * 100)} %` : d.logged ? ` · ${t('insights.logged')}` : ''}`}
+            less={t('insights.less')}
+            more={t('insights.more')}
+          />
+        ) : (
+          <Skeleton h={110} />
+        )}
+      </section>
+
+      <div className="seg-range">
         <Segmented value={range} onChange={setRange} label={t('insights.period')} options={RANGES.map((r) => ({ value: r, label: t(`insights.range.${r}` as MessageKey) }))} />
       </div>
-      {h.error && <ErrorBox error={h.error} onRetry={h.reload} t={t} />}
-      {!data && !h.error && <><Skeleton h={90} /><Skeleton h={220} /><Skeleton h={220} /></>}
       {nothing && <Empty icon="chartLine" title={t('insights.empty')}>{t('insights.emptyHint')}</Empty>}
 
       {data && !nothing && (
         <>
-          <section className="card" aria-labelledby="cons-h">
-            <h2 id="cons-h">{t('insights.consistency')}</h2>
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div><div className="text-[24px] font-semibold num">{Math.round(data.consistency.share * 100)}%</div><div className="small muted">{t('insights.loggedDays', { n: data.consistency.loggedDays, total: data.consistency.days })}</div></div>
-              <div><div className="text-[24px] font-semibold num">{data.consistency.currentStreak}</div><div className="small muted">{t('insights.streak', { n: data.consistency.currentStreak }).split(':')[0]}</div></div>
-              <div><div className="text-[24px] font-semibold num">{fmt.num(data.consistency.averageMealsPerLoggedDay, 1)}</div><div className="small muted">{t('insights.mealsPerDay', { n: '' }).trim()}</div></div>
-            </div>
-            {data.consistency.incompleteDays > 0 && <p className="small miss mt-3">{t('insights.incompleteDays', { n: data.consistency.incompleteDays })}</p>}
-          </section>
-
           <section className="card" aria-labelledby="cal-h">
-            <h2 id="cal-h" className="flex justify-between"><span>{t('insights.calories')} ({fmt.energyUnit})</span><span className="small"><i className="inline-block w-4 border-t-2 border-dashed border-label-2 align-middle me-1" />{t('insights.target')}</span></h2>
-            <BarChart
-              data={data.days.map((d) => ({ date: d.date, value: d.logged ? (d.food.energy !== undefined ? fmt.energyValue(d.food.energy) : null) : null, target: d.targets?.energy ? fmt.energyValue(d.targets.energy) : null, incomplete: d.incomplete }))}
-              formatValue={(v) => fmt.num(Math.round(v), 0)}
-              formatDate={short}
-              label={t('insights.calories')}
-              targetLabel={t('insights.target')}
-              onSelect={(d) => router.push(d === to ? '/' : `/?date=${d}`)}
-            />
-            <p className="small muted mt-2"><span className="miss">●</span> {t('insights.avgNote')}</p>
+            <h2 id="cal-h">{t('insights.calories')} ({fmt.energyUnit})</h2>
+            <LineChart {...chart} points={calPts} h={160} unit={fmt.energyUnit} color={colorOf('energy')} goal={lastTargets?.energy ? fmt.energyValue(lastTargets.energy) : null} formatValue={(v) => fmt.num(Math.round(v), 0)} label={t('insights.calories')} />
+            {data.consistency.incompleteDays > 0 && <p className="small miss mt-2">{t('insights.incompleteDays', { n: data.consistency.incompleteDays })}</p>}
             <DataTable
               summary={t('insights.table')}
               caption={t('insights.calories')}
               columns={[t('common.date'), fmt.energyUnit, t('insights.target')]}
-              rows={data.days.filter((d) => d.logged).map((d) => [fmt.date(d.date), (d.food.energy !== undefined ? fmt.energyNum(d.food.energy) : '?') + (d.incomplete ? ` (${t('insights.incomplete')})` : ''), d.targets?.energy ? fmt.energyNum(d.targets.energy) : '–'])}
+              rows={logged.map((d) => [fmt.date(d.date), (d.food.energy !== undefined ? fmt.energyNum(d.food.energy) : '?') + (d.incomplete ? ` (${t('insights.incomplete')})` : ''), d.targets?.energy ? fmt.energyNum(d.targets.energy) : '–'])}
             />
           </section>
 
           <section className="card" aria-labelledby="mac-h">
             <h2 id="mac-h">{t('insights.macros')} (g)</h2>
-            <LineChart series={macroSeries} formatValue={(v) => fmt.num(Math.round(v), 0)} formatDate={short} label={t('insights.macros')} />
+            <LineChart {...chart} points={macroAnchors} series={macroSeries} h={150} formatValue={(v) => fmt.num(Math.round(v), 0)} label={t('insights.macros')} />
+            <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5 small">
+              {(['protein', 'carbohydrate', 'fat'] as const).map((c) => (
+                <span key={c} className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="inline-block w-2 h-2 rounded-full" style={{ background: colorOf(c) }} />{t(`nutrient.${c}` as MessageKey)}</span>
+              ))}
+            </div>
             <DataTable
               summary={t('insights.table')}
               caption={t('insights.macros')}
               columns={[t('common.date'), t('nutrient.protein'), t('nutrient.carbohydrate'), t('nutrient.fat')]}
-              rows={data.days.filter((d) => d.logged).map((d) => [fmt.date(d.date), ...(['protein', 'carbohydrate', 'fat'] as const).map((c) => (d.food[c] !== undefined ? fmt.num(d.food[c]!, 0) : '?'))])}
+              rows={logged.map((d) => [fmt.date(d.date), ...(['protein', 'carbohydrate', 'fat'] as const).map((c) => (d.food[c] !== undefined ? fmt.num(d.food[c]!, 0) : '?'))])}
             />
           </section>
 
           <section className="card" aria-labelledby="avg-h">
             <h2 id="avg-h">{Number(range) > 90 ? t('insights.monthly') : t('insights.weekly')}</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-[14px] num">
-                <thead><tr className="muted"><th className="text-start font-normal py-1">{t('insights.period')}</th><th className="text-end font-normal">{fmt.energyUnit}</th><th className="text-end font-normal">P</th><th className="text-end font-normal">C</th><th className="text-end font-normal">F</th><th className="text-end font-normal">{t('insights.days')}</th></tr></thead>
-                <tbody>
-                  {avgs.filter((a) => a.loggedDays > 0).map((a) => (
-                    <tr key={a.period} className="hair">
-                      <td className="py-1.5">{a.period}</td>
-                      <td className="text-end">{a.average.energy !== undefined ? fmt.energyNum(a.average.energy) : '?'}</td>
-                      <td className="text-end">{a.average.protein !== undefined ? fmt.num(a.average.protein, 0) : '?'}</td>
-                      <td className="text-end">{a.average.carbohydrate !== undefined ? fmt.num(a.average.carbohydrate, 0) : '?'}</td>
-                      <td className="text-end">{a.average.fat !== undefined ? fmt.num(a.average.fat, 0) : '?'}</td>
-                      <td className="text-end muted">{a.loggedDays}/{a.days}{a.incompleteDays ? <span className="miss"> ●</span> : ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {avgs.filter((a) => a.loggedDays > 0).map((a) => {
+              const e = a.average.energy
+              const goal = lastTargets?.energy
+              return (
+                <div key={a.period} className="mrow">
+                  <span className="nm">{a.period}<span className="muted"> · {a.loggedDays}/{a.days} {t('insights.tile.days')}{a.incompleteDays ? ' ●' : ''}</span></span>
+                  <span className="bar"><i style={{ width: `${e !== undefined && goal ? Math.min(100, (e / goal) * 100) : 0}%` }} /></span>
+                  <span className="v">{e !== undefined ? fmt.energy(e) : '?'}</span>
+                </div>
+              )
+            })}
             <p className="small muted mt-2">{t('insights.avgNote')}</p>
           </section>
 
           <section className="card" aria-labelledby="mic-h">
-            <h2 id="mic-h" className="flex justify-between items-center gap-2">
-              <span>{t('insights.micros')}</span>
-              <select className="field on2 !py-1 !w-auto text-[14px] max-w-[60%] min-w-0" value={micro} onChange={(e) => setMicro(e.target.value as NutrientCode)} aria-label={t('insights.chooseNutrient')}>
-                {MICROS.map((c) => <option key={c} value={c}>{t(`nutrient.${c}` as MessageKey)}</option>)}
-              </select>
-            </h2>
-            <BarChart
-              data={data.days.map((d) => {
-                const f = d.food[micro]
-                const s = d.supplements[micro]
-                const v = f === undefined && s === undefined ? null : (f ?? 0) + (s ?? 0)
-                return { date: d.date, value: d.logged || s !== undefined ? v : null, incomplete: d.partial.includes(micro) }
-              })}
-              color="var(--protein)"
-              formatValue={(v) => fmt.nutrient(micro, v)}
-              formatDate={short}
-              label={t(`nutrient.${micro}` as MessageKey)}
-              targetLabel={t('insights.target')}
-            />
-            <p className="small muted mt-2">{t('insights.combined')} · <span className="miss">●</span> {t('dash.legend.missing')}</p>
+            <h2 id="mic-h">{t('insights.micros')}</h2>
+            <div className="sect-b !bg-surface-2 mb-2.5">
+              <SelectRow title={t('insights.chooseNutrient')} value={micro} onChange={setMicro} options={MICROS.map((c) => ({ value: c, label: t(`nutrient.${c}` as MessageKey) }))} />
+            </div>
+            <LineChart {...chart} points={microPts} h={140} color="var(--blue)" formatValue={(v) => fmt.nutrient(micro, v)} label={t(`nutrient.${micro}` as MessageKey)} />
+            <p className="small muted mt-2">{t('insights.combined')}</p>
           </section>
 
-          {data.supplements.length > 0 && (
+          {data.supplements.length > 0 && suppSel && (
             <section className="card" aria-labelledby="sup-h">
-              <h2 id="sup-h" className="flex justify-between items-center gap-2">
-                <span>{t('insights.supplements')}</span>
-                <select className="field on2 !py-1 !w-auto text-[14px] max-w-[55%]" value={supp} onChange={(e) => setSupp(Number(e.target.value))} aria-label={t('supp.ingredientName')}>
-                  {data.supplements.map((s, i) => <option key={i} value={i}>{s.name} ({s.unit})</option>)}
-                </select>
-              </h2>
-              {data.supplements[supp] && (
-                <BarChart
-                  data={data.days.map((d) => ({ date: d.date, value: data.supplements[supp].byDate[d.date] ?? null }))}
-                  color="var(--fat)"
-                  formatValue={(v) => `${fmt.num(v)} ${data.supplements[supp].unit}`}
-                  formatDate={short}
-                  label={data.supplements[supp].name}
-                  targetLabel={t('insights.target')}
-                />
-              )}
+              <h2 id="sup-h">{t('insights.supplements')}</h2>
+              <div className="sect-b !bg-surface-2 mb-2.5">
+                <SelectRow title={t('supp.ingredientName')} value={supp} onChange={setSupp} options={data.supplements.map((s, i) => ({ value: i, label: `${s.name} (${s.unit})` }))} searchPlaceholder={t('common.search')} />
+              </div>
+              <LineChart {...chart} points={suppPts} h={140} color={colorOf('supplements', 'var(--purple)')} unit={suppSel.unit} formatValue={(v) => fmt.num(v)} label={suppSel.name} />
             </section>
           )}
         </>
       )}
 
-      {data && (
-        <section className="card" aria-labelledby="w-h">
-          <h2 id="w-h">{t('insights.weight')} ({fmt.weightUnit})</h2>
-          {data.bodyWeights.length > 0 ? (
-            <LineChart
-              series={[{ name: t('insights.weight'), color: 'var(--protein)', points: data.days.map((d) => ({ date: d.date, value: (() => { const x = data.bodyWeights.find((b) => b.date === d.date); return x ? fmt.weightValue(x.weightKg) : null })() })) }]}
-              formatValue={(v) => fmt.num(v, 1)}
-              formatDate={short}
-              label={t('insights.weight')}
-              minZero={false}
-              connectGaps
-            />
-          ) : (
-            <p className="small muted mb-2">{t('insights.noWeight')}</p>
-          )}
-          <div className="flex gap-2 mt-3">
-            <span className="date-field flex-1"><DatePill value={wDate} onChange={setWDate} label={t('common.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} /></span>
-            <NumberInput className="field on2" value={w} onChange={setW} placeholder={fmt.weightUnit} ariaLabel={t('insights.weight')} />
-            <button className="btn tinted sm" onClick={logWeight} disabled={!w} aria-label={t('insights.logWeight')}><Icon name="plus" /></button>
-          </div>
-          <OpenGymHint />
-        </section>
-      )}
+      {data && <WeightCard weights={weights} user={user} short={short} monthName={monthName} />}
     </>
+  )
+}
+
+function WeightCard({ weights, user, short, monthName }: { weights: { date: string; weightKg: number }[]; user: User; short: (d: string) => string; monthName: (m: number) => string }) {
+  const { t, fmt, setUser } = useApp()
+  const [log, setLog] = useState(false)
+  const [goalOpen, setGoalOpen] = useState(false)
+  const [all, setAll] = useState(false)
+  const last = weights[weights.length - 1]
+  const [w, setW] = useState<number | null>(null)
+  const [date, setDate] = useState(localISO())
+  const target = user.settings.targetWeightKg ?? null
+  const [goal, setGoal] = useState<number | null>(target ? Math.round(fmt.weightValue(target) * 10) / 10 : null)
+  const list = useApi<{ items: { id: string; date: string; weightKg: number; source?: string }[] }>(all ? `/api/v1/body-weights?from=${addDays(localISO(), -730)}&to=${localISO()}` : null)
+  const toKg = (v: number) => (user.unitSystem === 'imperial' ? lbToKg(v) : v)
+
+  async function save() {
+    if (!w) return
+    try {
+      await api('/api/v1/body-weights', { body: { date, weightKg: toKg(w) } })
+      invalidate('/api/v1/analytics/', '/api/v1/body-weights')
+      setLog(false)
+      toast(t('common.saved'))
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  async function saveGoal(v: number | null) {
+    try {
+      const r = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body: { settings: { targetWeightKg: v ? toKg(v) : null } } })
+      setUser(r.user)
+      setGoalOpen(false)
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  return (
+    <section className="card" aria-labelledby="w-h">
+      <div className="row-between mb-2">
+        <h2 id="w-h" className="!m-0">{t('insights.weight')}</h2>
+        <div className="flex gap-2">
+          <button className="btn sm" style={target ? { color: 'var(--yellow)' } : undefined} onClick={() => setGoalOpen(true)}>
+            <Icon name="target" /> {target ? fmt.num(fmt.weightValue(target), 1) : t('insights.goal')}
+          </button>
+          <button className="btn sm" onClick={() => { setW(last ? Math.round(fmt.weightValue(last.weightKg) * 10) / 10 : null); setDate(localISO()); setLog(true) }}>
+            <Icon name="plus" /> {t('insights.log')}
+          </button>
+        </div>
+      </div>
+      <LineChart
+        points={weights.map((b) => ({ t: ms(b.date), y: fmt.weightValue(b.weightKg), d: b.date }))}
+        h={160}
+        unit={fmt.weightUnit}
+        goal={target ? fmt.weightValue(target) : null}
+        formatValue={(v) => fmt.num(v, 1)}
+        formatDate={short}
+        monthName={monthName}
+        empty={t('insights.noWeight')}
+        label={t('insights.weight')}
+      />
+      <div className="row-between mt-1">
+        <OpenGymHint />
+        <button className="btn plain xs !px-0 flex-none" onClick={() => setAll(true)}>{t('insights.allWeighIns')} <Icon name="chevronRight" /></button>
+      </div>
+
+      <Sheet open={log} onClose={() => setLog(false)} title={t('insights.logWeight')}>
+        <div className="sect-b mb-3">
+          <div className="lrow">
+            <span className="lrow-m"><span className="lrow-t">{t('common.date')}</span></span>
+            <DatePill value={date} onChange={setDate} label={t('common.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} />
+          </div>
+        </div>
+        <div className="mb-4"><Stepper value={w} onChange={setW} step={0.1} min={20} max={900} unit={fmt.weightUnit} ariaLabel={t('insights.weight')} /></div>
+        <button className="btn primary" disabled={!w} onClick={save}>{t('common.save')}</button>
+      </Sheet>
+
+      <Sheet open={goalOpen} onClose={() => setGoalOpen(false)} title={t('insights.goalWeight')}>
+        <p className="small muted mb-3">{t('insights.goalHint')}</p>
+        <div className="mb-4"><Stepper value={goal} onChange={setGoal} step={0.5} min={20} max={900} unit={fmt.weightUnit} ariaLabel={t('insights.goalWeight')} /></div>
+        <button className="btn primary mb-2" disabled={!goal} onClick={() => saveGoal(goal)}>{t('common.save')}</button>
+        {target && <button className="btn danger" onClick={() => saveGoal(null)}>{t('insights.removeGoal')}</button>}
+      </Sheet>
+
+      <Sheet open={all} onClose={() => setAll(false)} title={t('insights.allWeighIns')} full>
+        {!list.data && <Skeleton h={160} />}
+        {list.data && !list.data.items.length && <p className="small muted">{t('insights.noWeight')}</p>}
+        {list.data && list.data.items.length > 0 && (
+          <div className="sect-b">
+            {[...list.data.items].reverse().map((x) => (
+              <div key={x.id} className="lrow">
+                <span className="lrow-m">
+                  <span className="lrow-t num">{fmt.weight(x.weightKg)}</span>
+                  <span className="lrow-s">{fmt.date(x.date)}{x.source === 'opengym' ? ' · openGym' : ''}</span>
+                </span>
+                <button className="iconbtn" aria-label={t('common.delete')} onClick={async () => { await api(`/api/v1/body-weights/${x.id}`, { method: 'DELETE' }); invalidate('/api/v1/analytics/', '/api/v1/body-weights') }}><Icon name="trash" /></button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Sheet>
+    </section>
   )
 }
 
 function OpenGymHint() {
   const { t } = useApp()
   const st = useApi<{ linked: boolean; remoteName?: string | null }>('/api/v1/integration/opengym')
-  if (!st.data) return null
+  if (!st.data) return <span />
   return (
-    <Link href="/settings/data#opengym" className="small mt-3 flex items-center gap-1.5 text-acc">
+    <Link href="/settings/data#opengym" className="small flex items-center gap-1.5 text-acc">
       <Icon name={st.data.linked ? 'checkCircle' : 'repeat'} />
       {st.data.linked ? t('og.fromOpenGym') : t('og.connectHint')}
     </Link>

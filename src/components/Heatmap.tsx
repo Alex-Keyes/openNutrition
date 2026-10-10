@@ -1,0 +1,85 @@
+'use client'
+// openGym's activity heatmap (frontend/src/components/Heatmap.jsx), the same grid of 53 weeks
+// and the same accent ramp, shaded here by how close each day came to the chosen goal. A day
+// with food but no target for that goal shows as logged (lowest step). Tap a day to open it.
+import { useEffect, useRef } from 'react'
+import { addDays, localISO } from '@/lib/client/format'
+
+export interface HeatDay {
+  date: string
+  value?: number
+  goal?: number
+  logged: boolean
+}
+
+export function heatLevel(d: HeatDay | undefined): number {
+  if (!d || (!d.logged && !d.value)) return 0
+  if (!d.goal || d.value === undefined) return 1
+  const r = d.value / d.goal
+  return r >= 0.95 ? 4 : r >= 0.75 ? 3 : r >= 0.5 ? 2 : 1
+}
+
+export function Heatmap({
+  days,
+  onDay,
+  monthName,
+  dayName,
+  title,
+  less,
+  more,
+}: {
+  days: HeatDay[]
+  onDay?: (iso: string) => void
+  monthName: (m: number) => string
+  dayName: (dow: number) => string
+  title: (d: HeatDay) => string
+  less: string
+  more: string
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (wrapRef.current) wrapRef.current.scrollLeft = wrapRef.current.scrollWidth
+  }, [])
+  const by = new Map(days.map((d) => [d.date, d]))
+  const today = localISO()
+  const dow = (iso: string) => (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7 // Monday first
+  const end = addDays(today, -dow(today))
+  const start = addDays(end, -52 * 7)
+  const months: React.ReactNode[] = []
+  const cols: React.ReactNode[] = []
+  let lastMonth = -1
+  for (let wk = 0; wk <= 52; wk++) {
+    const colStart = addDays(start, wk * 7)
+    const mo = Number(colStart.slice(5, 7)) - 1
+    const dom = Number(colStart.slice(8))
+    months.push(<span key={wk}>{mo !== lastMonth && dom <= 7 && wk < 51 ? monthName(mo) : ''}</span>)
+    if (dom <= 7) lastMonth = mo
+    const cells: React.ReactNode[] = []
+    for (let d = 0; d < 7; d++) {
+      const iso = addDays(colStart, d)
+      const day = by.get(iso)
+      const lvl = heatLevel(day)
+      const cls = 'hm-c l' + lvl + (iso === today ? ' today' : '') + (iso > today ? ' future' : '')
+      cells.push(
+        lvl && onDay ? (
+          <button key={d} className={cls} title={day ? title(day) : iso} aria-label={day ? title(day) : iso} onClick={() => onDay(iso)} />
+        ) : (
+          <div key={d} className={cls} title={day ? title(day) : iso} />
+        ),
+      )
+    }
+    cols.push(<div key={wk} className="hm-col">{cells}</div>)
+  }
+  return (
+    <>
+      <div className="hm-wrap" ref={wrapRef}>
+        <div className="hm-months" style={{ marginInlineStart: 30 }}>{months}</div>
+        <div className="hm-body">
+          <div className="hm-days">{[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i}>{i % 2 === 0 ? dayName(i) : ''}</span>)}</div>
+          <div className="hm-grid">{cols}</div>
+        </div>
+      </div>
+      <div className="hm-legend">{less} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {more}</div>
+    </>
+  )
+}

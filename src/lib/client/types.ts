@@ -17,6 +17,7 @@ export interface User {
     aiPhotoConsent: boolean
     showMicronutrients: string[]
     onboarded?: boolean
+    targetWeightKg?: number | null
     rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'supplements'; color: string }[]
     profile?: { goal: 'lose' | 'maintain' | 'gain' | 'recomp'; pace?: 'easy' | 'normal' | 'fast'; sex: 'male' | 'female' | 'other'; birthYear: number; heightCm: number; everyday: 'sitting' | 'mixed' | 'active'; trainingDays: number }
   }

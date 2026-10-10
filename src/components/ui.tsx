@@ -394,3 +394,99 @@ export function DatePill({ value, onChange, label, max, format }: { value: strin
     </span>
   )
 }
+
+/**
+ * openGym's stepper (components/ui.jsx Stepper): minus, a typed value, plus. Holding a button
+ * repeats the step and speeds up after a while; the click that follows a held press adds nothing.
+ */
+export function Stepper({ value, onChange, step = 1, min = 0, max = Infinity, unit, label, ariaLabel }: { value: number | null; onChange: (v: number | null) => void; step?: number; min?: number; max?: number; unit?: string; label?: string; ariaLabel?: string }) {
+  const live = useRef({ value, step, onChange })
+  useEffect(() => {
+    live.current = { value, step, onChange }
+  })
+  const hold = useRef<{ delay: number | undefined; tick: number | undefined; count: number; repeated: boolean }>({ delay: undefined, tick: undefined, count: 0, repeated: false })
+  const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 100) / 100))
+  const bump = (dir: number) => {
+    const { value: v, step: s, onChange: set } = live.current
+    set(clamp((v ?? 0) + dir * s))
+  }
+  const stop = () => {
+    window.clearTimeout(hold.current.delay)
+    window.clearInterval(hold.current.tick)
+  }
+  const start = (dir: number) => {
+    stop()
+    const h = hold.current
+    h.repeated = false
+    h.count = 0
+    h.delay = window.setTimeout(() => {
+      const run = () => {
+        h.repeated = true
+        h.count++
+        bump(dir)
+        if (h.count === 15) {
+          window.clearInterval(h.tick)
+          h.tick = window.setInterval(run, 40)
+        }
+      }
+      h.tick = window.setInterval(run, 80)
+    }, 400)
+  }
+  useEffect(() => stop, [])
+  const click = (dir: number) => {
+    if (hold.current.repeated) {
+      hold.current.repeated = false
+      return
+    }
+    bump(dir)
+  }
+  const btn = (dir: number) => (
+    <button
+      type="button"
+      onPointerDown={(e) => (e.button === 0 || e.button == null) && start(dir)}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onPointerLeave={stop}
+      onClick={() => click(dir)}
+      aria-label={`${dir < 0 ? '−' : '+'} ${ariaLabel ?? label ?? ''}`.trim()}
+    >
+      <Icon name={dir < 0 ? 'minus' : 'plus'} />
+    </button>
+  )
+  const inner = (
+    <div className="stp">
+      {btn(-1)}
+      <span className="val">
+        <NumberInput className="num" value={value} onChange={onChange} ariaLabel={ariaLabel ?? label} />
+        {unit && <i>{unit}</i>}
+      </span>
+      {btn(1)}
+    </div>
+  )
+  if (!label) return inner
+  return <div className="stp-w"><span className="stp-l">{label}</span>{inner}</div>
+}
+
+/** openGym's SelectRow: a row showing the current choice; tapping it opens a sheet with the options (and a search when there are many). */
+export function SelectRow<T extends string | number>({ icon, tint, title, value, options, onChange, sheetTitle, searchPlaceholder }: { icon?: string; tint?: string; title: ReactNode; value: T; options: { value: T; label: string; subtitle?: string }[]; onChange: (v: T) => void; sheetTitle?: string; searchPlaceholder?: string }) {
+  const [open, setOpen] = useState(false)
+  const [q, setQ] = useState('')
+  const cur = options.find((o) => o.value === value)
+  const shown = q.trim() ? options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) : options
+  return (
+    <>
+      <Row icon={icon} tint={tint} title={title} value={cur?.label ?? String(value)} chevron onClick={() => { setQ(''); setOpen(true) }} />
+      <Sheet open={open} onClose={() => setOpen(false)} title={sheetTitle ?? (typeof title === 'string' ? title : undefined)} full={!!searchPlaceholder && options.length > 8}>
+        {searchPlaceholder && options.length > 8 && <input className="field on2 mb-3" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder} aria-label={searchPlaceholder} />}
+        <div className="sect-b mb-2">
+          {shown.map((o) => (
+            <button key={String(o.value)} type="button" className="lrow tap" onClick={() => { setOpen(false); onChange(o.value) }}>
+              <span className="lrow-m"><span className="lrow-t">{o.label}</span>{o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
+              {o.value === value && <span className="text-acc text-[18px]"><Icon name="check" /></span>}
+            </button>
+          ))}
+        </div>
+      </Sheet>
+    </>
+  )
+}
