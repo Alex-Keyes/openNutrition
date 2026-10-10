@@ -194,7 +194,7 @@ export default function CalendarPage() {
   }
   function dayLabel(d: string, day: RingDay | undefined) {
     const parts = [fmt.date(d, { weekday: 'long', day: 'numeric', month: 'long' })]
-    if (!day || (!day.logged && !Object.keys(day.values).length)) parts.push(t('cal.nothingLogged'))
+    if (!hasData(day)) parts.push(t('cal.nothingLogged'))
     else
       conf.forEach((r) => {
         const g = day.targets[r.metric]
@@ -204,10 +204,16 @@ export default function CalendarPage() {
   }
 }
 
+/** Something was logged: food, or at least one supplement dose taken (due doses alone are not data). */
+function hasData(day: RingDay | undefined): day is RingDay {
+  if (!day) return false
+  return day.logged || Object.entries(day.values).some(([k, v]) => (k === 'supplements' ? (v ?? 0) > 0 : v !== undefined))
+}
+
 function RingValues({ day, compact }: { day: RingDay | undefined; compact?: boolean }) {
   const { t, fmt, user } = useApp()
   const conf = userRings(user)
-  if (!day || (!day.logged && !Object.keys(day.values).length)) return <span className="small muted">{t('cal.nothingLogged')}</span>
+  if (!hasData(day)) return <span className="small muted">{t('cal.nothingLogged')}</span>
   const row = (r: RingConf) => {
     const c = r.metric
     const v = day.values[c]

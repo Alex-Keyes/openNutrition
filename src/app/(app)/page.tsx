@@ -267,8 +267,7 @@ function Overview({ totals, targets, doses }: { totals: Totals; targets: Targets
       return (
         <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
           <dt>{t('tab.supplements')}</dt>
-          <dd className="num">{doses?.due ? doses.taken : '–'}</dd>
-          <dd className="small muted num">{doses?.due ? `/ ${doses.due} ${t('rings.doses')}` : t('rings.noneDue')}</dd>
+          <dd className="ov-v num">{doses?.due ? <><b>{doses.taken}</b><span>/{doses.due}</span></> : <span>{t('rings.noneDue')}</span>}</dd>
         </div>
       )
     const partial = totals.flags[c] === 'partial'
@@ -277,8 +276,10 @@ function Overview({ totals, targets, doses }: { totals: Totals; targets: Targets
     return (
       <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
         <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
-        <dd className="num">{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</dd>
-        <dd className="small muted num">{g ? `/ ${n(g)} ${unit}` : unit}</dd>
+        <dd className="ov-v num">
+          <b>{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</b>
+          <span>{g ? `/${n(g)}` : ''}{c === 'energy' ? '' : ` ${unit}`}</span>
+        </dd>
       </div>
     )
   }

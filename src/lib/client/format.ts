@@ -77,3 +77,12 @@ export function goBack(router: { back: () => void; push: (href: string) => void 
   if (typeof window !== 'undefined' && window.history.length > 1) router.back()
   else router.push(fallback)
 }
+
+/** "Today" / "Yesterday" / "Tomorrow" or a short date, for date pills. */
+export function relDay(iso: string, t: (k: 'common.today' | 'common.yesterday' | 'common.tomorrow') => string, fmtDate: (iso: string, o?: Intl.DateTimeFormatOptions) => string): string {
+  const today = localISO()
+  if (iso === today) return t('common.today')
+  if (iso === addDays(today, -1)) return t('common.yesterday')
+  if (iso === addDays(today, 1)) return t('common.tomorrow')
+  return fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' })
+}

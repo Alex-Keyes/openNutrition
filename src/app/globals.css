@@ -328,7 +328,10 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .ov-stat { min-width: 0; }
 .ov-stat dt { display: flex; align-items: center; gap: 6px; color: var(--label-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-stat dt::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
-.ov-stat dd:first-of-type { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+.ov-stat dt small { font-size: 12px; color: var(--label-3); }
+.ov-v { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 3px; margin-top: 2px; }
+.ov-v b { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.ov-v span { font-size: 14px; color: var(--label-2); }
 .wk-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: -6px -4px 12px; }
 .wk-d { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0 7px; border-radius: 12px; cursor: pointer; transition: background var(--fast); }
 .wk-d:active { background: var(--surface); }
@@ -436,3 +439,17 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--sw); }
 .swatch:active { transform: scale(0.9); }
 .og-steps { list-style: decimal; padding-inline-start: 20px; display: grid; gap: 4px; }
+
+/* =============================================================== bits == */
+.stepper { display: inline-flex; align-items: center; background: var(--surface-2); border-radius: 12px; overflow: hidden; flex: none; }
+.stepper button { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 17px; color: var(--acc); cursor: pointer; }
+.stepper button:active { background: var(--surface-3); }
+.stepper-in { width: 46px; text-align: center; background: none; border: none; outline: none; font-size: 17px; font-weight: 600; color: var(--label); padding: 0; }
+.fold { margin-bottom: 12px; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--surface); border-radius: var(--r-card); font-size: 16px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid var(--label-3); border-bottom: 2px solid var(--label-3); transform: rotate(45deg); transition: transform var(--fast); margin-inline-end: 4px; }
+.fold[open] > summary::after { transform: rotate(-135deg); }
+.sheet:focus, .sheet:focus-visible { outline: none; }
+.date-field { display: flex; align-items: center; min-height: 50px; }
+.date-field .pill-date { width: 100%; padding: 13px 15px; border-radius: var(--r); font-size: 17px; }

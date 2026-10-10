@@ -6,9 +6,9 @@ import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { BarChart, DataTable, LineChart } from '@/components/charts'
 import Icon from '@/components/Icon'
-import { Empty, ErrorBox, Header, NumberInput, Segmented, Skeleton, toast } from '@/components/ui'
+import { DatePill, Empty, ErrorBox, Header, NumberInput, Segmented, Skeleton, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { addDays, localISO } from '@/lib/client/format'
+import { addDays, localISO, relDay } from '@/lib/client/format'
 import { lbToKg } from '@/lib/nutrients/units'
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import type { MessageKey } from '@/i18n'
@@ -157,7 +157,7 @@ export default function InsightsPage() {
           <section className="card" aria-labelledby="mic-h">
             <h2 id="mic-h" className="flex justify-between items-center gap-2">
               <span>{t('insights.micros')}</span>
-              <select className="field on2 !py-1 !w-auto text-[14px]" value={micro} onChange={(e) => setMicro(e.target.value as NutrientCode)} aria-label={t('insights.chooseNutrient')}>
+              <select className="field on2 !py-1 !w-auto text-[14px] max-w-[60%] min-w-0" value={micro} onChange={(e) => setMicro(e.target.value as NutrientCode)} aria-label={t('insights.chooseNutrient')}>
                 {MICROS.map((c) => <option key={c} value={c}>{t(`nutrient.${c}` as MessageKey)}</option>)}
               </select>
             </h2>
@@ -216,7 +216,7 @@ export default function InsightsPage() {
             <p className="small muted mb-2">{t('insights.noWeight')}</p>
           )}
           <div className="flex gap-2 mt-3">
-            <input type="date" className="field on2" value={wDate} onChange={(e) => e.target.value && setWDate(e.target.value)} aria-label={t('common.date')} />
+            <span className="date-field flex-1"><DatePill value={wDate} onChange={setWDate} label={t('common.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} /></span>
             <NumberInput className="field on2" value={w} onChange={setW} placeholder={fmt.weightUnit} ariaLabel={t('insights.weight')} />
             <button className="btn tinted sm" onClick={logWeight} disabled={!w} aria-label={t('insights.logWeight')}><Icon name="plus" /></button>
           </div>

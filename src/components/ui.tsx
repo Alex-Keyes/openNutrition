@@ -373,3 +373,24 @@ export function Toaster() {
     </div>
   )
 }
+
+/** A compact date button ("Today", "Yesterday", "3 Oct 2026") that opens the native date picker. */
+export function DatePill({ value, onChange, label, max, format }: { value: string; onChange: (v: string) => void; label: string; max?: string; format: (iso: string) => string }) {
+  return (
+    <span className="pill-date">
+      {format(value)}
+      <input
+        type="date"
+        value={value}
+        max={max}
+        aria-label={label}
+        onClick={(e) => {
+          try {
+            ;(e.currentTarget as HTMLInputElement & { showPicker?: () => void }).showPicker?.()
+          } catch {}
+        }}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+      />
+    </span>
+  )
+}

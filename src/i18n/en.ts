@@ -51,7 +51,7 @@ const en = {
 
   'tab.today': 'Today',
   'tab.insights': 'Insights',
-  'tab.add': 'Add',
+  'tab.add': 'Track',
   'tab.supplements': 'Supplements',
   'tab.settings': 'Settings',
 
@@ -602,6 +602,13 @@ const en = {
   'rings.colour.violet': 'Violet',
   'rings.colour.rose': 'Rose',
   'rings.colour.slate': 'Slate',
+  'track.title': 'Track',
+  'track.due': 'Due now',
+  'track.again': 'Eat again',
+  'track.weightToday': 'Weight today',
+  'supp.logOther': 'Log another product',
+  'supp.label': 'Label',
+  'supp.planSection': 'Plan and reminder',
   'weekday.short': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
 } as const
 

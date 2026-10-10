@@ -11,7 +11,8 @@ import { api, invalidate } from '@/lib/client/api'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { NutrientRows } from './NutrientRows'
-import { NumberInput, Sheet, Switch, toast } from './ui'
+import { DatePill, NumberInput, Sheet, Switch, toast } from './ui'
+import { relDay } from '@/lib/client/format'
 import { defaultAmount, unitOptions } from './units'
 
 export interface SheetFood {
@@ -215,8 +216,8 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
           </select>
         </div>
         <div className="flex-1">
-          <label className="lbl" htmlFor="fs-date">{t('food.date')}</label>
-          <input id="fs-date" type="date" className="field on2" value={day} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <span className="lbl">{t('food.date')}</span>
+          <span className="date-field"><DatePill value={day} onChange={setDay} label={t('food.date')} format={(d) => relDay(d, t, fmt.date)} /></span>
         </div>
       </div>
       <div className="flex items-center justify-between py-2 mb-2">

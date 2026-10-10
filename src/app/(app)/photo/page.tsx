@@ -8,9 +8,9 @@ import { useApp } from '@/components/AppProvider'
 import { defaultMeal } from '@/components/AddSheet'
 import { FoodPicker } from '@/components/FoodPicker'
 import Icon from '@/components/Icon'
-import { ErrorBox, Header, NumberInput, Skeleton, toast } from '@/components/ui'
+import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { localISO, goBack } from '@/lib/client/format'
+import { localISO, goBack, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -265,7 +265,7 @@ export default function PhotoPage() {
               </div>
               <div>
                 <label className="lbl" htmlFor="p-date">{t('food.date')}</label>
-                <input id="p-date" type="date" className="field on2" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+                <span className="date-field"><DatePill value={date} onChange={setDate} label={t('food.date')} format={(d) => relDay(d, t, fmt.date)} /></span>
               </div>
             </div>
             <div className="flex justify-between mb-3"><span className="muted">{t('nutrient.energy')} · {t('food.estimated')}</span><span className="num font-semibold">{fmt.energy(total)}</span></div>

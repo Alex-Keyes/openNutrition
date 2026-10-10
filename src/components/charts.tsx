@@ -186,7 +186,7 @@ export function LineChart({
   const pad = Math.max(0.5, (vmax - vmin) * 0.15)
   const hi = minZero ? niceMax(Math.max(1, vmax)) : Math.ceil(vmax + pad)
   const lo = minZero ? 0 : Math.floor(vmin - pad)
-  const iw = width - PAD.l - PAD.r - (series.length > 1 ? 54 : 0)
+  const iw = width - PAD.l - PAD.r
   const ih = height - PAD.t - PAD.b
   const x = (i: number) => PAD.l + (dates.length <= 1 ? iw / 2 : (i / (dates.length - 1)) * iw)
   const y = (v: number) => PAD.t + ih - ((v - lo) / Math.max(1e-9, hi - lo)) * ih
@@ -234,15 +234,6 @@ export function LineChart({
             ) : null,
           ),
         )}
-        {/* direct labels at the last known point, beside the plot */}
-        {series.length > 1 &&
-          series.map((s) => {
-            const last = [...s.points].reverse().find((p) => p.value !== null)
-            if (!last) return null
-            return (
-              <text key={'l' + s.name} x={PAD.l + iw + 6} y={y(last.value!) + 4} fontSize={11} fill="var(--label-2)">{s.name}</text>
-            )
-          })}
         {[0, Math.floor((dates.length - 1) / 2), dates.length - 1].filter((v, i, a) => a.indexOf(v) === i && dates[v]).map((i) => (
           <text key={'x' + i} x={x(i)} y={height - 6} textAnchor={i === 0 ? 'start' : i === dates.length - 1 ? 'end' : 'middle'} fontSize={11} fill="var(--label-3)">{formatDate(dates[i])}</text>
         ))}
