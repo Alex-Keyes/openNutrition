@@ -11,7 +11,14 @@ export interface User {
   unitSystem: 'metric' | 'imperial'
   energyUnit: 'kcal' | 'kj'
   theme: 'system' | 'dark' | 'light'
-  settings: { mealSlots: { id: string; name: string }[]; photoRetentionDays: number; aiPhotoConsent: boolean; showMicronutrients: string[] }
+  settings: {
+    mealSlots: { id: string; name: string }[]
+    photoRetentionDays: number
+    aiPhotoConsent: boolean
+    showMicronutrients: string[]
+    onboarded?: boolean
+    profile?: { goal: 'lose' | 'maintain' | 'gain' | 'recomp'; pace?: 'easy' | 'normal' | 'fast'; sex: 'male' | 'female' | 'other'; birthYear: number; heightCm: number; everyday: 'sitting' | 'mixed' | 'active'; trainingDays: number }
+  }
 }
 
 export interface Food {

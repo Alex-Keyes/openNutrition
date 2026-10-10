@@ -40,6 +40,18 @@ export interface UserSettings {
   /** The user has read which provider receives their meal photos. */
   aiPhotoConsent: boolean
   showMicronutrients: string[]
+  /** the setup survey was finished or skipped */
+  onboarded?: boolean
+  /** answers from the setup survey, kept so a re-run starts from them */
+  profile?: {
+    goal: 'lose' | 'maintain' | 'gain' | 'recomp'
+    pace?: 'easy' | 'normal' | 'fast'
+    sex: 'male' | 'female' | 'other'
+    birthYear: number
+    heightCm: number
+    everyday: 'sitting' | 'mixed' | 'active'
+    trainingDays: number
+  }
 }
 
 export const users = pgTable('users', {

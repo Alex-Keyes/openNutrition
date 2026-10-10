@@ -106,6 +106,18 @@ export const updateMeSchema = z.object({
       photoRetentionDays: z.number().int().min(0).max(365).optional(),
       aiPhotoConsent: z.boolean().optional(),
       showMicronutrients: z.array(z.string().max(40)).max(20).optional(),
+      onboarded: z.boolean().optional(),
+      profile: z
+        .object({
+          goal: z.enum(['lose', 'maintain', 'gain', 'recomp']),
+          pace: z.enum(['easy', 'normal', 'fast']).optional(),
+          sex: z.enum(['male', 'female', 'other']),
+          birthYear: z.number().int().min(1900).max(2100),
+          heightCm: z.number().min(50).max(260),
+          everyday: z.enum(['sitting', 'mixed', 'active']),
+          trainingDays: z.number().int().min(0).max(7),
+        })
+        .optional(),
     })
     .optional(),
 })
@@ -161,9 +173,13 @@ export async function targetHistory(db: Db, userId: string) {
   return db.select().from(nutritionTargets).where(eq(nutritionTargets.userId, userId)).orderBy(nutritionTargets.effectiveFrom)
 }
 
-/** The targets in effect on each date: the latest row with effectiveFrom <= date. */
+/**
+ * The targets in effect on each date: the latest row with effectiveFrom <= date. Days before
+ * the very first targets use those first ones, so history logged before setting goals still
+ * has something to be measured against.
+ */
 export function targetsOn(history: { effectiveFrom: string; targets: MacroTargets }[], date: string): MacroTargets | null {
-  let cur: MacroTargets | null = null
+  let cur: MacroTargets | null = history[0]?.targets ?? null
   for (const h of history) if (h.effectiveFrom <= date) cur = h.targets
   return cur
 }

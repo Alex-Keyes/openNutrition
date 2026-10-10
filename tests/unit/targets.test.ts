@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest'
+import { suggestTargets, type Profile } from '@/lib/targets'
+
+const base: Profile = { goal: 'maintain', sex: 'male', birthYear: 1996, heightCm: 180, weightKg: 80, everyday: 'sitting', trainingDays: 4 }
+
+describe('suggestTargets', () => {
+  it('uses Mifflin-St Jeor and an activity factor', () => {
+    const s = suggestTargets(base, 2026) // age 30
+    expect(s.bmr).toBe(1780) // 800 + 1125 - 150 + 5
+    expect(s.tdee).toBe(Math.round(1780 * 1.45))
+    expect(s.adjustment).toBe(0)
+    expect(s.energy).toBe(2580)
+  })
+  it('splits energy into protein per kg, a quarter fat and carbs for the rest', () => {
+    const s = suggestTargets(base, 2026)
+    expect(s.protein).toBe(130) // 1.6 g/kg
+    expect(s.fat).toBe(70) // 2580 * 0.25 / 9 = 71.7 -> 70
+    expect(s.carbohydrate).toBe(Math.round((2580 - 130 * 4 - 70 * 9) / 4 / 5) * 5)
+    expect(s.protein * 4 + s.fat * 9 + s.carbohydrate * 4).toBeGreaterThan(2550)
+  })
+  it('applies the weekly pace for losing and gaining', () => {
+    const lose = suggestTargets({ ...base, goal: 'lose', pace: 'normal' }, 2026)
+    expect(lose.adjustment).toBe(-550)
+    expect(lose.protein).toBe(160)
+    const gain = suggestTargets({ ...base, goal: 'gain', pace: 'easy' }, 2026)
+    expect(gain.adjustment).toBe(110)
+  })
+  it('never goes below resting energy or the minimum', () => {
+    const s = suggestTargets({ ...base, sex: 'female', weightKg: 48, heightCm: 155, birthYear: 1970, goal: 'lose', pace: 'fast', trainingDays: 0 }, 2026)
+    expect(s.floored).toBe(true)
+    expect(s.energy).toBeGreaterThanOrEqual(1200)
+    expect(s.energy).toBeGreaterThanOrEqual(s.bmr - 5)
+  })
+})

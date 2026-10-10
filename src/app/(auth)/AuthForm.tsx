@@ -35,7 +35,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       else {
         await api('/api/v1/auth/register', { body: { email, password, displayName: name, locale } })
       }
-      router.replace(mode === 'register' ? '/settings?welcome=1' : target)
+      router.replace(mode === 'register' ? '/welcome' : target)
       router.refresh()
     } catch (err) {
       const e = err as ApiError
