@@ -133,7 +133,7 @@ const NAME_TO_CODE: [RegExp, NutrientCode][] = [
   [/^(total )?carbohydrates?$/i, 'carbohydrate'],
   [/^(total )?sugars?$/i, 'sugars'],
   [/^(dietary )?fib(er|re)$/i, 'fibre'],
-  [/^protein( \(unspecified\))?$/i, 'protein'],
+  [/^(total )?protein( \(unspecified\))?$/i, 'protein'],
   [/^sodium$/i, 'sodium'],
   [/^potassium$/i, 'potassium'],
   [/^calcium$/i, 'calcium'],

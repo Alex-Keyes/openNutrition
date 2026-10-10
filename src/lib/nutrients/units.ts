@@ -49,7 +49,7 @@ export function parseNutrientUnit(raw: string): 'g' | 'mg' | 'µg' | 'kcal' | 'k
   if (u === 'g' || u === 'gram' || u === 'grams') return 'g'
   if (u === 'mg' || u === 'milligram') return 'mg'
   if (u === 'µg' || u === 'μg' || u === 'mcg' || u === 'ug' || u === 'microgram') return 'µg'
-  if (u === 'kcal' || u === 'calories' || u === 'cal') return 'kcal'
+  if (u === 'kcal' || u === 'calories' || u === 'calorie' || u === 'cal') return 'kcal'
   if (u === 'kj') return 'kj'
   return null
 }

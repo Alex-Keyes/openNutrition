@@ -36,13 +36,14 @@ export interface NormalizedSupplement {
 const NUTRIENT_CATEGORIES = new Set(['vitamin', 'mineral', 'fat', 'sugar', 'protein', 'carbohydrate', 'fatty acid'])
 
 function servingUnit(u: string): string {
-  const s = u.toLowerCase().replace(/\(s\)$/, '')
+  const s = u.toLowerCase().replace(/\(s\)$/, '').trim()
   if (s.startsWith('gram')) return 'g'
-  if (s.startsWith('capsule') || s.startsWith('vegcap')) return 'capsule'
-  if (s.startsWith('tablet') || s.startsWith('caplet')) return 'tablet'
-  if (s.startsWith('softgel')) return 'softgel'
-  if (s.startsWith('scoop')) return 'scoop'
-  if (s.startsWith('gumm')) return 'gummy'
+  if (/capsule|vegcap/.test(s)) return 'capsule'
+  if (/tablet|caplet/.test(s)) return 'tablet'
+  if (/softgel/.test(s)) return 'softgel'
+  if (/scoop/.test(s)) return 'scoop'
+  if (/gumm|chew/.test(s)) return 'gummy'
+  if (/teaspoon/.test(s)) return 'tsp'
   if (s.startsWith('milliliter') || s === 'ml') return 'ml'
   return s || 'serving'
 }
@@ -87,7 +88,7 @@ export function normalizeDsldLabel(label: any): NormalizedSupplement | null {
       normalizeIngredient({
         name: String(r.name),
         amount,
-        unit: rawUnit && rawUnit !== 'NP' ? rawUnit.replace(/[{}]/g, '').replace(/^Gram\(s\)$/, 'g').replace(/^Calories$/, 'kcal') : null,
+        unit: rawUnit && rawUnit !== 'NP' ? rawUnit.replace(/[{}]/g, '').replace(/^Gram\(s\)$/, 'g').replace(/^Calories?(\(s\))?$/, 'kcal') : null,
         form: (r.forms ?? []).map((f: any) => f.name).join(', ') || null,
         amountBasis: isNutrient ? 'nutrient' : 'ingredient',
         nutrientCode: isNutrient ? code : null,
