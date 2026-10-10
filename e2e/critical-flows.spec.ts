@@ -224,3 +224,28 @@ test('10. the + button tracks: a supplement is logged without setting anything u
   await expect(page.getByRole('status').filter({ hasText: 'Taken' })).toBeVisible()
   await expect(page.locator('.lrow', { hasText: '2 ×' }).first()).toBeVisible()
 })
+
+test('11. drinks: a glass of water in one tap, a beer from the sheet, alcohol counted', async () => {
+  await page.goto('/')
+  const card = page.locator('.water-card')
+  await card.getByRole('button', { name: '+250 ml' }).click()
+  await expect(card.locator('.water-head b')).toContainText('0.25')
+  await card.getByRole('button', { name: /Other/ }).click()
+  const sheet = page.getByRole('dialog')
+  await sheet.getByRole('radio', { name: 'Beer' }).click()
+  await sheet.locator('.fs-quick .chip', { hasText: '500 ml' }).click()
+  await expect(sheet.locator('.fs-macros')).toContainText('20 gAlcohol') // 3.9 g alcohol per 100 ml = 19.5 g
+  await sheet.getByRole('button', { name: /Log 500 ml/ }).click()
+  await expect(card.locator('.water-head b')).toContainText('0.75')
+  await expect(card.locator('.drink-chip')).toHaveCount(2)
+})
+
+test('12. the Foods tab browses categories and opens a food to log', async () => {
+  await page.goto('/foods')
+  await page.locator('button.lrow', { hasText: 'Dairy' }).first().click()
+  await expect(page.locator('.chip.on', { hasText: 'Dairy' })).toBeVisible()
+  await page.locator('section.sect-b button.lrow').first().click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('.fs-energy')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: /^Log/ })).toBeEnabled()
+})

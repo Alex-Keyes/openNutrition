@@ -107,23 +107,6 @@ export default function TodayPage() {
 
       <WaterCard day={day.data} goal={tg?.water} date={date} />
 
-      {/* quick actions */}
-      <div className="grid grid-cols-4 gap-2 mb-3">
-        {[
-          { icon: 'magnifier', label: t('dash.quick.food'), href: `/add?date=${date}`, tint: 'var(--blue)' },
-          { icon: 'barcode', label: t('dash.quick.scan'), href: `/scan?date=${date}`, tint: 'var(--orange)' },
-          { icon: 'camera', label: t('dash.quick.photo'), href: `/photo?date=${date}`, tint: 'var(--purple)' },
-          { icon: 'pill', label: t('dash.quick.supplement'), href: `/supplements?log=1&date=${date}`, tint: 'var(--green)' },
-        ].map((a) => (
-          <Link key={a.href} href={a.href} className="flex flex-col items-center gap-1.5 rounded-[var(--r-card)] bg-surface py-3 press">
-            <span className="qa-i" style={{ '--tint': a.tint } as React.CSSProperties}>
-              <Icon name={a.icon} />
-            </span>
-            <span className="text-[12px]">{a.label}</span>
-          </Link>
-        ))}
-      </div>
-
       {day.data && day.data.possibleDoubleCount.length > 0 && (
         <div className="banner" role="note">
           <Icon name="warning" />
@@ -147,8 +130,8 @@ export default function TodayPage() {
         </>
       )}
       {day.data?.meals.map((m) => (
-        <section key={m.id} className="card !p-0 overflow-hidden" aria-label={m.name}>
-          <div className="flex items-center gap-2 px-4 pt-3 pb-2">
+        <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty')} aria-label={m.name}>
+          <div className={'flex items-center gap-2 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-[17px]">{m.name}</div>
               <div className="small muted num">
@@ -177,14 +160,6 @@ export default function TodayPage() {
               <span className="lrow-v num">{e.nutrients.energy !== undefined ? fmt.energyNum(e.nutrients.energy) : <span className="miss">?</span>}</span>
             </button>
           ))}
-          {m.entries.length === 0 && (
-            <div className="px-4 pb-3">
-              <button className="chip inline-flex items-center gap-1.5" onClick={() => copyFrom(addDays(date, -1), m.id, m.id)}>
-                <Icon name="copy" />
-                {t('meal.copyFromYesterday')}
-              </button>
-            </div>
-          )}
         </section>
       ))}
       {day.data && day.data.totals.food.count === 0 && <Empty icon="bowl" title={t('dash.emptyDay')}>{t('dash.emptyDayHint')}</Empty>}
