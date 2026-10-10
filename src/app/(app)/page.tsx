@@ -7,11 +7,12 @@ import { useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import Icon from '@/components/Icon'
-import { ActivityRings, RING_COLORS } from '@/components/ActivityRings'
+import { ActivityRings } from '@/components/ActivityRings'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
+import { ringColor, ringSpecs, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
 import type { Day, Entry, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
@@ -28,6 +29,8 @@ export default function TodayPage() {
   useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
   useApi<Day>(date < today ? `/api/v1/diary/${addDays(date, 1)}` : null)
   const card = useRef<HTMLDivElement>(null)
+  const allDoses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
+  const doses = stack.data ? { due: allDoses.length, taken: allDoses.filter((d) => d.taken).length } : undefined
   useSwipeNav(card, { onPrev: () => setDate(addDays(date, -1)), onNext: () => setDate(addDays(date, 1)), canNext: date < today })
   const [scope, setScope] = useState<'combined' | 'food'>('combined')
   const [editing, setEditing] = useState<Entry | null>(null)
@@ -77,19 +80,19 @@ export default function TodayPage() {
         <h2 id="ov-h" className="flex justify-between items-center gap-2">
           <span>{t('dash.overview')}</span>
           {hasSupplements && (
-            <span style={{ width: 196 }} data-noswipe>
+            <span style={{ width: 170 }} data-noswipe>
               <Segmented
                 value={scope}
                 onChange={setScope}
                 options={[
-                  { value: 'combined', label: <span className="text-[12px]">+ {t('tab.supplements')}</span> },
+                  { value: 'combined', label: <span className="text-[12px]">{t('dash.all')}</span> },
                   { value: 'food', label: <span className="text-[12px]">{t('dash.foodOnly')}</span> },
                 ]}
               />
             </span>
           )}
         </h2>
-        {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} />}
+        {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} doses={doses} />}
         {!tg && totals && (
           <Link href="/settings/targets" className="btn tinted sm mt-3">
             <Icon name="target" /> {t('dash.setGoals')}
@@ -245,26 +248,37 @@ function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: Return
   return `${fmt.num(e.amount)} ${e.unit.replace('_', ' ')}`
 }
 
-function Overview({ totals, targets }: { totals: Totals; targets: Targets | null }) {
+function Overview({ totals, targets, doses }: { totals: Totals; targets: Targets | null; doses?: { due: number; taken: number } }) {
   const { t, fmt, user } = useApp()
+  const conf = userRings(user)
   // an empty day is a real zero; "unknown" only when entries exist but none states the value
   const val = (c: NutrientCode) => (totals.count === 0 ? 0 : totals.totals[c])
   const eaten = val('energy')
   const goal = targets?.energy
   const remaining = goal && eaten !== undefined ? goal - eaten : null
-  const ring = (c: 'energy' | 'protein' | 'carbohydrate', i: number) => ({ value: val(c), goal: targets?.[c], color: RING_COLORS[i] })
-  const stat = (c: 'energy' | 'protein' | 'carbohydrate', color: string) => {
-    const v = val(c)
-    const g = targets?.[c]
+  const day = {
+    values: { energy: val('energy'), protein: val('protein'), carbohydrate: val('carbohydrate'), fat: val('fat'), fibre: val('fibre'), supplements: doses?.due ? doses.taken : undefined },
+    targets: { energy: targets?.energy, protein: targets?.protein, carbohydrate: targets?.carbohydrate, fat: targets?.fat, fibre: targets?.fibre, supplements: doses?.due || undefined },
+  }
+  const stat = (c: RingMetric, color: string) => {
+    const v = day.values[c]
+    const g = day.targets[c]
+    if (c === 'supplements')
+      return (
+        <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
+          <dt>{t('tab.supplements')}</dt>
+          <dd className="num">{doses?.due ? doses.taken : '–'}</dd>
+          <dd className="small muted num">{doses?.due ? `/ ${doses.due} ${t('rings.doses')}` : t('rings.noneDue')}</dd>
+        </div>
+      )
     const partial = totals.flags[c] === 'partial'
     const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
+    const unit = c === 'energy' ? fmt.energyUnit : 'g'
     return (
-      <div className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
+      <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
         <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
-        <dd className="num">
-          {v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}
-        </dd>
-        <dd className="small muted num">{g ? `/ ${n(g)} ${c === 'energy' ? fmt.energyUnit : 'g'}` : c === 'energy' ? fmt.energyUnit : 'g'}</dd>
+        <dd className="num">{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</dd>
+        <dd className="small muted num">{g ? `/ ${n(g)} ${unit}` : unit}</dd>
       </div>
     )
   }
@@ -272,23 +286,24 @@ function Overview({ totals, targets }: { totals: Totals; targets: Targets | null
   return (
     <>
       <div className="flex items-center gap-6">
-        <ActivityRings
-          size={128}
-          rings={[ring('energy', 0), ring('protein', 1), ring('carbohydrate', 2)]}
-          label={`${eaten !== undefined ? fmt.energy(eaten) : t('common.unknown')} ${t('dash.consumed')}${goal ? `, ${t('dash.goal')} ${fmt.energy(goal)}` : ''}`}
-        />
+        <Link href="/settings/rings" aria-label={t('rings.customise')} className="flex-none">
+          <ActivityRings
+            size={128}
+            rings={ringSpecs(conf, day)}
+            label={`${eaten !== undefined ? fmt.energy(eaten) : t('common.unknown')} ${t('dash.consumed')}${goal ? `, ${t('dash.goal')} ${fmt.energy(goal)}` : ''}`}
+          />
+        </Link>
         <div className="flex-1 min-w-0">
           <div className="ov-big num">{remaining !== null ? fmt.energyNum(Math.abs(remaining)) : eaten !== undefined ? fmt.energyNum(eaten) : '?'}</div>
           <div className="small muted">{remaining !== null ? `${fmt.energyUnit} ${remaining >= 0 ? t('dash.remaining') : t('dash.over')}` : `${fmt.energyUnit} ${t('dash.consumed')}`}</div>
           {totals.flags.energy === 'estimated' && <div className="est small mt-1">{t('food.estimated')}</div>}
         </div>
       </div>
-      <dl className="ov-stats">
-        {stat('energy', RING_COLORS[0])}
-        {stat('protein', RING_COLORS[1])}
-        {stat('carbohydrate', RING_COLORS[2])}
+      <dl className="ov-stats" style={{ gridTemplateColumns: `repeat(${conf.length === 4 ? 2 : conf.length}, 1fr)` }}>
+        {conf.map((r) => stat(r.metric, ringColor(r.color)))}
       </dl>
       {totals.flags.energy === 'partial' && <p className="small miss mt-2">{t('dash.partial', { value: fmt.energyNum(eaten ?? 0), n: totals.missing.energy ?? 0 })}</p>}
+      {!conf.some((r) => r.metric === 'fat') && (
       <div className="mt-4">
         <div className="flex justify-between text-[15px] mb-1.5">
           <span>{t('nutrient.fat')}</span>
@@ -299,6 +314,7 @@ function Overview({ totals, targets }: { totals: Totals; targets: Targets | null
         </div>
         <Bar value={val('fat') ?? 0} max={targets?.fat ?? (val('fat') || 1)} color="var(--fat)" label={t('nutrient.fat')} />
       </div>
+      )}
       <details className="mt-3" data-noswipe>
         <summary className="small muted cursor-pointer select-none">{t('dash.details')}</summary>
         <dl className="mt-2 text-[15px]">
@@ -328,19 +344,12 @@ function Overview({ totals, targets }: { totals: Totals; targets: Targets | null
   )
 }
 
-interface RingDay {
-  date: string
-  energy?: number
-  protein?: number
-  carbohydrate?: number
-  targets: { energy?: number; protein?: number; carbohydrate?: number } | null
-}
-
 /** The week around the shown day, each day with its rings; tap to jump. */
 function WeekStrip({ date, today, onPick }: { date: string; today: string; onPick: (d: string) => void }) {
   const { fmt } = useApp()
   const start = addDays(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7))
-  const r = useApi<{ days: RingDay[] }>(`/api/v1/analytics/rings?from=${start}&to=${addDays(start, 6)}`)
+  const r = useApi<{ days: (RingValues & { date: string })[] }>(`/api/v1/analytics/rings?from=${start}&to=${addDays(start, 6)}`)
+  const conf = userRings(useApp().user)
   return (
     <div className="wk-strip" role="tablist">
       {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
@@ -359,11 +368,7 @@ function WeekStrip({ date, today, onPick }: { date: string; today: string; onPic
             <ActivityRings
               size={30}
               animate={false}
-              rings={[
-                { value: day?.energy, goal: day?.targets?.energy, color: RING_COLORS[0] },
-                { value: day?.protein, goal: day?.targets?.protein, color: RING_COLORS[1] },
-                { value: day?.carbohydrate, goal: day?.targets?.carbohydrate, color: RING_COLORS[2] },
-              ]}
+              rings={ringSpecs(conf, day)}
             />
           </button>
         )

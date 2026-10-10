@@ -11,6 +11,7 @@ import { api, useApi } from '@/lib/client/api'
 import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { SettingsLink } from './sections'
+import { ringColor, userRings } from '@/lib/client/rings'
 
 export default function SettingsPage() {
   const { t, fmt, user } = useApp()
@@ -36,6 +37,7 @@ export default function SettingsPage() {
 
       <Section>
         <SettingsLink id="targets" value={cur?.energy !== undefined ? fmt.energy(cur.energy) : t('settings.notSet')} />
+        <SettingsLink id="rings" value={<RingDots />} />
         <SettingsLink id="meals" value={String(user.settings.mealSlots.length)} />
         <Row icon="pill" tint="var(--green)" title={t('tab.supplements')} chevron href="/supplements" />
       </Section>
@@ -55,5 +57,16 @@ export default function SettingsPage() {
       </Section>
       <p className="text-center small dim mb-6">openNutrition · {t('settings.version', { v: process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0' })}</p>
     </>
+  )
+}
+
+function RingDots() {
+  const { user } = useApp()
+  return (
+    <span className="inline-flex gap-1 align-middle">
+      {userRings(user).map((r) => (
+        <i key={r.metric} className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: ringColor(r.color) }} />
+      ))}
+    </span>
   )
 }

@@ -9,11 +9,14 @@ import { NumberInput, Row, Section, Segmented, Sheet, Switch, toast } from '@/co
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
+import { ActivityRings } from '@/components/ActivityRings'
+import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
 import type { Targets, User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
 export const PAGES = {
   targets: { title: 'settings.targets', icon: 'target', tint: 'var(--green)' },
+  rings: { title: 'rings.title', icon: 'circle', tint: 'var(--rc-red)' },
   meals: { title: 'settings.meals', icon: 'utensils', tint: 'var(--orange)' },
   general: { title: 'settings.general', icon: 'globe', tint: 'var(--teal)' },
   look: { title: 'settings.theme', icon: 'moon', tint: 'var(--indigo)' },
@@ -39,6 +42,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
   switch (page) {
     case 'targets':
       return <TargetsPage />
+    case 'rings':
+      return <RingsPage />
     case 'meals':
       return <MealsPage />
     case 'general':
@@ -84,18 +89,23 @@ function TargetHistoryRow({ from, targets }: { from: string; targets: Targets })
   return <Row title={t('settings.since', { date: fmt.date(from, { day: 'numeric', month: 'long', year: 'numeric' }) })} subtitle={parts.join(' · ') || '–'} />
 }
 
-const TARGET_FIELDS: [keyof Targets, string, string][] = [
-  ['energy', 'kcal', 'var(--ring-energy)'],
-  ['protein', 'g', 'var(--protein)'],
-  ['carbohydrate', 'g', 'var(--carbs)'],
-  ['fat', 'g', 'var(--fat)'],
-  ['fibre', 'g', 'var(--grey)'],
-  ['sugars', 'g', 'var(--grey)'],
-  ['sodium', 'mg', 'var(--grey)'],
+const TARGET_FIELDS: [keyof Targets, string][] = [
+  ['energy', 'kcal'],
+  ['protein', 'g'],
+  ['carbohydrate', 'g'],
+  ['fat', 'g'],
+  ['fibre', 'g'],
+  ['sugars', 'g'],
+  ['sodium', 'mg'],
 ]
 
 function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) {
-  const { t, fmt } = useApp()
+  const { t, fmt, user } = useApp()
+  const rings = userRings(user)
+  const dot = (k: string) => {
+    const r = rings.find((x) => x.metric === k)
+    return r ? ringColor(r.color) : 'var(--surface-3)'
+  }
   const conv = (v: number | undefined) => (v === undefined ? null : kj ? Math.round(v * 4.184) : v)
   const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : (current?.[k] ?? null)])) as Record<string, number | null>
   const [vals, setVals] = useState(initial)
@@ -123,9 +133,9 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
     <>
       <section className="sect" id="targets">
         <div className="sect-b">
-          {TARGET_FIELDS.map(([k, u, c]) => (
+          {TARGET_FIELDS.map(([k, u]) => (
             <label key={k} className="lrow t-row" htmlFor={'t-' + k}>
-              <span className="t-dot" style={{ background: c }} />
+              <span className="t-dot" style={{ background: dot(k) }} />
               <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
               <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
               <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
@@ -161,6 +171,75 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
       <div className={'save-bar' + (dirty ? ' show' : '')}>
         <button className="btn primary" onClick={save} disabled={busy || !dirty}>{t('common.save')}</button>
       </div>
+    </>
+  )
+}
+
+// -------------------------------------------------------------------- rings --
+
+const PREVIEW_FILL = [0.82, 0.64, 0.9, 0.5]
+
+function RingsPage() {
+  const { t, user } = useApp()
+  const patch = usePatchMe()
+  const rings = userRings(user)
+  const save = (next: RingConf[]) => patch({ settings: { rings: next } })
+  const label = (m: RingMetric) => (m === 'supplements' ? t('tab.supplements') : t(`nutrient.${m}` as MessageKey))
+  const set = (i: number, p: Partial<RingConf>) => save(rings.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  const move = (i: number, d: -1 | 1) => {
+    const next = [...rings]
+    ;[next[i], next[i + d]] = [next[i + d], next[i]]
+    save(next)
+  }
+  const free = RING_METRICS.filter((m) => !rings.some((r) => r.metric === m))
+  const freeColor = RING_COLORS.find((c) => !rings.some((r) => r.color === c)) ?? 'white'
+  return (
+    <>
+      <div className="rings-preview">
+        <ActivityRings size={170} rings={rings.map((r, i) => ({ value: PREVIEW_FILL[i], goal: 1, color: ringColor(r.color) }))} />
+        <ol className="rings-legend">
+          {rings.map((r) => (
+            <li key={r.metric}><i style={{ background: ringColor(r.color) }} />{label(r.metric)}</li>
+          ))}
+        </ol>
+      </div>
+      {rings.map((r, i) => (
+        <section key={r.metric} className="sect ring-card">
+          <div className="sect-b p-3.5">
+            <div className="flex items-center gap-2 mb-3">
+              <span className="ring-dot" style={{ background: ringColor(r.color) }} />
+              <span className="font-semibold flex-1">{t('rings.ringN', { n: i + 1 })} · {label(r.metric)}</span>
+              <button className="iconbtn !w-8 !h-8 !bg-surface-2" disabled={i === 0} onClick={() => move(i, -1)} aria-label={t('rings.outward')}><Icon name="chevronLeft" style={{ transform: 'rotate(90deg)' }} /></button>
+              <button className="iconbtn !w-8 !h-8 !bg-surface-2" disabled={i === rings.length - 1} onClick={() => move(i, 1)} aria-label={t('rings.inward')}><Icon name="chevronDown" /></button>
+              <button className="iconbtn !w-8 !h-8 !bg-surface-2 !text-[var(--red)]" disabled={rings.length <= 1} onClick={() => save(rings.filter((_, j) => j !== i))} aria-label={t('common.delete')}><Icon name="minus" /></button>
+            </div>
+            <div className="ring-metrics" role="radiogroup" aria-label={t('rings.goal')}>
+              {RING_METRICS.map((m) => {
+                const taken = m !== r.metric && rings.some((x) => x.metric === m)
+                return (
+                  <button key={m} role="radio" aria-checked={m === r.metric} disabled={taken} className={'chip' + (m === r.metric ? ' on' : '')} onClick={() => set(i, { metric: m })}>
+                    {label(m)}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="ring-swatches" role="radiogroup" aria-label={t('rings.colour')}>
+              {RING_COLORS.map((c: RingColor) => (
+                <button key={c} role="radio" aria-checked={c === r.color} aria-label={t(`rings.colour.${c}` as MessageKey)} className={'swatch' + (c === r.color ? ' on' : '')} style={{ '--sw': ringColor(c) } as React.CSSProperties} onClick={() => set(i, { color: c })} />
+              ))}
+            </div>
+          </div>
+        </section>
+      ))}
+      {rings.length < MAX_RINGS && free.length > 0 && (
+        <Section>
+          <button className="lrow tap acc" onClick={() => save([...rings, { metric: free[0], color: freeColor }])}>
+            <span className="lrow-i"><Icon name="plus" /></span>
+            <span className="lrow-t">{t('rings.add')}</span>
+          </button>
+        </Section>
+      )}
+      <p className="small muted px-1 mb-6">{t('rings.hint', { n: MAX_RINGS })}</p>
     </>
   )
 }
@@ -279,6 +358,7 @@ function DataPage() {
   const [newToken, setNewToken] = useState<string | null>(null)
   return (
     <>
+      <OpenGymSection />
       <Section>
         <Row icon="download" tint="var(--blue)" title={t('settings.export')} href="/api/v1/me/export" />
         <Row icon="shield" tint="var(--teal)" title={t('settings.privacy')} chevron href="/privacy" />
@@ -317,6 +397,76 @@ function DataPage() {
         )}
       </Sheet>
     </>
+  )
+}
+
+// ------------------------------------------------------------------ openGym --
+
+type OgStatus = { linked: false; suggestion: string | null } | { linked: true; baseUrl: string; remoteName: string | null; lastSyncAt: string | null; lastError: string | null; imported: number }
+
+function OpenGymSection() {
+  const { t, fmt } = useApp()
+  const st = useApi<OgStatus>('/api/v1/integration/opengym')
+  const [url, setUrl] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [found, setFound] = useState<boolean | null>(null)
+  const data = st.data
+  const shownUrl = url ?? (data && !data.linked ? (data.suggestion ?? '') : '')
+  const run = async (what: string, fn: () => Promise<unknown>) => {
+    setBusy(what)
+    try {
+      await fn()
+    } catch (e) {
+      toast((e as Error).message, true)
+    } finally {
+      setBusy(null)
+    }
+  }
+  const refresh = () => invalidate('/api/v1/integration/opengym', '/api/v1/body-weights', '/api/v1/analytics/')
+  return (
+    <section className="sect" id="opengym">
+      <span className="sect-t">openGym</span>
+      <div className="sect-b">
+        {!data ? (
+          <div className="skeleton" style={{ height: 120 }} />
+        ) : data.linked ? (
+          <>
+            <Row icon="scale" tint="var(--green)" title={t('og.linked', { name: data.remoteName ?? 'openGym' })} subtitle={new URL(data.baseUrl).host} />
+            <Row
+              icon="repeat"
+              tint="var(--blue)"
+              title={busy === 'sync' ? t('common.loading') : t('og.syncNow')}
+              subtitle={data.lastError ? <span className="miss">{data.lastError}</span> : data.lastSyncAt ? t('og.lastSync', { when: `${fmt.date(data.lastSyncAt.slice(0, 10))} ${fmt.time(data.lastSyncAt)}`, n: data.imported }) : undefined}
+              onClick={() => run('sync', async () => { const r = await api<{ changed: number }>('/api/v1/integration/opengym/sync', { method: 'POST' }); refresh(); toast(t('og.synced', { n: r.changed })) })}
+            />
+            <Row title={<span className="text-[var(--red)]">{t('og.disconnect')}</span>} onClick={() => run('off', async () => { await api('/api/v1/integration/opengym?removeImported=1', { method: 'DELETE' }); refresh() })} />
+          </>
+        ) : (
+          <div className="p-4">
+            <p className="small muted mb-3">{t('og.intro')}</p>
+            <label className="lbl" htmlFor="og-url">{t('og.server')}</label>
+            <div className="flex gap-2 mb-1">
+              <input id="og-url" className="field on2" inputMode="url" autoCapitalize="off" value={shownUrl} placeholder="https://gym.example.com" onChange={(e) => { setUrl(e.target.value); setFound(null) }} />
+              <button className="btn tinted sm" disabled={busy !== null} onClick={() => run('find', async () => { const r = await api<{ found: string | null }>('/api/v1/integration/opengym/discover', { method: 'POST' }); setFound(!!r.found); if (r.found) setUrl(r.found) })}>
+                <Icon name="magnifier" /> {busy === 'find' ? '…' : t('og.find')}
+              </button>
+            </div>
+            {found !== null && <p className={'small mb-2 ' + (found ? 'text-acc' : 'miss')}>{found ? t('og.found') : t('og.notFound')}</p>}
+            <ol className="og-steps small muted my-3">
+              <li>{t('og.step1')}</li>
+              <li>{t('og.step2')}</li>
+            </ol>
+            <label className="lbl" htmlFor="og-code">{t('og.code')}</label>
+            <input id="og-code" className="field on2 mb-3 num tracking-[0.2em] uppercase" autoCapitalize="characters" autoComplete="off" maxLength={12} value={code} placeholder="K7WQ2MZP" onChange={(e) => setCode(e.target.value)} />
+            <button className="btn primary" disabled={busy !== null || !shownUrl.trim() || code.replace(/\s/g, '').length < 6} onClick={() => run('link', async () => { const r = await api<{ changed: number }>('/api/v1/integration/opengym', { body: { baseUrl: shownUrl, code } }); setCode(''); refresh(); toast(t('og.synced', { n: r.changed })) })}>
+              {busy === 'link' ? t('common.loading') : t('og.connect')}
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="sect-f">{t('og.footer')}</div>
+    </section>
   )
 }
 
@@ -383,7 +533,7 @@ function deviceName(ua: string | null): string {
   return os ? `${browser} · ${os}` : browser
 }
 
-export function SettingsLink({ id, value }: { id: PageId; value?: string }) {
+export function SettingsLink({ id, value }: { id: PageId; value?: React.ReactNode }) {
   const { t } = useApp()
   const p = PAGES[id]
   return (

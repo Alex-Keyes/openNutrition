@@ -9,8 +9,6 @@ export interface RingSpec {
   color: string
 }
 
-export const RING_COLORS = ['var(--ring-energy)', 'var(--protein)', 'var(--carbs)'] as const
-
 export function ringProgress(value: number | undefined, goal: number | undefined | null): number {
   if (!goal || goal <= 0 || value === undefined) return 0
   return Math.max(0, value / goal)
@@ -36,7 +34,9 @@ export function ActivityRings({
   draw?: boolean
   style?: CSSProperties
 }) {
-  const sw = stroke ?? Math.max(2, size * 0.105)
+  // thickness follows the ring count, so one to four rings all fill the same disc
+  const n = Math.max(1, rings.length)
+  const sw = stroke ?? Math.max(1.5, Math.min(size * 0.12, (size * 0.36) / (n * 1.18)))
   const g = gap ?? Math.max(1, sw * 0.18)
   const c = size / 2
   const shadow = size >= 60

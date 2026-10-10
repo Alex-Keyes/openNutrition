@@ -8,6 +8,7 @@ import { GET as stack, POST as addStack } from '@/app/api/v1/stack/route'
 import { PATCH as patchStack } from '@/app/api/v1/stack/[id]/route'
 import { GET as intakes, POST as logIntake } from '@/app/api/v1/intakes/route'
 import { DELETE as delIntake } from '@/app/api/v1/intakes/[id]/route'
+import { GET as ringsRoute } from '@/app/api/v1/analytics/rings/route'
 import { GET as day } from '@/app/api/v1/diary/[date]/route'
 import { POST as addEntry } from '@/app/api/v1/diary/entries/route'
 import { normalizeDsldLabel } from '@/modules/sources/dsld'
@@ -119,6 +120,16 @@ describe('stack, schedule and intake history', () => {
     expect((await call(intakes, 'GET', `/api/v1/intakes?from=${D}&to=${D}`, { cookie: bob.cookie })).json.items).toEqual([])
     expect((await call(delIntake, 'DELETE', '/x', { cookie: bob.cookie, params: { id: r.json.items[0].id } })).status).toBe(404)
     expect((await call(patchStack, 'PATCH', '/x', { cookie: bob.cookie, params: { id: stackId }, body: { active: false } })).status).toBe(404)
+  })
+  it('feeds the supplements ring: doses taken against doses due, from the day it joined the stack', async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+    await call(addStack, 'POST', '/x', { cookie: bob.cookie, body: { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 } } })
+    await call(logIntake, 'POST', '/x', { cookie: bob.cookie, body: { supplementId: d3Id, servings: 1, date: today, scheduledTime: '08:00' } })
+    const r = await call(ringsRoute, 'GET', `/api/v1/analytics/rings?from=${yesterday}&to=${today}`, { cookie: bob.cookie })
+    const [y, t] = r.json.days
+    expect(y.targets.supplements).toBeUndefined()
+    expect(t).toMatchObject({ values: { supplements: 1 }, targets: { supplements: 2 } })
   })
 })
 

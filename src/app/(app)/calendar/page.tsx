@@ -5,7 +5,8 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useRef } from 'react'
-import { ActivityRings, RING_COLORS, ringProgress, type RingSpec } from '@/components/ActivityRings'
+import { ActivityRings, ringProgress } from '@/components/ActivityRings'
+import { ringColor, ringSpecs, userRings, type RingConf, type RingValues } from '@/lib/client/rings'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Segmented } from '@/components/ui'
@@ -15,15 +16,7 @@ import { useSwipeNav } from '@/lib/client/useSwipeNav'
 import type { MessageKey } from '@/i18n'
 
 type View = 'week' | 'month' | 'year'
-interface RingDay {
-  date: string
-  logged: boolean
-  energy?: number
-  protein?: number
-  carbohydrate?: number
-  partial: boolean
-  targets: { energy?: number; protein?: number; carbohydrate?: number } | null
-}
+type RingDay = RingValues & { date: string; logged: boolean; partial: string[] }
 
 const dow = (iso: string) => (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7 // Monday = 0
 const weekStart = (iso: string) => addDays(iso, -dow(iso))
@@ -34,14 +27,6 @@ const addMonths = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10)
 }
 const monthEnd = (iso: string) => addDays(addMonths(iso, 1), -1)
-
-function ringsFor(d: RingDay | undefined): RingSpec[] {
-  return [
-    { value: d?.energy, goal: d?.targets?.energy, color: RING_COLORS[0] },
-    { value: d?.protein, goal: d?.targets?.protein, color: RING_COLORS[1] },
-    { value: d?.carbohydrate, goal: d?.targets?.carbohydrate, color: RING_COLORS[2] },
-  ]
-}
 
 function range(view: View, anchor: string): [string, string] {
   if (view === 'week') return [weekStart(anchor), addDays(weekStart(anchor), 6)]
@@ -59,6 +44,8 @@ export default function CalendarPage() {
   const selected = params.get('sel')
   const [from, to] = range(view, anchor)
   const data = useApi<{ days: RingDay[] }>(`/api/v1/analytics/rings?from=${from}&to=${to}`)
+  const conf = userRings(user)
+  const ringsFor = (d: RingDay | undefined) => ringSpecs(conf, d)
   const byDate = new Map((data.data?.days ?? []).map((d) => [d.date, d]))
   const pager = useRef<HTMLDivElement>(null)
   const locale = user.locale === 'de' ? 'de-CH' : 'en-GB'
@@ -190,11 +177,11 @@ export default function CalendarPage() {
       )}
 
       <div className="cal-legend small muted">
-        {(['nutrient.energy', 'nutrient.protein', 'nutrient.carbohydrate'] as const).map((k, i) => (
-          <span key={k}><i style={{ background: RING_COLORS[i] }} />{t(k)}</span>
+        {conf.map((r) => (
+          <span key={r.metric}><i style={{ background: ringColor(r.color) }} />{metricLabel(r.metric)}</span>
         ))}
       </div>
-      {data.data && !data.data.days.some((d) => d.targets) && (
+      {data.data && !data.data.days.some((d) => Object.keys(d.targets).length) && (
         <p className="small muted text-center mt-2">
           {t('cal.noTargets')} <Link href="/settings/targets" className="text-acc">{t('dash.setGoals')}</Link>
         </p>
@@ -202,37 +189,42 @@ export default function CalendarPage() {
     </>
   )
 
+  function metricLabel(m: RingConf['metric']) {
+    return m === 'supplements' ? t('tab.supplements') : t(`nutrient.${m}` as MessageKey)
+  }
   function dayLabel(d: string, day: RingDay | undefined) {
     const parts = [fmt.date(d, { weekday: 'long', day: 'numeric', month: 'long' })]
-    if (!day?.logged && day?.energy === undefined) parts.push(t('cal.nothingLogged'))
+    if (!day || (!day.logged && !Object.keys(day.values).length)) parts.push(t('cal.nothingLogged'))
     else
-      (['energy', 'protein', 'carbohydrate'] as const).forEach((c) => {
-        const p = ringProgress(day?.[c], day?.targets?.[c])
-        if (day?.targets?.[c]) parts.push(`${t(`nutrient.${c}` as MessageKey)} ${Math.round(p * 100)} %`)
+      conf.forEach((r) => {
+        const g = day.targets[r.metric]
+        if (g) parts.push(`${metricLabel(r.metric)} ${Math.round(ringProgress(day.values[r.metric], g) * 100)} %`)
       })
     return parts.join(', ')
   }
 }
 
 function RingValues({ day, compact }: { day: RingDay | undefined; compact?: boolean }) {
-  const { t, fmt } = useApp()
-  if (!day || (day.energy === undefined && !day.logged)) return <span className="small muted">{t('cal.nothingLogged')}</span>
-  const row = (c: 'energy' | 'protein' | 'carbohydrate', i: number) => {
-    const v = day[c]
-    const goal = day.targets?.[c]
-    const val = v === undefined ? '?' : c === 'energy' ? fmt.energyNum(v) : fmt.num(v, 0)
-    const g = goal ? (c === 'energy' ? fmt.energyNum(goal) : fmt.num(goal, 0)) : null
-    const unit = c === 'energy' ? fmt.energyUnit : 'g'
+  const { t, fmt, user } = useApp()
+  const conf = userRings(user)
+  if (!day || (!day.logged && !Object.keys(day.values).length)) return <span className="small muted">{t('cal.nothingLogged')}</span>
+  const row = (r: RingConf) => {
+    const c = r.metric
+    const v = day.values[c]
+    const goal = day.targets[c]
+    const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
+    const unit = c === 'energy' ? fmt.energyUnit : c === 'supplements' ? '' : 'g'
+    if (c === 'supplements' && !goal) return null
     return (
-      <span key={c} className="cal-val" style={{ '--c': RING_COLORS[i] } as React.CSSProperties}>
-        {!compact && <span className="muted">{t(`nutrient.${c}` as MessageKey)}</span>}
+      <span key={c} className="cal-val" style={{ '--c': ringColor(r.color) } as React.CSSProperties}>
+        {!compact && <span className="muted">{c === 'supplements' ? t('tab.supplements') : t(`nutrient.${c}` as MessageKey)}</span>}
         <span className="num">
-          {day.partial && c === 'energy' && <span className="miss">≥ </span>}
-          {val}
-          {g && <span className="muted">/{g}</span>} {unit}
+          {day.partial.includes(c) && <span className="miss">≥ </span>}
+          {v === undefined ? '?' : n(v)}
+          {goal ? <span className="muted">/{n(goal)}</span> : null} {unit}
         </span>
       </span>
     )
   }
-  return <span className={compact ? 'cal-vals compact' : 'cal-vals'}>{(['energy', 'protein', 'carbohydrate'] as const).map(row)}</span>
+  return <span className={compact ? 'cal-vals compact' : 'cal-vals'}>{conf.map(row)}</span>
 }

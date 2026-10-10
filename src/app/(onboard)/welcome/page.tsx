@@ -5,14 +5,15 @@
 // from Settings (then only the target questions, when opened from the targets page).
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ActivityRings, RING_COLORS } from '@/components/ActivityRings'
+import { ActivityRings } from '@/components/ActivityRings'
+import { MAX_RINGS, ringColor, userRings } from '@/lib/client/rings'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Mark } from '@/components/Logo'
 import { NumberInput, Segmented, Switch, toast } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { goBack, localISO } from '@/lib/client/format'
 import type { Supplement, User } from '@/lib/client/types'
 import { PACE_KG_PER_WEEK, suggestTargets, type Everyday, type Goal, type Pace, type Sex } from '@/lib/targets'
 import type { MessageKey } from '@/i18n'
@@ -82,14 +83,14 @@ export default function WelcomePage() {
     window.scrollTo({ top: 0 })
   }
   const next = () => idx < visible.length - 1 && go(visible[idx + 1], 1)
-  const back = () => (idx > 0 ? go(visible[idx - 1], -1) : fromSettings ? router.back() : undefined)
+  const back = () => (idx > 0 ? go(visible[idx - 1], -1) : fromSettings ? goBack(router, '/settings') : undefined)
 
   async function patchMe(body: Record<string, unknown>) {
     const r = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body })
     setUser(r.user)
   }
   async function skip() {
-    if (fromSettings) return router.back()
+    if (fromSettings) return goBack(router, '/settings')
     await patchMe({ settings: { onboarded: true } }).catch(() => {})
     router.replace('/')
   }
@@ -135,7 +136,9 @@ export default function WelcomePage() {
           if ((e as { status?: number }).status !== 409) throw e
         })
       }
-      await patchMe({ settings: { onboarded: true, mealSlots, ...(profile ? { profile } : {}) } })
+      // taking supplements: a fourth ring shows the doses taken each day
+      const rings = Object.keys(supps).length && !user.settings.rings?.some((r) => r.metric === 'supplements') ? [...userRings(user).slice(0, MAX_RINGS - 1), { metric: 'supplements' as const, color: 'purple' as const }] : undefined
+      await patchMe({ settings: { onboarded: true, mealSlots, ...(profile ? { profile } : {}), ...(rings ? { rings } : {}) } })
       invalidate('/api/v1/')
       go('done', 1)
     } catch (e) {
@@ -176,7 +179,7 @@ export default function WelcomePage() {
         {step === 'intro' && (
           <div className="wz-intro">
             <div className="wz-hero">
-              <ActivityRings draw size={168} rings={[{ value: 1, goal: 1, color: RING_COLORS[0] }, { value: 0.8, goal: 1, color: RING_COLORS[1] }, { value: 0.62, goal: 1, color: RING_COLORS[2] }]} />
+              <ActivityRings draw size={168} rings={[{ value: 1, goal: 1, color: ringColor('red') }, { value: 0.8, goal: 1, color: ringColor('green') }, { value: 0.62, goal: 1, color: ringColor('cyan') }]} />
               <span className="wz-hero-logo"><Mark size={52} rounded={false} /></span>
             </div>
             <h1 className="wz-h">{t('welcome.hello', { name: user.displayName.split(' ')[0] })}</h1>
@@ -198,10 +201,7 @@ export default function WelcomePage() {
                 title={t(`welcome.goal.${g}` as MessageKey)}
                 sub={t(`welcome.goal.${g}.sub` as MessageKey)}
                 on={goal === g}
-                onClick={() => {
-                  setGoal(g)
-                  setTimeout(() => go(g === 'lose' || g === 'gain' ? 'pace' : 'body', 1), 220)
-                }}
+                onClick={() => setGoal(g)}
               />
             ))}
           </Q>
@@ -218,10 +218,7 @@ export default function WelcomePage() {
                 title={t(`welcome.pace.${pc}` as MessageKey)}
                 sub={t('welcome.pace.perWeek', { v: fmt.weight(PACE_KG_PER_WEEK[goal][pc]) })}
                 on={pace === pc}
-                onClick={() => {
-                  setPace(pc)
-                  setTimeout(() => go('body', 1), 220)
-                }}
+                onClick={() => setPace(pc)}
               />
             ))}
           </Q>
@@ -274,7 +271,7 @@ export default function WelcomePage() {
             <h1 className="wz-h">{t('welcome.result.title')}</h1>
             <p className="wz-p">{t('welcome.result.sub')}</p>
             <div className="wz-result">
-              <ActivityRings draw size={150} rings={[{ value: 1, goal: 1, color: RING_COLORS[0] }, { value: 1, goal: 1, color: RING_COLORS[1] }, { value: 1, goal: 1, color: RING_COLORS[2] }]} />
+              <ActivityRings draw size={150} rings={[{ value: 1, goal: 1, color: ringColor('red') }, { value: 1, goal: 1, color: ringColor('green') }, { value: 1, goal: 1, color: ringColor('cyan') }]} />
               <div className="wz-energy">
                 <span className="num"><CountUp value={final.energy ?? 0} format={(v) => fmt.energyNum(v)} /></span>
                 <small>{fmt.energyUnit} {t('welcome.perDay')}</small>
@@ -283,7 +280,7 @@ export default function WelcomePage() {
             <div className="sect-b mb-3">
               {(['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const).map((k, i) => (
                 <div key={k} className="lrow stagger" style={{ '--i': i } as React.CSSProperties}>
-                  <span className="t-dot" style={{ background: ['var(--ring-energy)', 'var(--protein)', 'var(--carbs)', 'var(--fat)', 'var(--grey)'][i] }} />
+                  <span className="t-dot" style={{ background: [ringColor('red'), ringColor('green'), ringColor('cyan'), 'var(--fat)', 'var(--grey)'][i] }} />
                   <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
                   {editing ? (
                     <NumberInput
@@ -400,7 +397,7 @@ export default function WelcomePage() {
           <button className="btn primary" onClick={finish} disabled={busy}>{busy ? t('common.loading') : t('welcome.finish')}</button>
         ) : step === 'result' && steps === TARGETS_ONLY ? (
           <button className="btn primary" onClick={finishTargetsOnly} disabled={busy || !final}>{t('welcome.apply')}</button>
-        ) : step === 'goal' || step === 'pace' ? null : (
+        ) : (
           <>
             <button className="btn primary" onClick={next} disabled={!canNext[step]}>
               {step === 'intro' ? t('welcome.go') : t('welcome.next')}

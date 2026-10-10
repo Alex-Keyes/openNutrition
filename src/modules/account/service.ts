@@ -107,6 +107,17 @@ export const updateMeSchema = z.object({
       aiPhotoConsent: z.boolean().optional(),
       showMicronutrients: z.array(z.string().max(40)).max(20).optional(),
       onboarded: z.boolean().optional(),
+      rings: z
+        .array(
+          z.object({
+            metric: z.enum(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'supplements']),
+            color: z.enum(['red', 'green', 'cyan', 'orange', 'yellow', 'purple', 'blue', 'pink', 'white']),
+          }),
+        )
+        .min(1)
+        .max(4)
+        .refine((r) => new Set(r.map((x) => x.metric)).size === r.length, 'Each goal can have one ring')
+        .optional(),
       profile: z
         .object({
           goal: z.enum(['lose', 'maintain', 'gain', 'recomp']),

@@ -40,8 +40,10 @@
   --protein: #ff375f;
   --carbs: #3b82f6;
   --fat: #1f9e8d;
-  /* activity rings (calendar, Today): energy in the label colour, then protein and carbs */
-  --ring-energy: var(--label);
+  /* activity ring swatches (the user picks one per ring) */
+  --rc-red: #fa1e5a; --rc-green: #9be81f; --rc-cyan: #1ad8f0; --rc-orange: #ff9a1f; --rc-yellow: #ffd426;
+  --rc-purple: #b66dff; --rc-blue: #3d8bff; --rc-pink: #ff6fc8; --rc-white: #f2f2f7;
+  --ring-energy: var(--rc-red);
 
   --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-xl: 22px; --r-card: 14px;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -70,6 +72,8 @@
   --protein: #e11d48;
   --carbs: #2563eb;
   --fat: #0d9488;
+  --rc-red: #e8104b; --rc-green: #4fae0c; --rc-cyan: #0aa6c2; --rc-orange: #ef7d00; --rc-yellow: #d9a300;
+  --rc-purple: #9a46e6; --rc-blue: #1f6fe8; --rc-pink: #e0429f; --rc-white: #3a3a3c;
   color-scheme: light;
 }
 
@@ -80,6 +84,8 @@
     --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
     --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
     --protein: #e11d48; --carbs: #2563eb; --fat: #0d9488;
+    --rc-red: #e8104b; --rc-green: #4fae0c; --rc-cyan: #0aa6c2; --rc-orange: #ef7d00; --rc-yellow: #d9a300;
+    --rc-purple: #9a46e6; --rc-blue: #1f6fe8; --rc-pink: #e0429f; --rc-white: #3a3a3c;
     color-scheme: light;
   }
 }
@@ -318,7 +324,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 /* ================================================================= today == */
 .overview { will-change: transform; user-select: none; -webkit-user-select: none; }
 .ov-big { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
-.ov-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.ov-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 8px; margin-top: 16px; }
 .ov-stat { min-width: 0; }
 .ov-stat dt { display: flex; align-items: center; gap: 6px; color: var(--label-2); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-stat dt::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
@@ -413,3 +419,20 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .wz-sum { display: grid; gap: 10px; text-align: start; max-width: 360px; margin: 0 auto; }
 .wz-sum li { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
 .wz-sum li .icn { color: var(--acc); font-size: 20px; }
+
+/* ======================================================= ring settings == */
+.rings-preview { display: flex; align-items: center; gap: 22px; justify-content: center; margin: 4px 0 22px; }
+.rings-legend { display: grid; gap: 8px; font-size: 15px; }
+.rings-legend li { display: flex; align-items: center; gap: 8px; }
+.rings-legend i { width: 10px; height: 10px; border-radius: 50%; }
+.ring-card { margin-bottom: 12px; }
+.ring-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.ring-metrics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.ring-metrics .chip { background: var(--surface-2); }
+.ring-metrics .chip.on { background: var(--acc); }
+.ring-metrics .chip:disabled { opacity: 0.35; }
+.ring-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.swatch { width: 27px; height: 27px; border-radius: 50%; background: var(--sw); box-shadow: 0 0 0 2px var(--surface), 0 0 0 2px transparent; transition: box-shadow var(--fast), transform var(--fast); cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--sw); }
+.swatch:active { transform: scale(0.9); }
+.og-steps { list-style: decimal; padding-inline-start: 20px; display: grid; gap: 4px; }

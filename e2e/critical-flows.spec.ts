@@ -149,8 +149,12 @@ test('8. setup survey fills targets, meals and the supplement stack', async ({ b
   await p.getByRole('button', { name: 'Create account' }).click()
   await expect(p).toHaveURL(/\/welcome/)
   await p.getByRole('button', { name: "Let's go" }).click()
-  await p.getByRole('button', { name: /Build muscle/ }).click()
-  await p.getByRole('button', { name: /Steady/ }).click()
+  await p.getByRole('button', { name: /^Build muscle/ }).click()
+  // picking an answer never jumps ahead on its own
+  await expect(p.getByRole('heading', { name: "What's your goal?" })).toBeVisible()
+  await p.getByRole('button', { name: 'Continue' }).click()
+  await p.getByRole('button', { name: /^Steady/ }).click()
+  await p.getByRole('button', { name: 'Continue' }).click()
   await p.getByLabel('Born in').fill(String(new Date().getFullYear() - 30))
   await p.getByLabel('Height').fill('180')
   await p.getByLabel('Weight').fill('80')
@@ -171,6 +175,9 @@ test('8. setup survey fills targets, meals and the supplement stack', async ({ b
   await expect(p.getByText('/ 145 g')).toBeVisible()
   await expect(p.locator('section[aria-label="Pre-workout"]')).toBeVisible()
   await expect(p.getByText('Creatine').first()).toBeVisible()
+  // taking a supplement adds a fourth ring for the doses
+  await expect(p.locator('.ov-stat')).toHaveCount(4)
+  await expect(p.locator('.ov-stat').nth(3)).toContainText('/ 1 doses')
   await p.close()
 })
 
