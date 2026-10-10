@@ -140,6 +140,19 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   )
 }
 
+/** Foods whose name or brand contains every word of the query (accents ignored), without repeats. */
+function localMatches(q: string, list: Food[]): Food[] {
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  const words = norm(q).split(/\s+/).filter(Boolean)
+  const seen = new Set<string>()
+  return list.filter((f) => {
+    if (seen.has(f.id)) return false
+    seen.add(f.id)
+    const hay = norm(`${f.name} ${f.brand ?? ''}`)
+    return words.every((w) => hay.includes(w))
+  })
+}
+
 function SearchResults({ q, category, onPick }: { q: string; category: string | null; onPick: (f: Food) => void }) {
   const { t } = useApp()
   const [page, setPage] = useState(1)
@@ -158,6 +171,11 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
   const res = useApi<{ items: Food[]; hasMore: boolean }>(path)
   const sources = useApi<{ sources: { id: string; live: boolean }[] }>('/api/v1/sources')
   const live = (id: string) => !!sources.data?.sources.find((s) => s.id === id && s.live)
+  // offline the catalogue is out of reach: search what this device has seen instead
+  const offline = !!res.error?.offline
+  const recent = useApi<{ items: Food[] }>(offline ? '/api/v1/foods/recent' : null)
+  const favs = useApi<{ items: Food[] }>(offline ? '/api/v1/favourites' : null)
+  const local = offline ? localMatches(q, [...(favs.data?.items ?? []), ...(recent.data?.items ?? [])]) : []
 
   async function searchOnline(provider: 'off' | 'usda') {
     setOnlineBusy(true)
@@ -174,7 +192,17 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
 
   return (
     <>
-      {res.error && <ErrorBox error={res.error} onRetry={res.reload} t={t} />}
+      {res.error && !offline && <ErrorBox error={res.error} onRetry={res.reload} t={t} />}
+      {offline && (
+        <>
+          <div className="banner"><Icon name="cloudSlash" /><span>{t('foods.offlineSearch')}</span></div>
+          {local.length > 0 ? (
+            <section className="sect-b mb-3">{local.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}</section>
+          ) : (
+            <Empty icon="magnifier" title={t('add.noResults')}>{t('foods.offlineNone')}</Empty>
+          )}
+        </>
+      )}
       {!res.data && !res.error && <><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></>}
       {res.data && res.data.items.length > 0 && (
         <section className="sect-b mb-3" aria-label={t('add.tab.search')}>

@@ -652,6 +652,8 @@ const de: Record<MessageKey, string> = {
   'foods.view.mine': 'Eigene',
   'foods.addProduct': 'Produkt hinzufügen',
   'foods.noMine': 'Du hast noch keine eigenen Produkte.',
+  'foods.offlineSearch': 'Offline: Treffer aus deinen Favoriten und zuletzt gegessenen Lebensmitteln.',
+  'foods.offlineNone': 'Nichts davon passt. Mit Verbindung durchsuchst du wieder den ganzen Katalog.',
   'foods.more': 'Mehr anzeigen',
   'foods.previous': 'Zurück zu früheren Treffern',
   'foods.noResultsHint': 'Versuch ein anderes Wort, such online oder füg es selbst hinzu.',

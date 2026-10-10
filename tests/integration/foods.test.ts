@@ -55,6 +55,14 @@ describe('catalogue search', () => {
     const swiss = await call(search, 'GET', '/api/v1/foods?q=hafer&source=swiss', { cookie: alice.cookie })
     expect(swiss.json.items.map((f: { source: string }) => f.source)).toEqual(['swiss'])
   })
+  it('a German search finds the English record too', async () => {
+    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    expect(await names('Hähnchenbrust')).toContain('Chicken, breast, skinless, raw')
+    expect(await names('Haehnchenbrust')).toContain('Chicken, breast, skinless, raw')
+    const oats = await names('Haferflocken')
+    expect(oats).toEqual(expect.arrayContaining(['Haferflocken', 'Oats, rolled']))
+    expect(oats[0]).toBe('Haferflocken') // the German record wins
+  })
   it('paginates', async () => {
     const p1 = await call(search, 'GET', '/api/v1/foods?pageSize=2', { cookie: alice.cookie })
     expect(p1.json.items).toHaveLength(2)

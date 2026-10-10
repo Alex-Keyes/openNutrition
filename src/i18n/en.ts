@@ -651,6 +651,8 @@ const en = {
   'foods.view.mine': 'Mine',
   'foods.addProduct': 'Add product',
   'foods.noMine': 'You have not added any products yet.',
+  'foods.offlineSearch': 'Offline: matches from your favourites and recent foods.',
+  'foods.offlineNone': 'None of them match. With a connection you search the whole catalogue again.',
   'foods.more': 'Show more',
   'foods.previous': 'Back to earlier results',
   'foods.noResultsHint': 'Try another word, search online or add it yourself.',

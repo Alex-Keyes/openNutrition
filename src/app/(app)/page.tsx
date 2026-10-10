@@ -3,7 +3,7 @@
 // and today's supplements. Tracked, estimated and missing values are always told apart.
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import Icon from '@/components/Icon'
@@ -27,6 +27,18 @@ export default function TodayPage() {
   const day = useApi<Day>(`/api/v1/diary/${date}`)
   const targets = useApi<{ current: Targets | null }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
+  // the home-screen shortcut "Glass of water" opens /?water=250: log it once, then drop the query
+  const shortcutMl = Number(params.get('water')) || 0
+  const shortcutDone = useRef(false)
+  useEffect(() => {
+    if (!shortcutMl || shortcutMl > 2000 || shortcutDone.current) return
+    shortcutDone.current = true
+    window.history.replaceState(null, '', '/')
+    quickWater(shortcutMl, localISO(), t).then(
+      () => toast(t('drinks.logged', { ml: fmt.num(shortcutMl), name: t('drinks.kind.water') })),
+      (e: Error) => toast(e.message, true),
+    )
+  }, [shortcutMl, t, fmt])
   // neighbours preloaded, so a swipe lands on a filled card
   useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
   useApi<Day>(date < today ? `/api/v1/diary/${addDays(date, 1)}` : null)

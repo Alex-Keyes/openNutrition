@@ -12,6 +12,7 @@ import type { User } from '@/server/session'
 import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
+import { englishFor } from './terms'
 import { dedupeKey, searchKey } from './text'
 
 export type Food = typeof foods.$inferSelect
@@ -175,18 +176,27 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   let order: SQL[]
   if (key) {
     const tokens = key.split(' ').filter((t) => t.length > 0).slice(0, 8)
+    const like = (w: string) => sql`${foods.searchText} like ${'%' + escapeLike(w) + '%'}`
+    // each word, or its English equivalent ("haferflocken" -> "oats"), must appear
     const allTokens = sql.join(
-      tokens.map((t) => sql`${foods.searchText} like ${'%' + escapeLike(t) + '%'}`),
+      tokens.map((t) => {
+        const alts = englishFor(t).map((a) => sql.join(a.split(' ').map(like), sql` and `))
+        return alts.length ? sql`(${like(t)} or ${sql.join(alts.map((a) => sql`(${a})`), sql` or `)})` : like(t)
+      }),
       sql` and `,
     )
+    // the same query in English, for ranking
+    const en = tokens.map((t) => englishFor(t)[0] ?? t).join(' ')
     // token match OR trigram word similarity, so "protien" still finds "protein"
     where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
+    const first = englishFor(tokens[0])[0] ?? tokens[0]
     order = [
-      sql`(case when ${foods.searchText} like ${escapeLike(key) + '%'} then 1 else 0 end) desc`,
+      // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats"
+      sql`(case when ${foods.searchText} like ${escapeLike(key) + '%'} then 2 when ${foods.searchText} like ${escapeLike(en) + '%'} then 1 else 0 end) desc`,
       sql`(case when ${allTokens} then 1 else 0 end) desc`,
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
-      sql`(case when ${foods.searchText} like ${escapeLike(tokens[0]) + '%'} then 1 else 0 end) desc`,
-      sql`word_similarity(${key}, ${foods.searchText}) desc`,
+      sql`(case when ${foods.searchText} like ${escapeLike(tokens[0]) + '%'} or ${foods.searchText} like ${escapeLike(first) + '%'} then 1 else 0 end) desc`,
+      sql`greatest(word_similarity(${key}, ${foods.searchText}), word_similarity(${en}, ${foods.searchText})) desc`,
       sql`length(${foods.searchText}) asc`,
       desc(foods.completeness),
     ]
