@@ -3,7 +3,7 @@
 // Nothing is saved without the explicit "Save" below. Nutrients come from the catalogue.
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { defaultMeal } from '@/components/AddSheet'
 import { FoodPicker } from '@/components/FoodPicker'
@@ -37,8 +37,11 @@ interface Analysis {
   id: string
   provider: string
   model: string
+  status: 'pending' | 'done' | 'failed' | 'confirmed' | 'discarded'
+  error: string | null
+  createdAt: string
   hasPhoto: boolean
-  result: { isFood: boolean; uncertainties: string[]; candidates: Candidate[] }
+  result: { isFood: boolean; uncertainties: string[]; candidates: Candidate[] } | null
 }
 interface AiStatus {
   enabled: boolean
@@ -94,6 +97,69 @@ export default function PhotoPage() {
   const [picker, setPicker] = useState<{ key: string | null; query: string } | null>(null)
   const [saving, setSaving] = useState(false)
 
+  // a slow (local) model answers later: the page polls, and ?a= brings you back to it
+  const [pending, setPending] = useState<Analysis | null>(null)
+  const [resume, setResume] = useState(() => params.get('a'))
+  const [now, setNow] = useState(0)
+
+  function apply(a: Analysis) {
+    setPending(null)
+    if (a.status === 'failed') {
+      setError(new ApiError(502, 'ai_failed', (a.error ?? '') + (a.error?.endsWith('.') ? '' : '.')))
+      return
+    }
+    if (a.status !== 'done' || !a.result) return
+    setAnalysis(a)
+    setItems(
+      a.result.candidates.map((c, i) => {
+        const match = c.matches[0] ?? null
+        return { key: String(i), label: c.name, confidence: c.confidence, portion: c.portionDescription, matches: c.matches, match, amount: match?.basisUnit === 'serving' ? 1 : (c.estimatedGrams ?? 100) }
+      }),
+    )
+  }
+  function remember(id: string | null) {
+    const u = new URL(window.location.href)
+    if (id) u.searchParams.set('a', id)
+    else u.searchParams.delete('a')
+    window.history.replaceState(window.history.state, '', u)
+  }
+
+  useEffect(() => {
+    if (!resume) return
+    let gone = false
+    api<{ analysis: Analysis }>(`/api/v1/ai/analyses/${resume}`)
+      .then(({ analysis: a }) => {
+        if (gone) return
+        if (a.hasPhoto) setPreview(`/api/v1/ai/analyses/${a.id}/photo`)
+        if (a.status === 'pending') setPending(a)
+        else if (a.status === 'done' || a.status === 'failed') apply(a)
+        else remember(null)
+      })
+      .catch(() => remember(null))
+      .finally(() => setResume(null))
+    return () => {
+      gone = true
+    }
+  }, [resume])
+
+  const pendingId = pending?.id
+  useEffect(() => {
+    if (!pendingId) return
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    const poll = setInterval(async () => {
+      try {
+        const { analysis: a } = await api<{ analysis: Analysis }>(`/api/v1/ai/analyses/${pendingId}`)
+        if (a.status !== 'pending') apply(a)
+      } catch {
+        // offline for a moment: keep waiting
+      }
+    }, 2500)
+    return () => {
+      clearInterval(tick)
+      clearInterval(poll)
+    }
+  }, [pendingId])
+
   async function onFile(file: File | undefined) {
     if (!file) return
     setError(null)
@@ -104,19 +170,25 @@ export default function PhotoPage() {
       const form = new FormData()
       form.append('photo', await shrink(file), 'meal.jpg')
       const r = await api<{ analysis: Analysis }>('/api/v1/ai/analyze', { form })
-      setAnalysis(r.analysis)
-      setItems(
-        r.analysis.result.candidates.map((c, i) => {
-          const match = c.matches[0] ?? null
-          return { key: String(i), label: c.name, confidence: c.confidence, portion: c.portionDescription, matches: c.matches, match, amount: match?.basisUnit === 'serving' ? 1 : (c.estimatedGrams ?? 100) }
-        }),
-      )
+      if (r.analysis.status === 'pending') {
+        remember(r.analysis.id)
+        setPending(r.analysis)
+      } else apply(r.analysis)
     } catch (e) {
       setError(e as ApiError)
     } finally {
       setBusy(false)
     }
   }
+
+  async function cancel() {
+    if (pending) await api(`/api/v1/ai/analyses/${pending.id}`, { method: 'DELETE' }).catch(() => {})
+    remember(null)
+    setPending(null)
+    setPreview(null)
+  }
+
+  const waited = pending && now ? Math.max(0, Math.round((now - new Date(pending.createdAt).getTime()) / 1000)) : 0
 
   const kcal = (it: Item) => {
     if (!it.match || !it.amount) return null
@@ -136,6 +208,7 @@ export default function PhotoPage() {
       await api(`/api/v1/ai/analyses/${analysis.id}/confirm`, { body: { date, mealSlot: meal, items: ready.map((i) => ({ foodId: i.match!.id, amount: i.amount!, unit: unitFor(i.match!) })) } })
       invalidate('/api/v1/diary/', '/api/v1/analytics/', '/api/v1/foods/recent')
       toast(t('common.saved'))
+      remember(null)
       router.push(date === localISO() ? '/' : `/?date=${date}`)
     } catch (e) {
       toast((e as Error).message, true)
@@ -146,6 +219,7 @@ export default function PhotoPage() {
 
   async function discard() {
     if (analysis) await api(`/api/v1/ai/analyses/${analysis.id}`, { method: 'DELETE' }).catch(() => {})
+    remember(null)
     setAnalysis(null)
     setItems([])
     setPreview(null)
@@ -189,11 +263,11 @@ export default function PhotoPage() {
             <div className="grid gap-2 mb-3">
               <label className="btn primary">
                 <Icon name="camera" /> {t('photo.take')}
-                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
+                <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy || !!pending} />
               </label>
               <label className="btn">
                 <Icon name="image" /> {t('photo.choose')}
-                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} data-testid="photo-input" />
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" className="sr-only" onChange={(e) => onFile(e.target.files?.[0])} disabled={busy || !!pending} data-testid="photo-input" />
               </label>
             </div>
           )}
@@ -201,7 +275,21 @@ export default function PhotoPage() {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview} alt="" className="w-full rounded-[var(--r-card)] mb-3 max-h-72 object-cover" />
           )}
-          {busy && <div className="card flex items-center gap-3" aria-live="polite"><span className="skeleton w-6 h-6 rounded-full" />{t('photo.analyzing')}</div>}
+          {(busy || pending || resume) && (
+            <div className="card" aria-live="polite">
+              <div className="flex items-center gap-3">
+                <span className="skeleton w-6 h-6 rounded-full shrink-0" />
+                <span className="flex-1">{t('photo.analyzing')}</span>
+                {waited > 0 && <span className="num muted small">{Math.floor(waited / 60)}:{String(waited % 60).padStart(2, '0')}</span>}
+              </div>
+              {pending && (
+                <>
+                  <p className="small muted mt-2">{pending.provider === 'ollama' ? t('photo.slowLocal') : t('photo.slow')}</p>
+                  <button className="btn plain sm mt-2 !px-0" onClick={cancel}>{t('common.cancel')}</button>
+                </>
+              )}
+            </div>
+          )}
           {error && (
             <div className="banner bad" role="alert">
               <Icon name="warning" />
@@ -221,7 +309,7 @@ export default function PhotoPage() {
             <img src={preview} alt="" className="w-full rounded-[var(--r-card)] mb-3 max-h-56 object-cover" />
           )}
           <div className="banner" role="note"><Icon name="info" /><span>{t('photo.estimateWarning')}</span></div>
-          {!analysis.result.isFood && <div className="card"><p className="mb-3">{t('photo.notFood')}</p><Link className="btn tinted" href={manualHref}>{t('photo.fallback')}</Link></div>}
+          {!analysis.result?.isFood && <div className="card"><p className="mb-3">{t('photo.notFood')}</p><Link className="btn tinted" href={manualHref}>{t('photo.fallback')}</Link></div>}
 
           {items.map((it) => (
             <section key={it.key} className="card" aria-label={it.label}>
@@ -254,10 +342,10 @@ export default function PhotoPage() {
           ))}
           <button className="btn plain mb-3" onClick={() => setPicker({ key: null, query: '' })}><Icon name="plusCircle" /> {t('photo.addItem')}</button>
 
-          {analysis.result.uncertainties.length > 0 && (
+          {(analysis.result?.uncertainties.length ?? 0) > 0 && (
             <div className="card">
               <h2>{t('photo.uncertainties')}</h2>
-              <ul className="list-disc ps-5 text-[15px] grid gap-1">{analysis.result.uncertainties.map((u, i) => <li key={i}>{u}</li>)}</ul>
+              <ul className="list-disc ps-5 text-[15px] grid gap-1">{analysis.result?.uncertainties.map((u, i) => <li key={i}>{u}</li>)}</ul>
             </div>
           )}
 

@@ -522,7 +522,7 @@ export const aiAnalyses = pgTable(
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
     provider: text('provider').notNull(),
     model: text('model').notNull(),
-    status: text('status', { enum: ['done', 'failed', 'confirmed', 'discarded'] }).notNull(),
+    status: text('status', { enum: ['pending', 'done', 'failed', 'confirmed', 'discarded'] }).notNull(),
     imagePath: text('image_path'),
     imageExpiresAt: ts('image_expires_at'),
     result: jsonb('result'),

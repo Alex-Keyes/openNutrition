@@ -179,6 +179,65 @@ describe('provider failures', () => {
   })
 })
 
+describe('slow providers', () => {
+  const answer = { isFood: true, foods: [{ name: 'banana', searchTerms: ['bananas raw'], estimatedGrams: 110, portionDescription: null, confidence: 'high', notes: null }, { name: 'Banana', searchTerms: [], estimatedGrams: 100, portionDescription: null, confidence: 'high', notes: null }], uncertainties: [] }
+  /** Ollama's streamed answer: one JSON object per line, the content split across them. */
+  const stream = (text: string, delay: number, signal?: AbortSignal | null) =>
+    new Response(
+      new ReadableStream({
+        async start(ctrl) {
+          const enc = new TextEncoder()
+          const half = Math.floor(text.length / 2)
+          ctrl.enqueue(enc.encode(JSON.stringify({ message: { content: text.slice(0, half) } }) + '\n'))
+          await new Promise((r) => setTimeout(r, delay))
+          if (signal?.aborted) return ctrl.error(new DOMException('aborted', 'AbortError'))
+          ctrl.enqueue(enc.encode(JSON.stringify({ message: { content: text.slice(half) }, done: true }) + '\n'))
+          ctrl.close()
+        },
+      }),
+    )
+  const until = async (id: string, cookie: string, want: string) => {
+    for (let i = 0; i < 50; i++) {
+      const r = await call(getAnalysis, 'GET', '/x', { cookie, params: { id } })
+      if (r.json.analysis.status === want) return r.json.analysis
+      await new Promise((r) => setTimeout(r, 20))
+    }
+    throw new Error(`analysis never became ${want}`)
+  }
+
+  it('answers 202 and finishes in the background; streamed lines are joined and repeats dropped', async () => {
+    setEnv({ AI_PROVIDER: 'ollama', AI_INLINE_WAIT_MS: '10' })
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      expect(JSON.parse(String(init.body)).stream).toBe(true)
+      return stream(JSON.stringify(answer), 80)
+    }))
+    const r = await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: form(jpeg) })
+    expect(r.status).toBe(202)
+    expect(r.json.analysis.status).toBe('pending')
+    const done = await until(r.json.analysis.id, alice.cookie, 'done')
+    expect(done.result.candidates.map((c: { name: string }) => c.name)).toEqual(['banana'])
+    expect((await call(getAnalysis, 'GET', '/x', { cookie: bob.cookie, params: { id: done.id } })).status).toBe(404)
+    setEnv({ AI_INLINE_WAIT_MS: undefined })
+  })
+
+  it('discarding a running analysis stops the model and keeps it discarded', async () => {
+    setEnv({ AI_PROVIDER: 'ollama', AI_INLINE_WAIT_MS: '10' })
+    let seen: AbortSignal | null | undefined
+    vi.stubGlobal('fetch', vi.fn(async (_u: string, init: RequestInit) => {
+      seen = init.signal
+      return stream(JSON.stringify(answer), 150, init.signal)
+    }))
+    const r = await call(analyze, 'POST', '/x', { cookie: alice.cookie, body: form(jpeg) })
+    expect(r.status).toBe(202)
+    expect((await call(discard, 'DELETE', '/x', { cookie: alice.cookie, params: { id: r.json.analysis.id } })).status).toBe(200)
+    expect(seen?.aborted).toBe(true)
+    await new Promise((r) => setTimeout(r, 250))
+    const [row] = await h.db.select().from(aiAnalyses).where(eq(aiAnalyses.id, r.json.analysis.id))
+    expect(row.status).toBe('discarded')
+    setEnv({ AI_INLINE_WAIT_MS: undefined })
+  })
+})
+
 describe('admin sets up the provider in the app', () => {
   it('stores it, keeps the key secret, lets only the admin change it and can go back to the environment', async () => {
     const { GET: getCfg, PUT: putCfg, DELETE: resetCfg } = await import('@/app/api/v1/admin/ai/route')

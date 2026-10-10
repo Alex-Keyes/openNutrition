@@ -27,7 +27,7 @@ export class AiProviderError extends Error {
   }
 }
 
-async function post(url: string, body: unknown, signal: AbortSignal, headers: Record<string, string> = {}) {
+async function send(url: string, body: unknown, signal: AbortSignal, headers: Record<string, string> = {}) {
   let res: Response
   try {
     res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), signal })
@@ -39,7 +39,11 @@ async function post(url: string, body: unknown, signal: AbortSignal, headers: Re
     const text = (await res.text().catch(() => '')).slice(0, 200)
     throw new AiProviderError(res.status === 404 ? 'unavailable' : 'bad_response', `The AI provider answered HTTP ${res.status} ${text}`)
   }
-  return res.json() as Promise<Record<string, unknown>>
+  return res
+}
+
+async function post(url: string, body: unknown, signal: AbortSignal, headers: Record<string, string> = {}) {
+  return (await send(url, body, signal, headers)).json() as Promise<Record<string, unknown>>
 }
 
 /** Where photos go. From the environment, or set by the admin in the app (which then wins). */
@@ -74,14 +78,44 @@ function ollama(c: AiConfig): VisionProvider {
     model: c.ollamaModel,
     thirdParty: c.thirdParty,
     async analyze(img, signal) {
-      const r = await post(
+      // Streamed: a vision model on a small CPU can need several minutes, and a single
+      // unstreamed answer would run into Node's 5-minute wait for response headers.
+      const res = await send(
         `${base}/api/chat`,
-        { model: c.ollamaModel, stream: false, format: analysisJsonSchema, options: { temperature: 0 }, messages: [{ role: 'user', content: PROMPT, images: [img] }] },
+        { model: c.ollamaModel, stream: true, format: analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: PROMPT, images: [img] }] },
         signal,
       )
-      const msg = r.message as { content?: string } | undefined
-      if (!msg?.content) throw new AiProviderError('bad_response', 'Ollama returned no message')
-      return msg.content
+      let out = ''
+      let buf = ''
+      const take = (line: string) => {
+        if (!line.trim()) return
+        let j: { message?: { content?: string }; error?: string }
+        try {
+          j = JSON.parse(line)
+        } catch {
+          throw new AiProviderError('bad_response', 'Ollama sent something that is not JSON')
+        }
+        if (j.error) throw new AiProviderError('bad_response', `Ollama: ${j.error}`.slice(0, 200))
+        out += j.message?.content ?? ''
+      }
+      const dec = new TextDecoder()
+      try {
+        for await (const chunk of res.body ?? []) {
+          buf += dec.decode(chunk, { stream: true })
+          let i
+          while ((i = buf.indexOf('\n')) >= 0) {
+            take(buf.slice(0, i))
+            buf = buf.slice(i + 1)
+          }
+        }
+      } catch (e) {
+        if (e instanceof AiProviderError) throw e
+        if (signal.aborted) throw new AiProviderError('timeout', 'The AI provider did not answer in time')
+        throw new AiProviderError('unavailable', `The connection to Ollama broke off (${(e as Error).message})`)
+      }
+      take(buf)
+      if (!out) throw new AiProviderError('bad_response', 'Ollama returned no message')
+      return out
     },
     async ping(signal) {
       try {

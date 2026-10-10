@@ -1,4 +1,6 @@
 import { analyzeMealPhoto } from '@/modules/ai/service'
+import { sendTo } from '@/modules/push/service'
+import { translator } from '@/i18n'
 import { withUser } from '@/server/api'
 import { config } from '@/server/config'
 import { HttpError, json, limit, route } from '@/server/http'
@@ -19,6 +21,13 @@ export const POST = route(async (req) => {
   const file = form.get('photo')
   if (!(file instanceof File)) throw new HttpError(400, 'invalid_upload', 'Missing field "photo"')
   if (file.size > max) throw new HttpError(413, 'too_large', `The photo is larger than ${config().MAX_UPLOAD_MB} MB`)
-  const analysis = await analyzeMealPhoto(db, user, Buffer.from(await file.arrayBuffer()))
-  return json({ analysis }, { status: 201 })
+  const { analysis, done } = await analyzeMealPhoto(db, user, Buffer.from(await file.arrayBuffer()), {
+    // a slow model finished after the page stopped waiting: tell the phone
+    onLate: (a) => {
+      if (a.status !== 'done' && a.status !== 'failed') return
+      const t = translator(user.locale)
+      void sendTo(db, user.id, { title: t('photo.title'), body: t(a.status === 'done' ? 'photo.push.done' : 'photo.push.failed'), tag: `photo-${a.id}`, url: `/photo?a=${a.id}` }).catch(() => {})
+    },
+  })
+  return json({ analysis }, { status: done ? 201 : 202 })
 })

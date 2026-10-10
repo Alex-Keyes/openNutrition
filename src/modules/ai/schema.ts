@@ -44,7 +44,7 @@ export const analysisJsonSchema = {
         required: ['name', 'searchTerms', 'estimatedGrams', 'portionDescription', 'confidence', 'notes'],
         properties: {
           name: { type: 'string' },
-          searchTerms: { type: 'array', items: { type: 'string' }, maxItems: 5 },
+          searchTerms: { type: 'array', items: { type: 'string' }, maxItems: 3 },
           estimatedGrams: { type: ['number', 'null'] },
           portionDescription: { type: ['string', 'null'] },
           confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
@@ -52,7 +52,7 @@ export const analysisJsonSchema = {
         },
       },
     },
-    uncertainties: { type: 'array', items: { type: 'string' }, maxItems: 10 },
+    uncertainties: { type: 'array', items: { type: 'string' }, maxItems: 4 },
   },
 } as const
 
@@ -61,11 +61,15 @@ export const PROMPT = `You look at a photo of a meal and list the separate foods
 Rules:
 - Answer with JSON only, matching the given schema.
 - One entry per distinct food or drink. Name generic foods in plain English ("cooked white rice", "grilled chicken breast", "banana").
-- searchTerms: up to 5 alternative names useful for searching a food database, most specific first.
+- A composed dish (pizza, burger, sandwich, lasagne, mixed salad, soup) is ONE entry. Do not list its crust, sauce, cheese or toppings separately.
+- Never list plates, cutlery, packaging or the same food twice.
+- searchTerms: up to 3 other names useful for searching a food database, most specific first, no repeats.
 - estimatedGrams: your rough estimate of the edible weight visible in the photo, or null if you cannot judge it. A photo never shows exact weights; give a single best guess, not a range.
+- portionDescription: a few words ("one slice", "half a plate") or null.
 - confidence: how sure you are about what the food IS (not its weight).
+- notes: null unless something matters for logging it, then one short sentence.
 - Do NOT give calories, macros or any nutrient values.
-- List hidden or ambiguous things (oil, sauces, dressings, sugar in drinks, portion size behind other food) in uncertainties.
+- List hidden or ambiguous things (oil, sauces, dressings, sugar in drinks, portion size behind other food) in uncertainties, at most 4 short items.
 - If the photo does not show food, set isFood to false and foods to [].`
 
 /** Parse and validate a raw model answer (string or object). Throws with a short reason. */

@@ -85,7 +85,33 @@ export async function purgeExpiredPhotos(db: Db) {
   return expired.length
 }
 
-export async function analyzeMealPhoto(db: Db, user: User, file: Buffer) {
+/** Local models on a small CPU are slow; give them at least this long. */
+const LOCAL_MIN_TIMEOUT_MS = 600_000
+
+/** Analyses still waiting for the provider, so discarding one also stops the model. */
+const running = new Map<string, AbortController>()
+
+function timeoutFor(providerId: string) {
+  return providerId === 'ollama' ? Math.max(config().AI_TIMEOUT_MS, LOCAL_MIN_TIMEOUT_MS) : config().AI_TIMEOUT_MS
+}
+
+/** Models (small local ones especially) sometimes repeat an item; keep the first of each. */
+function dedupe(foods: AiCandidate[]): AiCandidate[] {
+  const seen = new Set<string>()
+  return foods.filter((f) => {
+    const k = f.name.toLowerCase().replace(/\s+/g, ' ').trim()
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}
+
+/**
+ * Start an analysis. It runs as a job: when the provider answers within a few seconds the
+ * finished analysis comes back directly; a slow (local) model answers later and the client
+ * polls `GET /api/v1/ai/analyses/{id}`, which shows status "pending" until then.
+ */
+export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: { wait?: number; onLate?: (a: Analysis) => void } = {}) {
   const provider = visionProvider((await loadAiConfig(db)).cfg)
   if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo analysis is not set up on this server. Add the foods manually.')
   if (provider.thirdParty && !user.settings.aiPhotoConsent)
@@ -93,8 +119,9 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer) {
   await purgeExpiredPhotos(db).catch(() => {})
 
   const jpeg = await processMealPhoto(file, config().MAX_UPLOAD_MB * 1048576)
-  const signal = AbortSignal.timeout(config().AI_TIMEOUT_MS)
   const id = crypto.randomUUID()
+  const cancel = new AbortController()
+  const signal = AbortSignal.any([cancel.signal, AbortSignal.timeout(timeoutFor(provider.id))])
   const retention = user.settings.photoRetentionDays
   let imagePath: string | null = null
   if (retention > 0) {
@@ -102,23 +129,39 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer) {
     imagePath = path.join(photoDir(user.id), `${id}.jpg`)
     await writeFile(imagePath, jpeg, { mode: 0o600 })
   }
-  const base = { id, userId: user.id, provider: provider.id, model: provider.model, imagePath, imageExpiresAt: imagePath ? new Date(Date.now() + retention * 86_400_000) : null }
+  const [pending] = await db
+    .insert(aiAnalyses)
+    .values({ id, userId: user.id, provider: provider.id, model: provider.model, status: 'pending', imagePath, imageExpiresAt: imagePath ? new Date(Date.now() + retention * 86_400_000) : null })
+    .returning()
 
-  let parsed
-  try {
-    parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal))
-  } catch (e) {
-    const message = e instanceof AiProviderError ? e.message : (e as Error).message
-    await db.insert(aiAnalyses).values({ ...base, status: 'failed', error: message.slice(0, 500) })
-    const status = e instanceof AiProviderError ? (e.kind === 'timeout' ? 504 : e.kind === 'unavailable' ? 503 : 502) : 502
-    throw new HttpError(status, e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response', message + '. You can still add the foods manually.', { analysisId: id })
+  running.set(id, cancel)
+  const job = (async () => {
+    let parsed
+    try {
+      parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal))
+    } catch (e) {
+      const message = e instanceof AiProviderError ? e.message : (e as Error).message
+      const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: message.slice(0, 500) }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()
+      const status = e instanceof AiProviderError ? (e.kind === 'timeout' ? 504 : e.kind === 'unavailable' ? 503 : 502) : 502
+      return { row, error: new HttpError(status, e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response', message + '. You can still add the foods manually.', { analysisId: id }) }
+    }
+    const candidates: CandidateWithMatches[] = []
+    for (const c of dedupe(parsed.foods)) candidates.push({ ...c, matches: (await matchCandidate(db, user.id, c)).map((f) => matchDto(foodDto(f))) })
+    const result = { isFood: parsed.isFood, uncertainties: parsed.uncertainties, candidates }
+    // a user who discarded it while it was running keeps it discarded
+    const [row] = await db.update(aiAnalyses).set({ status: 'done', result }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()
+    return { row: row ?? pending, error: null }
+  })().finally(() => running.delete(id))
+
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const settled = await Promise.race([job, new Promise<null>((r) => (timer = setTimeout(() => r(null), opts.wait ?? config().AI_INLINE_WAIT_MS)))])
+  clearTimeout(timer)
+  if (!settled) {
+    job.then((j) => j.row && opts.onLate?.(j.row)).catch(() => {})
+    return { analysis: analysisDto(pending), done: false }
   }
-
-  const candidates: CandidateWithMatches[] = []
-  for (const c of parsed.foods) candidates.push({ ...c, matches: (await matchCandidate(db, user.id, c)).map((f) => matchDto(foodDto(f))) })
-  const result = { isFood: parsed.isFood, uncertainties: parsed.uncertainties, candidates }
-  const [row] = await db.insert(aiAnalyses).values({ ...base, status: 'done', result }).returning()
-  return analysisDto(row)
+  if (settled.error) throw settled.error
+  return { analysis: analysisDto(settled.row), done: true }
 }
 
 export function analysisDto(a: Analysis) {
@@ -130,6 +173,10 @@ export async function getAnalysis(db: Db, userId: string, id: string): Promise<A
   if (!z.uuid().safeParse(id).success) throw notFound('analysis')
   const [a] = await db.select().from(aiAnalyses).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.userId, userId))).limit(1)
   if (!a) throw notFound('analysis')
+  if (a.status === 'pending' && Date.now() - a.createdAt.getTime() > timeoutFor(a.provider) + 60_000) {
+    const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: 'The analysis was interrupted. Try the photo again.' }).where(eq(aiAnalyses.id, a.id)).returning()
+    return row
+  }
   return a
 }
 
@@ -166,6 +213,7 @@ export async function confirmAnalysis(db: Db, user: User, id: string, input: z.i
 
 export async function discardAnalysis(db: Db, userId: string, id: string) {
   const a = await getAnalysis(db, userId, id)
+  running.get(a.id)?.abort()
   if (a.imagePath) await rm(a.imagePath, { force: true })
   await db.update(aiAnalyses).set({ status: a.status === 'confirmed' ? 'confirmed' : 'discarded', imagePath: null, imageExpiresAt: null }).where(eq(aiAnalyses.id, a.id))
 }

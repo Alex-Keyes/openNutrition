@@ -40,6 +40,8 @@ const schema = z.object({
   OPENAI_COMPAT_API_KEY: z.string().optional(),
   OPENAI_COMPAT_MODEL: z.string().optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
+  /** how long the upload waits for the answer before the page switches to polling */
+  AI_INLINE_WAIT_MS: z.coerce.number().int().min(0).default(20000),
   AI_IS_THIRD_PARTY: bool(false),
 
   UPLOAD_DIR: z.string().default('./uploads'),

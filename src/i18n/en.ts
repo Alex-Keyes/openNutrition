@@ -211,6 +211,10 @@ const en = {
   'photo.notFood': 'This does not look like food. Try another photo, or add the meal manually.',
   'photo.fallback': 'Add manually instead',
   'photo.grams': 'grams (estimate)',
+  'photo.slow': 'This is taking a bit longer. You can leave this page and come back later.',
+  'photo.slowLocal': 'The AI runs on your own server, which usually takes 1 to 3 minutes. Feel free to leave: with notifications on, we will tell you when the result is in.',
+  'photo.push.done': 'Your meal photo is ready. Tap to review it.',
+  'photo.push.failed': 'The photo analysis did not work out. Tap to try again.',
 
   'supp.title': 'Supplements',
   'supp.stack': 'Your stack',

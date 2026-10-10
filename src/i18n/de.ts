@@ -212,6 +212,10 @@ const de: Record<MessageKey, string> = {
   'photo.notFood': 'Das sieht nicht nach Essen aus. Versuch ein anderes Foto oder trag die Mahlzeit von Hand ein.',
   'photo.fallback': 'Stattdessen von Hand eintragen',
   'photo.grams': 'Gramm (geschätzt)',
+  'photo.slow': 'Das dauert gerade etwas länger. Du kannst die Seite verlassen und später hierher zurückkommen.',
+  'photo.slowLocal': 'Die KI läuft auf deinem eigenen Server, das dauert meist 1 bis 3 Minuten. Du kannst die Seite verlassen: mit eingeschalteten Mitteilungen melden wir uns, sobald das Ergebnis da ist.',
+  'photo.push.done': 'Dein Essensfoto ist ausgewertet. Tippe zum Prüfen.',
+  'photo.push.failed': 'Die Fotoanalyse hat nicht geklappt. Tippe, um es nochmal zu versuchen.',
 
   'supp.title': 'Supplements',
   'supp.stack': 'Dein Stack',
