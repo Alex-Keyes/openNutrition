@@ -66,6 +66,12 @@ describe('USDA FoodData Central normalisation', () => {
     const withEnergy = out.filter((f: { nutrients: { energy?: number } } | null) => f?.nutrients.energy !== undefined).length
     expect(withEnergy / out.length).toBeGreaterThan(0.8)
   })
+  it('derives density only from measured volume portions', () => {
+    const milk = normalizeFdcFood({ fdcId: 2, description: 'Milk', foodNutrients: [], foodPortions: [{ id: 1, amount: 1, measureUnit: { name: 'cup' }, gramWeight: 244 }] })!
+    expect(milk.density).toBeCloseTo(1.031, 2)
+    const bread = normalizeFdcFood({ fdcId: 3, description: 'Bread', foodNutrients: [], foodPortions: [{ id: 1, amount: 1, measureUnit: { name: 'slice' }, gramWeight: 30 }] })!
+    expect(bread.density).toBeNull()
+  })
   it('reads the flattened API search shape', () => {
     const f = normalizeFdcFood({ fdcId: 1, description: 'X', foodNutrients: [{ nutrientId: 1008, unitName: 'KCAL', value: 50 }, { nutrientId: 1087, unitName: 'MG', value: 12 }, { nutrientId: 1114, unitName: 'UG', value: 2 }] })!
     expect(f.nutrients).toEqual({ energy: 50, calcium: 12, vitamin_d: 2 })

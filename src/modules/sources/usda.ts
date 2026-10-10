@@ -131,6 +131,7 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
   if (food.servingSize > 0 && (su === 'g' || su === 'grm' || liquid)) {
     servings.unshift({ id: 'label', label: String(food.householdServingFullText || `${food.servingSize} ${liquid ? 'ml' : 'g'}`).slice(0, 80), quantity: food.servingSize, unit: liquid ? 'ml' : 'g' })
   }
+  const density = densityFromPortions(food.foodPortions)
   const bc = food.gtinUpc ? normalizeBarcode(String(food.gtinUpc)) : null
   const quality: string[] = []
   if (Object.keys(nutrients).length === 0) quality.push('no_nutrition_data')
@@ -146,7 +147,7 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     basisUnit: liquid ? 'ml' : 'g',
     nutrients,
     nutrientFlags: flags,
-    density: null,
+    density,
     servings,
     defaultServingId: servings[0]?.id ?? null,
     packageQuantity: null,
@@ -161,6 +162,25 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     qualityFlags: quality,
     sourceUpdatedAt: food.publicationDate ? new Date(food.publicationDate) : null,
   }
+}
+
+/** ml per household volume unit used in FDC portions */
+const VOLUME_ML: Record<string, number> = { cup: 236.5882365, tablespoon: 14.78676478125, tbsp: 14.78676478125, teaspoon: 4.92892159375, tsp: 4.92892159375, 'fl oz': 29.5735295625, milliliter: 1, ml: 1, liter: 1000, l: 1000 }
+
+/**
+ * g per ml from a measured portion ("1 cup = 244 g"). USDA weighs these portions, so the
+ * density is derived from data, not assumed. Implausible values are ignored.
+ */
+export function densityFromPortions(portions: any[] | undefined): number | null {
+  for (const p of portions ?? []) {
+    const unit = String(p?.measureUnit?.name ?? p?.measureUnit?.abbreviation ?? '').toLowerCase()
+    const ml = VOLUME_ML[unit]
+    const amount = Number(p?.amount ?? p?.value)
+    if (!ml || !(amount > 0) || !(p?.gramWeight > 0)) continue
+    const d = p.gramWeight / (amount * ml)
+    if (d > 0.2 && d < 2.5) return Math.round(d * 1000) / 1000
+  }
+  return null
 }
 
 const throttle = new ProviderThrottle('USDA FoodData Central', 30, 60_000)
