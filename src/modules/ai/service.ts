@@ -1,0 +1,168 @@
+// Meal-photo analysis workflow:
+//   photo -> provider -> strict schema -> catalogue matches -> editable confirmation -> diary.
+// Nothing reaches the diary without the user confirming. Quantities are estimates and every
+// entry created from a photo is flagged as estimated. Nutrients come from the catalogue.
+
+import { mkdir, rm, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { and, eq, isNotNull, lt } from 'drizzle-orm'
+import { z } from 'zod'
+import type { Db } from '@/db'
+import { aiAnalyses } from '@/db/schema'
+import { config } from '@/server/config'
+import { HttpError, notFound } from '@/server/http'
+import type { User } from '@/server/session'
+import { addEntry, entryDto } from '../diary/service'
+import { foodDto, searchFoods, type Food } from '../foods/service'
+import { processMealPhoto } from './image'
+import { AiProviderError, visionProvider } from './providers'
+import { parseAnalysis, type AiCandidate } from './schema'
+
+export type Analysis = typeof aiAnalyses.$inferSelect
+
+export interface CandidateWithMatches extends AiCandidate {
+  matches: ReturnType<typeof matchDto>[]
+}
+
+function matchDto(f: ReturnType<typeof foodDto>) {
+  return {
+    id: f.id,
+    name: f.name,
+    brand: f.brand,
+    source: f.source,
+    basisUnit: f.basisUnit,
+    nutrients: f.nutrients,
+    servings: f.servings,
+    defaultServingId: f.defaultServingId,
+    completeness: f.completeness,
+  }
+}
+
+function photoDir(userId: string) {
+  return path.join(config().UPLOAD_DIR, 'meal-photos', userId)
+}
+
+let pingCache: { at: number; ok: boolean } | null = null
+
+export async function aiStatus(user: User) {
+  const p = visionProvider()
+  if (!p) return { enabled: false, available: false, provider: 'none', model: null, thirdParty: false, consentRequired: false }
+  if (!pingCache || Date.now() - pingCache.at > 30_000) pingCache = { at: Date.now(), ok: await p.ping(AbortSignal.timeout(2500)) }
+  return {
+    enabled: true,
+    available: pingCache.ok,
+    provider: p.id,
+    model: p.model,
+    thirdParty: p.thirdParty,
+    consentRequired: p.thirdParty && !user.settings.aiPhotoConsent,
+    photoRetentionDays: user.settings.photoRetentionDays,
+  }
+}
+
+/** Find catalogue candidates for one AI guess: the name first, then its search terms. */
+async function matchCandidate(db: Db, userId: string, c: AiCandidate): Promise<Food[]> {
+  const seen = new Map<string, Food>()
+  for (const q of [c.name, ...c.searchTerms].slice(0, 4)) {
+    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 4, complete: false, source: undefined, hasBarcode: undefined })
+    for (const f of r.items) if (!seen.has(f.id)) seen.set(f.id, f)
+    if (seen.size >= 5) break
+  }
+  return [...seen.values()].slice(0, 5)
+}
+
+export async function purgeExpiredPhotos(db: Db) {
+  const expired = await db
+    .select({ id: aiAnalyses.id, imagePath: aiAnalyses.imagePath })
+    .from(aiAnalyses)
+    .where(and(isNotNull(aiAnalyses.imagePath), lt(aiAnalyses.imageExpiresAt, new Date())))
+  for (const e of expired) {
+    if (e.imagePath) await rm(e.imagePath, { force: true })
+    await db.update(aiAnalyses).set({ imagePath: null, imageExpiresAt: null }).where(eq(aiAnalyses.id, e.id))
+  }
+  return expired.length
+}
+
+export async function analyzeMealPhoto(db: Db, user: User, file: Buffer) {
+  const provider = visionProvider()
+  if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo analysis is not set up on this server. Add the foods manually.')
+  if (provider.thirdParty && !user.settings.aiPhotoConsent)
+    throw new HttpError(412, 'consent_required', 'This server sends photos to an external AI provider. Confirm in Settings before using photo analysis.')
+  await purgeExpiredPhotos(db).catch(() => {})
+
+  const jpeg = await processMealPhoto(file, config().MAX_UPLOAD_MB * 1048576)
+  const signal = AbortSignal.timeout(config().AI_TIMEOUT_MS)
+  const id = crypto.randomUUID()
+  const retention = user.settings.photoRetentionDays
+  let imagePath: string | null = null
+  if (retention > 0) {
+    await mkdir(photoDir(user.id), { recursive: true })
+    imagePath = path.join(photoDir(user.id), `${id}.jpg`)
+    await writeFile(imagePath, jpeg, { mode: 0o600 })
+  }
+  const base = { id, userId: user.id, provider: provider.id, model: provider.model, imagePath, imageExpiresAt: imagePath ? new Date(Date.now() + retention * 86_400_000) : null }
+
+  let parsed
+  try {
+    parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal))
+  } catch (e) {
+    const message = e instanceof AiProviderError ? e.message : (e as Error).message
+    await db.insert(aiAnalyses).values({ ...base, status: 'failed', error: message.slice(0, 500) })
+    const status = e instanceof AiProviderError ? (e.kind === 'timeout' ? 504 : e.kind === 'unavailable' ? 503 : 502) : 502
+    throw new HttpError(status, e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response', message + '. You can still add the foods manually.', { analysisId: id })
+  }
+
+  const candidates: CandidateWithMatches[] = []
+  for (const c of parsed.foods) candidates.push({ ...c, matches: (await matchCandidate(db, user.id, c)).map((f) => matchDto(foodDto(f))) })
+  const result = { isFood: parsed.isFood, uncertainties: parsed.uncertainties, candidates }
+  const [row] = await db.insert(aiAnalyses).values({ ...base, status: 'done', result }).returning()
+  return analysisDto(row)
+}
+
+export function analysisDto(a: Analysis) {
+  const { userId: _u, imagePath, ...rest } = a
+  return { ...rest, hasPhoto: !!imagePath }
+}
+
+export async function getAnalysis(db: Db, userId: string, id: string): Promise<Analysis> {
+  if (!z.uuid().safeParse(id).success) throw notFound('analysis')
+  const [a] = await db.select().from(aiAnalyses).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.userId, userId))).limit(1)
+  if (!a) throw notFound('analysis')
+  return a
+}
+
+export const confirmSchema = z.object({
+  date: z.iso.date(),
+  mealSlot: z.string().min(1).max(32),
+  items: z
+    .array(
+      z.union([
+        z.object({ foodId: z.uuid(), amount: z.number().positive().max(10000), unit: z.string().min(1).max(40) }),
+        // a food the catalogue does not have: the user types the nutrients
+        z.object({ custom: z.object({ name: z.string().trim().min(1).max(200), nutrients: z.record(z.string(), z.number().min(0).max(100000)) }) }),
+      ]),
+    )
+    .min(1)
+    .max(20),
+})
+
+/** The user-reviewed result becomes diary entries, flagged as estimated. */
+export async function confirmAnalysis(db: Db, user: User, id: string, input: z.infer<typeof confirmSchema>) {
+  const a = await getAnalysis(db, user.id, id)
+  if (a.status !== 'done') throw new HttpError(409, 'not_confirmable', a.status === 'confirmed' ? 'This analysis was already saved' : 'This analysis cannot be saved')
+  const entries = []
+  for (const item of input.items) {
+    const e =
+      'foodId' in item
+        ? await addEntry(db, user, { date: input.date, mealSlot: input.mealSlot, foodId: item.foodId, amount: item.amount, unit: item.unit, sourceKind: 'ai_photo', estimated: true, aiAnalysisId: a.id })
+        : await addEntry(db, user, { date: input.date, mealSlot: input.mealSlot, custom: item.custom, amount: 1, unit: 'serving', sourceKind: 'ai_photo', estimated: true, aiAnalysisId: a.id })
+    entries.push(entryDto(e))
+  }
+  await db.update(aiAnalyses).set({ status: 'confirmed', confirmedAt: new Date() }).where(eq(aiAnalyses.id, a.id))
+  return entries
+}
+
+export async function discardAnalysis(db: Db, userId: string, id: string) {
+  const a = await getAnalysis(db, userId, id)
+  if (a.imagePath) await rm(a.imagePath, { force: true })
+  await db.update(aiAnalyses).set({ status: a.status === 'confirmed' ? 'confirmed' : 'discarded', imagePath: null, imageExpiresAt: null }).where(eq(aiAnalyses.id, a.id))
+}
