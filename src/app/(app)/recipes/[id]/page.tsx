@@ -1,0 +1,162 @@
+'use client'
+// Recipe editor. Nutrition is computed from the ingredients (live here with the same engine
+// the server uses), never typed in.
+import { useParams, useRouter } from 'next/navigation'
+import { useMemo, useState } from 'react'
+import { useApp } from '@/components/AppProvider'
+import { FoodPicker } from '@/components/FoodPicker'
+import { NutrientRows } from '@/components/NutrientRows'
+import Icon from '@/components/Icon'
+import { ErrorBox, Header, NumberInput, Skeleton, toast } from '@/components/ui'
+import { defaultAmount, unitOptions } from '@/components/units'
+import { sheetFoodFromFood } from '@/components/FoodSheet'
+import { api, invalidate, useApi } from '@/lib/client/api'
+import { computeRecipe, type NutritionBasis } from '@/lib/nutrients/calc'
+import { CORE_CODES } from '@/lib/nutrients/registry'
+import type { Food } from '@/lib/client/types'
+
+interface Ing {
+  key: string
+  foodId: string
+  name: string
+  brand: string | null
+  basis: NutritionBasis
+  amount: number | null
+  unit: string
+}
+
+interface RecipeDto {
+  id: string
+  name: string
+  servings: number
+  cookedWeightG: number | null
+  notes: string | null
+  ingredients: { id: string; foodId: string | null; amount: number; unit: string; name: string; brand: string | null; snapshot: { basisUnit: 'g' | 'ml' | 'serving'; nutrients: Food['nutrients']; flags: Food['nutrientFlags']; density: number | null; servings: Food['servings']; defaultServingId: string | null; packageQuantity: { quantity: number; unit: 'g' | 'ml' } | null } }[]
+}
+
+export default function RecipePage() {
+  const { id } = useParams<{ id: string }>()
+  const isNew = id === 'new'
+  const { t } = useApp()
+  const r = useApi<{ recipe: RecipeDto }>(isNew ? null : `/api/v1/recipes/${id}`)
+  if (!isNew && r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
+  if (!isNew && !r.data) return <Skeleton h={300} />
+  return <Editor key={id} recipe={r.data?.recipe ?? null} />
+}
+
+function Editor({ recipe }: { recipe: RecipeDto | null }) {
+  const { t, fmt, user } = useApp()
+  const router = useRouter()
+  const imperial = user.unitSystem === 'imperial'
+  const [name, setName] = useState(recipe?.name ?? '')
+  const [servings, setServings] = useState<number | null>(recipe?.servings ?? 2)
+  const [cooked, setCooked] = useState<number | null>(recipe?.cookedWeightG ?? null)
+  const [ings, setIngs] = useState<Ing[]>(
+    () =>
+      recipe?.ingredients
+        .filter((i) => i.foodId)
+        .map((i) => ({ key: i.id, foodId: i.foodId!, name: i.name, brand: i.brand, basis: { ...i.snapshot }, amount: i.amount, unit: i.unit })) ?? [],
+  )
+  const [picking, setPicking] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const calc = useMemo(() => {
+    const valid = ings.filter((i) => i.amount)
+    if (!valid.length || !servings) return null
+    try {
+      return computeRecipe(valid.map((i) => ({ food: i.basis, quantity: { amount: i.amount!, unit: i.unit } })), { servings, cookedWeightG: cooked })
+    } catch (e) {
+      return { error: (e as Error).message }
+    }
+  }, [ings, servings, cooked])
+
+  function add(f: Food) {
+    const basis = sheetFoodFromFood(f).basis
+    const d = defaultAmount(basis, imperial)
+    setIngs((s) => [...s, { key: crypto.randomUUID(), foodId: f.id, name: f.name, brand: f.brand, basis, amount: d.unit.startsWith('serving') ? 1 : d.amount, unit: d.unit }])
+    setPicking(false)
+  }
+
+  async function save() {
+    if (!servings) return
+    setBusy(true)
+    const body = { name: name.trim(), servings, cookedWeightG: cooked, ingredients: ings.filter((i) => i.amount).map((i) => ({ foodId: i.foodId, amount: i.amount!, unit: i.unit })) }
+    try {
+      if (recipe) await api(`/api/v1/recipes/${recipe.id}`, { method: 'PUT', body })
+      else await api('/api/v1/recipes', { body })
+      invalidate('/api/v1/recipes')
+      toast(t('common.saved'))
+      router.back()
+    } catch (e) {
+      toast((e as Error).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (!recipe || !confirm(t('common.confirmDelete'))) return
+    await api(`/api/v1/recipes/${recipe.id}`, { method: 'DELETE' })
+    invalidate('/api/v1/recipes')
+    toast(t('recipe.deleted'))
+    router.back()
+  }
+
+  return (
+    <>
+      <Header title={recipe ? recipe.name : t('recipe.new')} back={{ label: t('common.back'), onClick: () => router.back() }} />
+      <div className="card">
+        <label className="lbl" htmlFor="r-name">{t('recipe.name')}</label>
+        <input id="r-name" className="field on2 mb-3" value={name} onChange={(e) => setName(e.target.value)} />
+        <div className="form-grid">
+          <div>
+            <label className="lbl" htmlFor="r-serv">{t('recipe.servings')}</label>
+            <NumberInput id="r-serv" className="field on2" value={servings} onChange={setServings} />
+          </div>
+          <div>
+            <label className="lbl" htmlFor="r-cooked">{t('recipe.cookedWeight')}</label>
+            <NumberInput id="r-cooked" className="field on2" value={cooked} onChange={setCooked} placeholder={t('common.optional')} />
+          </div>
+        </div>
+        <p className="small muted mt-2">{t('recipe.cookedWeightHint')}</p>
+      </div>
+
+      <div className="sec-t"><span>{t('recipe.ingredients')}</span></div>
+      <section className="sect-b mb-3">
+        {ings.map((i) => (
+          <div key={i.key} className="lrow flex-wrap">
+            <span className="lrow-m basis-full">
+              <span className="lrow-t truncate">{i.name}</span>
+              {i.brand && <span className="lrow-s">{i.brand}</span>}
+            </span>
+            <div className="flex gap-2 w-full items-center">
+              <NumberInput className="field on2 !py-2" value={i.amount} onChange={(v) => setIngs((s) => s.map((x) => (x.key === i.key ? { ...x, amount: v } : x)))} ariaLabel={t('food.amount')} />
+              <select className="field on2 !py-2" value={i.unit} aria-label={t('food.unit')} onChange={(e) => setIngs((s) => s.map((x) => (x.key === i.key ? { ...x, unit: e.target.value } : x)))}>
+                {unitOptions(i.basis, t, imperial).map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
+              </select>
+              <button className="iconbtn flex-none" onClick={() => setIngs((s) => s.filter((x) => x.key !== i.key))} aria-label={t('common.delete')}><Icon name="trash" /></button>
+            </div>
+          </div>
+        ))}
+        <button className="lrow tap text-acc" onClick={() => setPicking(true)}><Icon name="plusCircle" /> <span className="lrow-t">{t('recipe.addIngredient')}</span></button>
+      </section>
+
+      {calc && 'error' in calc && <p className="small text-danger mb-3" role="alert">{calc.error}</p>}
+      {calc && !('error' in calc) && (
+        <div className="card">
+          <h2 className="flex justify-between">
+            <span>{t('recipe.perPortion')}</span>
+            <span>{t('recipe.total')}: {calc.total.energy !== undefined ? fmt.energy(calc.total.energy) : '?'}{calc.weightG ? ` · ${fmt.grams(calc.weightG)}` : ''}</span>
+          </h2>
+          <div className="text-[28px] font-semibold num mb-2">{calc.perServing.energy !== undefined ? fmt.energy(calc.perServing.energy) : '?'}</div>
+          <NutrientRows nutrients={calc.perServing} flags={calc.flags} codes={CORE_CODES} />
+        </div>
+      )}
+      {!ings.length && <p className="small muted mb-3">{t('recipe.empty')}</p>}
+
+      <button className="btn primary mb-2" onClick={save} disabled={busy || !name.trim() || !servings || !ings.some((i) => i.amount)}>{t('common.save')}</button>
+      {recipe && <button className="btn danger" onClick={remove}><Icon name="trash" /> {t('common.delete')}</button>}
+      <FoodPicker open={picking} onClose={() => setPicking(false)} onPick={add} />
+    </>
+  )
+}
