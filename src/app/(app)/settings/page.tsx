@@ -2,7 +2,6 @@
 // Settings root: the account card and one row per page, each showing its current value so
 // most questions are answered without opening anything.
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Header, Row, Section } from '@/components/ui'
@@ -16,7 +15,6 @@ import { ringColor, userRings } from '@/lib/client/rings'
 
 export default function SettingsPage() {
   const { t, fmt, user } = useApp()
-  const router = useRouter()
   const targets = useApi<{ current: Targets | null }>('/api/v1/me/targets')
   const ai = useApi<{ enabled: boolean }>('/api/v1/ai/status')
   const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
@@ -25,7 +23,9 @@ export default function SettingsPage() {
     const waiting = pendingOps().length
     if (waiting && !window.confirm(t('sync.logoutPending', { n: waiting }))) return
     await api('/api/v1/auth/logout', { method: 'POST' }).catch(() => {})
-    router.replace('/login')
+    // a full load: nothing of this account stays in memory, and no late request can send the
+    // next sign-in back to this page
+    window.location.replace('/login')
   }
   return (
     <>

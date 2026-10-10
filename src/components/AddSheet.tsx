@@ -89,6 +89,15 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
       toast(errorText(e, t), true)
     }
   }
+  async function takeAll() {
+    try {
+      for (const { i, x } of due.slice(0, 4)) await api('/api/v1/intakes', { body: { supplementId: i.supplementId, servings: x.servings, date: d, scheduledTime: x.time } })
+      invalidate('/api/v1/stack', '/api/v1/diary/', '/api/v1/intakes', '/api/v1/analytics/')
+      toast(t('supp.takenAll', { n: Math.min(due.length, 4) }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   async function saveWeight() {
     if (!weight) return
     try {
@@ -117,7 +126,10 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
 
         {due.length > 0 && (
           <>
-            <div className="sec-t !mt-0"><span>{t('track.due')}</span></div>
+            <div className="sec-t !mt-0">
+              <span>{t('track.due')}</span>
+              {due.length > 1 && <button className="btn plain xs !px-0" onClick={takeAll}><Icon name="checkCircle" /> {t('supp.takeAll', { n: Math.min(due.length, 4) })}</button>}
+            </div>
             <section className="sect-b mb-4">
               {due.slice(0, 4).map(({ i, x }) => (
                 <div key={i.id + x.time} className="lrow">

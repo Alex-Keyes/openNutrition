@@ -9,6 +9,7 @@ import { useApp } from '@/components/AppProvider'
 import { DataTable } from '@/components/charts'
 import { Heatmap, type HeatDay } from '@/components/Heatmap'
 import Icon from '@/components/Icon'
+import { weightTrend } from '@/lib/client/weightTrend'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
 import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -296,6 +297,9 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
     }
   }
   const toKg = (v: number) => (user.unitSystem === 'imperial' ? lbToKg(v) : v)
+  // the trend always looks at six weeks, whatever range the charts show
+  const recent = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(localISO(), -42)}&to=${localISO()}`)
+  const trend = recent.data ? weightTrend(recent.data.items, target, localISO()) : null
 
   async function save() {
     if (!w) return
@@ -342,6 +346,14 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
         empty={t('insights.noWeight')}
         label={t('insights.weight')}
       />
+      {trend && (
+        <p className="small muted mt-1">
+          {Math.abs(trend.perWeek) < 0.05
+            ? t('weight.trendFlat')
+            : t('weight.trend', { v: `${trend.perWeek > 0 ? '+' : '−'}${fmt.num(Math.abs(fmt.weightValue(trend.perWeek)), 1)} ${fmt.weightUnit}` })}
+          {trend.eta && ` · ${t('weight.eta', { date: fmt.date(trend.eta, { day: 'numeric', month: 'long' }) })}`}
+        </p>
+      )}
       <div className="row-between mt-1">
         <OpenGymHint />
         <button className="btn plain xs !px-0 flex-none" onClick={() => setAll(true)}>{t('insights.allWeighIns')} <Icon name="chevronRight" /></button>

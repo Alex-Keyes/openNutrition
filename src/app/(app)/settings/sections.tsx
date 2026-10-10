@@ -7,6 +7,7 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
+import { ensurePush, pushSupported } from '@/lib/client/push'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import { ActivityRings } from '@/components/ActivityRings'
@@ -132,6 +133,12 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
       setBusy(false)
     }
   }
+  // macros as a share of the energy goal (4 / 4 / 9 kcal per g), and whether they add up to it
+  const kcal = vals.energy ? (kj ? vals.energy / 4.184 : vals.energy) : null
+  const macroKcal = { protein: (vals.protein ?? 0) * 4, carbohydrate: (vals.carbohydrate ?? 0) * 4, fat: (vals.fat ?? 0) * 9 }
+  const macroSum = macroKcal.protein + macroKcal.carbohydrate + macroKcal.fat
+  const share = (k: keyof typeof macroKcal) => (kcal && vals[k] ? Math.round((macroKcal[k] / kcal) * 100) : null)
+  const off = kcal && vals.protein && vals.carbohydrate && vals.fat ? Math.round(macroSum - kcal) : null
   const fromLabel = from === today ? t('common.today') : from === addDays(today, -1) ? t('common.yesterday') : fmt.date(from, { day: 'numeric', month: 'short', year: 'numeric' })
   return (
     <>
@@ -143,9 +150,15 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
               <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
               <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
               <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
+              {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
             </label>
           ))}
         </div>
+        {off !== null && (
+          <div className={'sect-f' + (Math.abs(off) > (kcal ?? 0) * 0.08 ? ' !text-[var(--orange)]' : '')}>
+            {Math.abs(off) <= (kcal ?? 0) * 0.08 ? t('settings.macrosFit', { kcal: fmt.num(Math.round(macroSum)) }) : t(off > 0 ? 'settings.macrosOver' : 'settings.macrosUnder', { kcal: fmt.num(Math.abs(off)) })}
+          </div>
+        )}
       </section>
       <section className="sect">
         <div className="sect-b">
@@ -250,12 +263,6 @@ function RingsPage() {
 
 // ------------------------------------------------------------------- drinks --
 
-function urlB64ToUint8Array(b64: string) {
-  const pad = '='.repeat((4 - (b64.length % 4)) % 4)
-  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'))
-  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)))
-}
-
 function DrinksPage() {
   const { t, fmt, user } = useApp()
   const patch = usePatchMe()
@@ -266,7 +273,7 @@ function DrinksPage() {
   const shownGoal = goal ?? cur?.water ?? null
   const r = user.settings.waterReminders ?? { enabled: false, from: '09:00', to: '21:00', everyMin: 120 }
   const [busy, setBusy] = useState(false)
-  const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  const supported = pushSupported()
   const standaloneIOS = typeof window !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches
 
   async function saveGoal() {
@@ -284,14 +291,7 @@ function DrinksPage() {
     if (!on) return patch({ settings: { waterReminders: { ...r, enabled: false } } })
     setBusy(true)
     try {
-      if (!supported) throw new Error(t('drinks.push.unsupported'))
-      const perm = await Notification.requestPermission()
-      if (perm !== 'granted') throw new Error(t('drinks.push.denied'))
-      const reg = await navigator.serviceWorker.ready
-      const key = push.data?.publicKey ?? (await api<{ publicKey: string }>('/api/v1/push')).publicKey
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(key) }))
-      const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
-      await api('/api/v1/push/subscribe', { body: { subscription: { endpoint: json.endpoint, keys: json.keys }, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
+      await ensurePush(t)
       await patch({ settings: { waterReminders: { ...r, enabled: true } } })
       invalidate('/api/v1/push')
       if (!cur?.water) toast(t('drinks.push.needGoal'))

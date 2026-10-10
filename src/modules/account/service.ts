@@ -116,6 +116,7 @@ export const updateMeSchema = z.object({
           everyMin: z.number().int().min(30).max(360),
         })
         .optional(),
+      supplementReminders: z.boolean().optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z

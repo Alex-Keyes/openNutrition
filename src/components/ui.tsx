@@ -316,7 +316,8 @@ type ErrT = (k: 'common.offline' | 'common.error' | 'common.retry' | 'error.prov
  * (e.g. "This analysis was already saved") pass through, and only in English.
  */
 export function errorText(e: unknown, t: ErrT, locale?: string): string {
-  if (!(e instanceof ApiError)) return t('common.error')
+  // our own client-side errors already carry a message in the user's language
+  if (!(e instanceof ApiError)) return e instanceof Error && e.name === 'Error' && e.message ? e.message : t('common.error')
   if (e.offline) return t('common.offline')
   if (e.status === 429 || e.code.endsWith('rate_limited')) return t('error.rateLimited')
   if (e.code.startsWith('provider_') || e.code === 'opengym_unreachable' || e.code.startsWith('off_') || e.code === 'upstream') return t('error.provider')

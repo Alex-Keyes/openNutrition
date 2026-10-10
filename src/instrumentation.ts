@@ -1,12 +1,12 @@
-// Server start-up hook (Next.js): runs the water-reminder loop every five minutes in the Node
-// server. It only sends to users who turned reminders on and have a device subscribed.
+// Server start-up hook (Next.js): runs the reminder loops in the Node server (water every five
+// minutes, supplement doses every minute). Only users who turned them on and have a device.
 export async function register() {
   if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.NODE_ENV === 'test' || process.env.REMINDERS === 'off') return
   const g = globalThis as unknown as { __onReminders?: boolean }
   if (g.__onReminders) return
   g.__onReminders = true
   const { getDb } = await import('./db')
-  const { waterTick } = await import('./modules/push/service')
+  const { supplementTick, waterTick } = await import('./modules/push/service')
   const run = async () => {
     try {
       await waterTick(await getDb())
@@ -14,6 +14,15 @@ export async function register() {
       console.error('water reminders:', (e as Error).message)
     }
   }
+  // doses are due at a minute, so this one looks every minute (cheap: only opted-in users)
+  const runSupp = async () => {
+    try {
+      await supplementTick(await getDb())
+    } catch (e) {
+      console.error('supplement reminders:', (e as Error).message)
+    }
+  }
   setTimeout(run, 30_000)
   setInterval(run, 5 * 60_000)
+  setInterval(runSupp, 60_000)
 }

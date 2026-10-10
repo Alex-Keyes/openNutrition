@@ -301,7 +301,8 @@ export async function flush(force = false): Promise<void> {
       }
       ops = ops.slice(1)
       // a delete of something already gone is done; any other refusal will not get better by retrying
-      if (!res.ok && !(op.method === 'DELETE' && res.status === 404)) {
+      // (an intake already logged, e.g. from a notification, is done too)
+      if (!res.ok && !(op.method === 'DELETE' && res.status === 404) && !(res.status === 409 && op.path === '/api/v1/intakes')) {
         const msg = ((await res.json().catch(() => null)) as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`
         onFailed?.(op.label ?? '', msg)
       }

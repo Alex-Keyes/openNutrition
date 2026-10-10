@@ -6,7 +6,7 @@
 // Writes are queued by the app itself (src/lib/client/outbox.ts), not here: iOS has no
 // background sync, so the page sends them when it is open and online again.
 // After sign-in the app asks the worker to warm the main screens, so they open offline too.
-const VERSION = 'on-v3'
+const VERSION = 'on-v4'
 const STATIC = `${VERSION}-static`
 const PAGES = `${VERSION}-pages`
 const API = `${VERSION}-api`
@@ -103,7 +103,7 @@ self.addEventListener('push', (e) => {
   } catch {
     msg = { title: 'openNutrition', body: e.data ? e.data.text() : '' }
   }
-  const actions = msg.drink ? [{ action: 'drink', title: msg.drink.label }] : []
+  const actions = msg.drink ? [{ action: 'drink', title: msg.drink.label }] : msg.take ? [{ action: 'take', title: msg.take.label }] : []
   e.waitUntil(
     self.registration.showNotification(msg.title || 'openNutrition', {
       body: msg.body || '',
@@ -153,6 +153,27 @@ self.addEventListener('notificationclick', (e) => {
           return self.registration.showNotification(d.done || '✓', { body: d.doneBody || '', tag: 'water', icon: '/icons/icon-192.png', silent: true })
         })
         .catch(() => openApp('/')),
+    )
+    return
+  }
+  if (e.action === 'take' && msg.take) {
+    const k = msg.take
+    e.waitUntil(
+      // one request per dose; the key makes a second tap (or a retry) harmless
+      Promise.all(
+        k.items.map((it) =>
+          fetch('/api/v1/intakes', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'content-type': 'application/json', accept: 'application/json', 'idempotency-key': `push:${k.date}:${it.time}:${it.supplementId}` },
+            body: JSON.stringify({ supplementId: it.supplementId, servings: it.servings, date: k.date, scheduledTime: it.time }),
+          }).then((res) => {
+            if (!res.ok && res.status !== 409) throw new Error(String(res.status))
+          }),
+        ),
+      )
+        .then(() => self.registration.showNotification(k.done || '✓', { tag: msg.tag, icon: '/icons/icon-192.png', silent: true }))
+        .catch(() => openApp(msg.url || '/supplements')),
     )
     return
   }

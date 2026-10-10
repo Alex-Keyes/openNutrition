@@ -161,3 +161,15 @@ describe('supplements in daily totals', () => {
     expect(d.json.possibleDoubleCount).toHaveLength(1)
   })
 })
+
+describe('dose reminders', () => {
+  it('the reminder pass finds opted-in users and their open doses without a device to send to', async () => {
+    const { PATCH: patchMe } = await import('@/app/api/v1/me/route')
+    const { supplementTick } = await import('@/modules/push/service')
+    const carol = await signUp('carol')
+    await call(patchMe, 'PATCH', '/x', { cookie: carol.cookie, body: { settings: { supplementReminders: true, timezone: 'UTC' } } })
+    await call(addStack, 'POST', '/x', { cookie: carol.cookie, body: { supplementId: d3Id, schedule: { times: ['08:00'], days: [], servings: 1 } } })
+    // 08:03 UTC: the 08:00 dose is due, but carol has no device, so nothing goes out
+    expect(await supplementTick(h.db, new Date('2026-05-04T08:03:00Z'))).toBe(0)
+  })
+})

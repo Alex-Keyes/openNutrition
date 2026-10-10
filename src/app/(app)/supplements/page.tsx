@@ -7,6 +7,8 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
 import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText } from '@/components/ui'
+import { ensurePush } from '@/lib/client/push'
+import { usePatchMe } from '../settings/sections'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import type { Intake, StackItem, Supplement } from '@/lib/client/types'
@@ -121,6 +123,8 @@ export default function SupplementsPage() {
         </section>
       )}
 
+      {items.some((i) => i.schedule?.times.length) && <ReminderRow />}
+
       <div className="sec-t"><span>{t('supp.history')}</span><span>{fmt.date(addDays(date, -13), { day: 'numeric', month: 'short' })} – {fmt.date(date, { day: 'numeric', month: 'short' })}</span></div>
       {history.data && !history.data.items.length && <p className="small muted px-1">{t('supp.noHistory')}</p>}
       {history.data && history.data.items.length > 0 && (
@@ -160,6 +164,35 @@ export default function SupplementsPage() {
         <button className="btn tinted" onClick={() => { setPicking(false); setFindMode('log'); setFinding(true) }}><Icon name="magnifier" /> {t('supp.logOther')}</button>
       </Sheet>
     </>
+  )
+}
+
+/** Push at the scheduled time of a dose that is still open, with a "Taken" button. */
+function ReminderRow() {
+  const { t, user } = useApp()
+  const patch = usePatchMe()
+  const [busy, setBusy] = useState(false)
+  const on = !!user.settings.supplementReminders
+  async function toggle(v: boolean) {
+    setBusy(true)
+    try {
+      if (v) await ensurePush(t)
+      await patch({ settings: { supplementReminders: v } })
+      if (v) toast(t('supp.remindOn'))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="sect-b mb-3">
+      <div className="lrow">
+        <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="bell" /></span>
+        <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('supp.remindHint')}</span></span>
+        <Switch checked={on} onChange={(v) => void toggle(v)} label={t('supp.remind')} disabled={busy} />
+      </div>
+    </section>
   )
 }
 

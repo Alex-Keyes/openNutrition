@@ -46,6 +46,8 @@ export interface UserSettings {
   timezone?: string
   /** water reminders: a push when you fall behind your water goal between `from` and `to` */
   waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
+  /** a push when a scheduled supplement dose is due and not taken yet */
+  supplementReminders?: boolean
   /** goal line on the body-weight chart */
   targetWeightKg?: number | null
   /** 'opengym' while the goal comes from the linked openGym account */

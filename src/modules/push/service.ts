@@ -12,6 +12,7 @@ import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
 import { DRINKS_SLOT, hydrationMl } from '../diary/service'
+import { listStack } from '../supplements/service'
 
 let keys: { publicKey: string; privateKey: string } | null = null
 
@@ -75,6 +76,8 @@ export interface PushMessage {
   body: string
   tag?: string
   url?: string
+  /** a "Taken" button that logs these doses straight from the notification */
+  take?: { date: string; items: { supplementId: string; servings: number; time: string }[]; label: string; done: string }
   /** a "+250 ml" button that logs water straight from the notification */
   drink?: { ml: number; name: string; label: string; date: string; attribution: string; done?: string; doneBody?: string }
 }
@@ -166,6 +169,48 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
     if (sent) reminded++
   }
   return reminded
+}
+
+const sentDoses = new Set<string>()
+
+/** Doses due in the last few minutes that are still open, grouped by time: one push per time. */
+export function dueDoses(items: { supplementId: string; name: string; doses: { time: string; servings: number; taken: boolean }[] }[], minutes: number, windowMin = 10) {
+  const out = new Map<string, { supplementId: string; name: string; servings: number; time: string }[]>()
+  for (const i of items)
+    for (const d of i.doses) {
+      const m = toMin(d.time)
+      if (d.taken || m > minutes || minutes - m >= windowMin) continue
+      out.set(d.time, [...(out.get(d.time) ?? []), { supplementId: i.supplementId, name: i.name, servings: d.servings, time: d.time }])
+    }
+  return [...out.entries()]
+}
+
+/** One pass of the supplement reminders; returns how many pushes went out. */
+export async function supplementTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db.select().from(users).where(sql`(${users.settings} ->> 'supplementReminders')::boolean is true`)
+  let sent = 0
+  for (const u of rows) {
+    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
+    const local = localNow(now, tz)
+    const stack = await listStack(db, u, local.date)
+    const groups = dueDoses(stack.map((i) => ({ supplementId: i.supplementId, name: i.supplement.name, doses: i.today.doses })), local.minutes)
+    for (const [time, list] of groups) {
+      const key = `${u.id}:${local.date}:${time}`
+      if (sentDoses.has(key)) continue
+      sentDoses.add(key)
+      const t = translator(u.locale)
+      const n = await sendTo(db, u.id, {
+        title: t('push.supp.title'),
+        body: list.map((x) => x.name).join(', '),
+        tag: `supp-${local.date}-${time}`,
+        url: '/supplements',
+        take: { date: local.date, items: list.map(({ supplementId, servings, time }) => ({ supplementId, servings, time })), label: t(list.length > 1 ? 'push.supp.takeAll' : 'push.supp.take'), done: t('push.supp.done') },
+      })
+      if (n) sent++
+    }
+  }
+  if (sentDoses.size > 5000) sentDoses.clear()
+  return sent
 }
 
 export async function sendTest(db: Db, user: User) {
