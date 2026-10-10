@@ -20,13 +20,13 @@ export function ean13Modules(code: string): string {
 export function writeBarcodeY4m(code: string, file: string, { width = 640, height = 480, frames = 2 } = {}) {
   const bits = ean13Modules(code)
   const quiet = 12
-  const module = Math.floor(width / (bits.length + quiet * 2))
-  const x0 = Math.floor((width - module * bits.length) / 2)
+  const mw = Math.floor(width / (bits.length + quiet * 2))
+  const x0 = Math.floor((width - mw * bits.length) / 2)
   const y = Buffer.alloc(width * height, 235)
   for (let row = Math.floor(height * 0.25); row < Math.floor(height * 0.75); row++) {
     for (let i = 0; i < bits.length; i++) {
       if (bits[i] !== '1') continue
-      y.fill(16, row * width + x0 + i * module, row * width + x0 + (i + 1) * module)
+      y.fill(16, row * width + x0 + i * mw, row * width + x0 + (i + 1) * mw)
     }
   }
   const chroma = Buffer.alloc((width / 2) * (height / 2), 128)
