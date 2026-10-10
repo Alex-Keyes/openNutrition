@@ -8,6 +8,7 @@ import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
+import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -95,13 +96,15 @@ export default function TodayPage() {
             </span>
           )}
         </h2>
-        {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} doses={doses} />}
+        {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} doses={doses} water={day.data?.drinks.ml ?? 0} />}
         {!tg && totals && (
           <Link href="/settings/targets" className="btn tinted sm mt-3">
             <Icon name="target" /> {t('dash.setGoals')}
           </Link>
         )}
       </section>
+
+      <WaterCard day={day.data} goal={tg?.water} date={date} />
 
       {/* quick actions */}
       <div className="grid grid-cols-4 gap-2 mb-3">
@@ -251,7 +254,7 @@ function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: Return
   return `${fmt.num(e.amount)} ${e.unit.replace('_', ' ')}`
 }
 
-function Overview({ totals, targets, doses }: { totals: Totals; targets: Targets | null; doses?: { due: number; taken: number } }) {
+function Overview({ totals, targets, doses, water }: { totals: Totals; targets: Targets | null; doses?: { due: number; taken: number }; water: number }) {
   const { t, fmt, user } = useApp()
   const conf = userRings(user)
   // an empty day is a real zero; "unknown" only when entries exist but none states the value
@@ -260,8 +263,8 @@ function Overview({ totals, targets, doses }: { totals: Totals; targets: Targets
   const goal = targets?.energy
   const remaining = goal && eaten !== undefined ? goal - eaten : null
   const day = {
-    values: { energy: val('energy'), protein: val('protein'), carbohydrate: val('carbohydrate'), fat: val('fat'), fibre: val('fibre'), supplements: doses?.due ? doses.taken : undefined },
-    targets: { energy: targets?.energy, protein: targets?.protein, carbohydrate: targets?.carbohydrate, fat: targets?.fat, fibre: targets?.fibre, supplements: doses?.due || undefined },
+    values: { energy: val('energy'), protein: val('protein'), carbohydrate: val('carbohydrate'), fat: val('fat'), fibre: val('fibre'), water, supplements: doses?.due ? doses.taken : undefined },
+    targets: { energy: targets?.energy, protein: targets?.protein, carbohydrate: targets?.carbohydrate, fat: targets?.fat, fibre: targets?.fibre, water: targets?.water, supplements: doses?.due || undefined },
   }
   const stat = (c: RingMetric, color: string) => {
     const v = day.values[c]
@@ -273,7 +276,14 @@ function Overview({ totals, targets, doses }: { totals: Totals; targets: Targets
           <dd className="ov-v num">{doses?.due ? <><b>{doses.taken}</b><span>/{doses.due}</span></> : <span>{t('rings.noneDue')}</span>}</dd>
         </div>
       )
-    const partial = totals.flags[c] === 'partial'
+    if (c === 'water')
+      return (
+        <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
+          <dt>{t('drinks.water')}</dt>
+          <dd className="ov-v num"><b>{fmt.num(water / 1000, 1)}</b><span>{g ? `/${fmt.num(g / 1000, 1)}` : ''} l</span></dd>
+        </div>
+      )
+    const partial = totals.flags[c as NutrientCode] === 'partial'
     const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
     const unit = c === 'energy' ? fmt.energyUnit : 'g'
     return (
@@ -458,5 +468,55 @@ function MealMenu({ mealId, day, onClose, onCopyYesterday }: { mealId: string | 
         </div>
       )}
     </Sheet>
+  )
+}
+
+/** Water today: progress toward the goal, a glass or a bottle in one tap, any other drink in the sheet. */
+function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string }) {
+  const { t, fmt } = useApp()
+  const [sheet, setSheet] = useState(false)
+  const ml = day?.drinks.ml ?? 0
+  const add = async (n: number) => {
+    try {
+      await quickWater(n, date, t)
+      toast(t('drinks.logged', { ml: fmt.num(n), name: t('drinks.kind.water') }))
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  const undo = async (id: string) => {
+    await api(`/api/v1/diary/entries/${id}`, { method: 'DELETE' })
+    invalidate('/api/v1/diary/', '/api/v1/analytics/')
+  }
+  return (
+    <section className="card water-card" aria-labelledby="water-h">
+      <h2 id="water-h" className="!mb-1 flex items-center justify-between">
+        <span>{t('drinks.title')}</span>
+        <Link href="/settings/drinks" className="text-acc text-[13px] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
+      </h2>
+      <div className="water-head">
+        <b className="num">{fmt.num(ml / 1000, ml % 1000 === 0 ? 0 : 2)} l</b>
+        <span className="num">{goal ? t('drinks.ofGoal', { goal: fmt.num(goal / 1000, 1) }) : t('drinks.noGoal')}</span>
+      </div>
+      <div className="wbar" role="progressbar" aria-valuenow={ml} aria-valuemin={0} aria-valuemax={goal ?? undefined} aria-label={t('drinks.water')}>
+        <i style={{ width: `${goal ? Math.min(100, (ml / goal) * 100) : ml ? 100 : 0}%` }} />
+      </div>
+      <div className="water-actions">
+        <button className="btn tinted" onClick={() => add(250)}><Icon name="glass" /> 250 ml</button>
+        <button className="btn tinted" onClick={() => add(500)}><Icon name="glass" /> 500 ml</button>
+        <button className="btn" onClick={() => setSheet(true)}><Icon name="cup" /> {t('drinks.other')}</button>
+      </div>
+      {day && day.drinks.entries.length > 0 && (
+        <div className="drink-chips">
+          {day.drinks.entries.map((e) => (
+            <span key={e.id} className="drink-chip">
+              {e.name} · {fmt.num(e.unit === 'ml' ? e.amount : e.unit === 'l' ? e.amount * 1000 : (e.equivalentQuantity ?? e.amount))} ml
+              <button onClick={() => undo(e.id)} aria-label={t('common.delete')}><Icon name="xmark" /></button>
+            </span>
+          ))}
+        </div>
+      )}
+      <DrinkSheet open={sheet} onClose={() => setSheet(false)} date={date} />
+    </section>
   )
 }

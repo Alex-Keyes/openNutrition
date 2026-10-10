@@ -4,7 +4,7 @@
 import type { RingSpec } from '@/components/ActivityRings'
 import type { User } from './types'
 
-export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'supplements'] as const
+export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements'] as const
 export type RingMetric = (typeof RING_METRICS)[number]
 export const RING_COLORS = ['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate'] as const
 export type RingColor = (typeof RING_COLORS)[number]

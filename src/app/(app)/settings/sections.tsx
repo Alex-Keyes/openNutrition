@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Switch, toast } from '@/components/ui'
+import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -17,6 +17,7 @@ import type { MessageKey } from '@/i18n'
 export const PAGES = {
   targets: { title: 'settings.targets', icon: 'target', tint: 'var(--green)' },
   rings: { title: 'rings.title', icon: 'circle', tint: 'var(--rc-coral)' },
+  drinks: { title: 'drinks.settingsTitle', icon: 'glass', tint: 'var(--rc-sky)' },
   meals: { title: 'settings.meals', icon: 'utensils', tint: 'var(--orange)' },
   general: { title: 'settings.general', icon: 'globe', tint: 'var(--teal)' },
   look: { title: 'settings.theme', icon: 'moon', tint: 'var(--indigo)' },
@@ -44,6 +45,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <TargetsPage />
     case 'rings':
       return <RingsPage />
+    case 'drinks':
+      return <DrinksPage />
     case 'meals':
       return <MealsPage />
     case 'general':
@@ -97,6 +100,7 @@ const TARGET_FIELDS: [keyof Targets, string][] = [
   ['fibre', 'g'],
   ['sugars', 'g'],
   ['sodium', 'mg'],
+  ['water', 'ml'],
 ]
 
 function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) {
@@ -240,6 +244,117 @@ function RingsPage() {
         </Section>
       )}
       <p className="small muted px-1 mb-6">{t('rings.hint', { n: MAX_RINGS })}</p>
+    </>
+  )
+}
+
+// ------------------------------------------------------------------- drinks --
+
+function urlB64ToUint8Array(b64: string) {
+  const pad = '='.repeat((4 - (b64.length % 4)) % 4)
+  const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)))
+}
+
+function DrinksPage() {
+  const { t, fmt, user } = useApp()
+  const patch = usePatchMe()
+  const targets = useApi<TargetsResp>('/api/v1/me/targets')
+  const push = useApi<{ publicKey: string; devices: number }>('/api/v1/push')
+  const cur = targets.data?.current ?? null
+  const [goal, setGoal] = useState<number | null>(null)
+  const shownGoal = goal ?? cur?.water ?? null
+  const r = user.settings.waterReminders ?? { enabled: false, from: '09:00', to: '21:00', everyMin: 120 }
+  const [busy, setBusy] = useState(false)
+  const supported = typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+  const standaloneIOS = typeof window !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches
+
+  async function saveGoal() {
+    if (!shownGoal) return
+    try {
+      await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets: { ...(cur ?? {}), water: shownGoal } } })
+      invalidate('/api/v1/me/targets', '/api/v1/analytics/', '/api/v1/diary/')
+      setGoal(null)
+      toast(t('common.saved'))
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+  async function enable(on: boolean) {
+    if (!on) return patch({ settings: { waterReminders: { ...r, enabled: false } } })
+    setBusy(true)
+    try {
+      if (!supported) throw new Error(t('drinks.push.unsupported'))
+      const perm = await Notification.requestPermission()
+      if (perm !== 'granted') throw new Error(t('drinks.push.denied'))
+      const reg = await navigator.serviceWorker.ready
+      const key = push.data?.publicKey ?? (await api<{ publicKey: string }>('/api/v1/push')).publicKey
+      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(key) }))
+      const json = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } }
+      await api('/api/v1/push/subscribe', { body: { subscription: { endpoint: json.endpoint, keys: json.keys }, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } })
+      await patch({ settings: { waterReminders: { ...r, enabled: true } } })
+      invalidate('/api/v1/push')
+      if (!cur?.water) toast(t('drinks.push.needGoal'))
+    } catch (e) {
+      toast((e as Error).message, true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function test() {
+    try {
+      await api('/api/v1/push/test', { method: 'POST' })
+      toast(t('drinks.push.testSent'))
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
+
+  return (
+    <>
+      <Section title={t('drinks.goal')} footer={t('drinks.goalHint')}>
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--rc-sky)' } as React.CSSProperties}><Icon name="glass" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('drinks.perDay')}</span></span>
+          <div style={{ width: 170 }}><Stepper value={shownGoal} onChange={setGoal} step={250} min={0} max={10000} unit="ml" ariaLabel={t('drinks.goal')} /></div>
+        </div>
+        {goal !== null && goal !== cur?.water && (
+          <button className="lrow tap acc" onClick={saveGoal}><span className="lrow-i"><Icon name="check" /></span><span className="lrow-t">{t('common.save')} · {fmt.num((goal ?? 0) / 1000, 2)} l</span></button>
+        )}
+      </Section>
+
+      <section className="sect">
+        <span className="sect-t">{t('drinks.reminders')}</span>
+        <div className="sect-b">
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--red)' } as React.CSSProperties}><Icon name="bell" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('drinks.push.enable')}</span><span className="lrow-s">{t('drinks.push.enableHint')}</span></span>
+            <Switch checked={r.enabled} onChange={enable} label={t('drinks.push.enable')} disabled={busy} />
+          </div>
+          {r.enabled && (
+            <>
+              <div className="lrow">
+                <span className="lrow-m"><span className="lrow-t">{t('drinks.push.from')}</span></span>
+                <input type="time" className="timef" value={r.from} onChange={(e) => e.target.value && patch({ settings: { waterReminders: { ...r, from: e.target.value } } })} aria-label={t('drinks.push.from')} />
+              </div>
+              <div className="lrow">
+                <span className="lrow-m"><span className="lrow-t">{t('drinks.push.to')}</span></span>
+                <input type="time" className="timef" value={r.to} onChange={(e) => e.target.value && patch({ settings: { waterReminders: { ...r, to: e.target.value } } })} aria-label={t('drinks.push.to')} />
+              </div>
+              <div className="lrow !flex-wrap">
+                <span className="lrow-m"><span className="lrow-t">{t('drinks.push.every')}</span></span>
+                <div style={{ width: 210 }}>
+                  <Segmented value={String(r.everyMin)} onChange={(v) => patch({ settings: { waterReminders: { ...r, everyMin: Number(v) } } })} options={['60', '90', '120', '180'].map((m) => ({ value: m, label: <span className="text-[13px]">{Number(m) / 60 === Math.round(Number(m) / 60) ? `${Number(m) / 60} h` : `${m} min`}</span> }))} />
+                </div>
+              </div>
+              <button className="lrow tap acc" onClick={test}><span className="lrow-i"><Icon name="bell" /></span><span className="lrow-t">{t('drinks.push.test')}</span></button>
+            </>
+          )}
+        </div>
+        <div className="sect-f">
+          {!supported ? t('drinks.push.unsupported') : standaloneIOS ? t('drinks.push.ios') : r.enabled ? t('drinks.push.how', { n: push.data?.devices ?? 0 }) : t('drinks.push.off')}
+        </div>
+      </section>
     </>
   )
 }

@@ -107,12 +107,21 @@ export const updateMeSchema = z.object({
       aiPhotoConsent: z.boolean().optional(),
       showMicronutrients: z.array(z.string().max(40)).max(20).optional(),
       onboarded: z.boolean().optional(),
+      timezone: z.string().max(60).optional(),
+      waterReminders: z
+        .object({
+          enabled: z.boolean(),
+          from: z.string().regex(/^\d{2}:\d{2}$/),
+          to: z.string().regex(/^\d{2}:\d{2}$/),
+          everyMin: z.number().int().min(30).max(360),
+        })
+        .optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z
         .array(
           z.object({
-            metric: z.enum(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'supplements']),
+            metric: z.enum(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements']),
             color: z.enum(['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate']),
           }),
         )
@@ -170,6 +179,7 @@ export const targetsSchema = z.object({
     fibre: z.number().min(0).max(300).optional(),
     sugars: z.number().min(0).max(1000).optional(),
     sodium: z.number().min(0).max(20000).optional(),
+    water: z.number().min(0).max(10000).optional(),
   }),
 })
 

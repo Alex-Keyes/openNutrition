@@ -29,6 +29,7 @@ interface DayRow {
   partial: string[]
   incomplete: boolean
   targets: Record<string, number> | null
+  water: number
 }
 interface Avg {
   period: string
@@ -63,6 +64,7 @@ export default function StatsPage() {
   const rings = userRings(user)
   const [heatMetric, setHeatMetric] = useState<RingMetric>(rings[0]?.metric ?? 'energy')
   const [micro, setMicro] = useState<NutrientCode>('fibre')
+  const [drinkMetric, setDrinkMetric] = useState<'water' | 'alcohol' | 'caffeine'>('water')
   const [supp, setSupp] = useState(0)
   const data = h.data
   const locale = user.locale === 'de' ? 'de-CH' : 'en-GB'
@@ -98,6 +100,10 @@ export default function StatsPage() {
     const s = d.supplements[micro]
     if (f === undefined && s === undefined) return []
     return [{ t: ms(d.date), y: (f ?? 0) + (s ?? 0), d: d.date, note: d.partial.includes(micro) ? t('insights.incomplete') : undefined }]
+  })
+  const drinkPts: ChartPoint[] = (data?.days ?? []).flatMap((d) => {
+    const v = drinkMetric === 'water' ? (d.water || undefined) : d.food[drinkMetric]
+    return v === undefined ? [] : [{ t: ms(d.date), y: drinkMetric === 'water' ? v / 1000 : v, d: d.date }]
   })
   const suppSel = data?.supplements[supp]
   const suppPts: ChartPoint[] = suppSel ? Object.entries(suppSel.byDate).sort().map(([d, v]) => ({ t: ms(d), y: v, d })) : []
@@ -200,6 +206,23 @@ export default function StatsPage() {
               )
             })}
             <p className="small muted mt-2">{t('insights.avgNote')}</p>
+          </section>
+
+          <section className="card" aria-labelledby="drk-h">
+            <h2 id="drk-h">{t('drinks.title')}</h2>
+            <div className="seg-range">
+              <Segmented value={drinkMetric} onChange={setDrinkMetric} options={(['water', 'alcohol', 'caffeine'] as const).map((m) => ({ value: m, label: <span className="text-[13px]">{t(`nutrient.${m}` as MessageKey)}</span> }))} />
+            </div>
+            <LineChart
+              {...chart}
+              points={drinkPts}
+              h={140}
+              color={drinkMetric === 'water' ? 'var(--rc-sky)' : drinkMetric === 'alcohol' ? 'var(--purple)' : '#a2785c'}
+              unit={drinkMetric === 'water' ? 'l' : drinkMetric === 'alcohol' ? 'g' : 'mg'}
+              goal={drinkMetric === 'water' && lastTargets?.water ? lastTargets.water / 1000 : null}
+              formatValue={(v) => fmt.num(v, drinkMetric === 'water' ? 1 : 0)}
+              label={t(`nutrient.${drinkMetric}` as MessageKey)}
+            />
           </section>
 
           <section className="card" aria-labelledby="mic-h">

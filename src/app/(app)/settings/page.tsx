@@ -38,6 +38,7 @@ export default function SettingsPage() {
       <Section>
         <SettingsLink id="targets" value={cur?.energy !== undefined ? fmt.energy(cur.energy) : t('settings.notSet')} />
         <SettingsLink id="rings" value={<RingDots />} />
+        <SettingsLink id="drinks" value={user.settings.waterReminders?.enabled ? t('settings.on') : undefined} />
         <SettingsLink id="meals" value={String(user.settings.mealSlots.length)} />
         <Row icon="pill" tint="var(--green)" title={t('tab.supplements')} chevron href="/supplements" />
       </Section>

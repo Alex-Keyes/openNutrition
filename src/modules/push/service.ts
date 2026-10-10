@@ -1,0 +1,161 @@
+// Web push for water reminders. The VAPID key pair comes from VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY,
+// or is created once and kept in app_config, so a fresh server needs no setup. A reminder goes
+// out when someone has fallen behind their water goal for the time of day, inside the window
+// they chose, at most once per chosen interval. Nothing is sent to anyone who did not turn it on.
+import { and, eq, inArray, sql } from 'drizzle-orm'
+import webpush from 'web-push'
+import { z } from 'zod'
+import type { Db } from '@/db'
+import { appConfig, diaryEntries, pushSubscriptions, users } from '@/db/schema'
+import { translator } from '@/i18n'
+import { HttpError } from '@/server/http'
+import type { User } from '@/server/session'
+import { targetHistory, targetsOn } from '../account/service'
+import { DRINKS_SLOT, volumeMl } from '../diary/service'
+
+let keys: { publicKey: string; privateKey: string } | null = null
+
+export async function vapidKeys(db: Db) {
+  if (keys) return keys
+  if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) keys = { publicKey: process.env.VAPID_PUBLIC_KEY, privateKey: process.env.VAPID_PRIVATE_KEY }
+  else {
+    const [row] = await db.select().from(appConfig).where(eq(appConfig.key, 'vapid'))
+    if (row) keys = row.value as { publicKey: string; privateKey: string }
+    else {
+      const k = webpush.generateVAPIDKeys()
+      await db.insert(appConfig).values({ key: 'vapid', value: k }).onConflictDoNothing()
+      const [again] = await db.select().from(appConfig).where(eq(appConfig.key, 'vapid'))
+      keys = (again?.value as typeof k) ?? k
+    }
+  }
+  return keys
+}
+
+export const subscribeSchema = z.object({
+  subscription: z.object({ endpoint: z.url().max(1000), keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }) }),
+  timezone: z.string().max(60).optional(),
+})
+
+export async function subscribe(db: Db, user: User, input: z.infer<typeof subscribeSchema>, userAgent: string | null) {
+  const s = input.subscription
+  await db
+    .insert(pushSubscriptions)
+    .values({ userId: user.id, endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth, userAgent: userAgent?.slice(0, 300) ?? null })
+    .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { userId: user.id, p256dh: s.keys.p256dh, auth: s.keys.auth } })
+  if (input.timezone && isTimeZone(input.timezone) && input.timezone !== user.settings.timezone)
+    await db.update(users).set({ settings: { ...user.settings, timezone: input.timezone } }).where(eq(users.id, user.id))
+}
+
+export async function unsubscribe(db: Db, userId: string, endpoint: string) {
+  await db.delete(pushSubscriptions).where(and(eq(pushSubscriptions.userId, userId), eq(pushSubscriptions.endpoint, endpoint)))
+}
+
+export async function subscriptionCount(db: Db, userId: string) {
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId))
+  return r?.n ?? 0
+}
+
+export interface PushMessage {
+  title: string
+  body: string
+  tag?: string
+  url?: string
+  /** a "+250 ml" button that logs water straight from the notification */
+  drink?: { ml: number; name: string; label: string; date: string; attribution: string }
+}
+
+/** Sends to every device of the user; subscriptions the push service has dropped are removed. */
+export async function sendTo(db: Db, userId: string, msg: PushMessage): Promise<number> {
+  const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId))
+  if (!subs.length) return 0
+  const k = await vapidKeys(db)
+  const subject = process.env.APP_URL?.startsWith('https://') ? process.env.APP_URL : 'mailto:admin@localhost'
+  let sent = 0
+  const gone: string[] = []
+  for (const s of subs) {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(msg), { vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey }, TTL: 3600, urgency: 'normal' })
+      sent++
+    } catch (e) {
+      const code = (e as { statusCode?: number }).statusCode
+      if (code === 404 || code === 410) gone.push(s.id)
+    }
+  }
+  if (gone.length) await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.id, gone))
+  return sent
+}
+
+export function isTimeZone(tz: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: tz })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Local date and minutes after midnight in a time zone. */
+export function localNow(now: Date, tz: string): { date: string; minutes: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0'
+  return { date: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
+}
+
+const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+
+/**
+ * Whether a water reminder is due: inside the window, more than a glass behind the share of the
+ * goal that should be drunk by now, goal not reached, and the last reminder long enough ago.
+ */
+export function waterReminderDue(o: { minutes: number; from: string; to: string; everyMin: number; goalMl: number; drankMl: number; lastSentMs: number | null; nowMs: number }): boolean {
+  const a = toMin(o.from)
+  const b = toMin(o.to)
+  if (b <= a || o.minutes < a || o.minutes > b || !o.goalMl) return false
+  if (o.drankMl >= o.goalMl) return false
+  if (o.lastSentMs !== null && o.nowMs - o.lastSentMs < o.everyMin * 60_000) return false
+  const expected = (o.goalMl * (o.minutes - a)) / (b - a)
+  return expected - o.drankMl >= 250
+}
+
+const lastSent = new Map<string, number>()
+
+/** One pass of the reminder loop; returns how many users were reminded. */
+export async function waterTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db
+    .select({ id: users.id, locale: users.locale, settings: users.settings })
+    .from(users)
+    .where(sql`(${users.settings} -> 'waterReminders' ->> 'enabled')::boolean is true`)
+  let reminded = 0
+  for (const u of rows) {
+    const r = u.settings.waterReminders
+    if (!r?.enabled) continue
+    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
+    const local = localNow(now, tz)
+    const goal = targetsOn(await targetHistory(db, u.id), local.date)?.water
+    if (!goal) continue
+    const drinks = await db
+      .select({ amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
+      .from(diaryEntries)
+      .where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date), eq(diaryEntries.mealSlot, DRINKS_SLOT)))
+    const drank = Math.round(drinks.reduce((a, e) => a + volumeMl(e), 0))
+    if (!waterReminderDue({ minutes: local.minutes, from: r.from, to: r.to, everyMin: r.everyMin, goalMl: goal, drankMl: drank, lastSentMs: lastSent.get(u.id) ?? null, nowMs: now.getTime() })) continue
+    const t = translator(u.locale)
+    const sent = await sendTo(db, u.id, {
+      title: t('push.water.title'),
+      body: t('push.water.body', { drank: (drank / 1000).toFixed(1), goal: (goal / 1000).toFixed(1) }),
+      tag: 'water',
+      url: '/',
+      drink: { ml: 250, name: t('drinks.kind.water'), label: t('push.water.action'), date: local.date, attribution: t('drinks.attribution') },
+    })
+    lastSent.set(u.id, now.getTime())
+    if (sent) reminded++
+  }
+  return reminded
+}
+
+export async function sendTest(db: Db, user: User) {
+  const t = translator(user.locale)
+  const n = await sendTo(db, user.id, { title: t('push.test.title'), body: t('push.test.body'), tag: 'test', url: '/settings/drinks' })
+  if (!n) throw new HttpError(404, 'no_device', 'No device is set up for notifications')
+  return n
+}

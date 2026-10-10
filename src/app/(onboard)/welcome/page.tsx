@@ -73,7 +73,7 @@ export default function WelcomePage() {
   const year = new Date().getFullYear()
   const bodyOk = !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
   const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays }, year) : null
-  const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, ...edits } : null
+  const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, water: suggestion.water, ...edits } : null
 
   const visible = steps.filter((s) => s !== 'pace' || goal === 'lose' || goal === 'gain')
   const idx = visible.indexOf(step)
@@ -278,9 +278,9 @@ export default function WelcomePage() {
               </div>
             </div>
             <div className="sect-b mb-3">
-              {(['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const).map((k, i) => (
+              {(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water'] as const).map((k, i) => (
                 <div key={k} className="lrow stagger" style={{ '--i': i } as React.CSSProperties}>
-                  <span className="t-dot" style={{ background: [ringColor('pearl'), ringColor('coral'), ringColor('sky'), 'var(--fat)', 'var(--grey)'][i] }} />
+                  <span className="t-dot" style={{ background: [ringColor('pearl'), ringColor('coral'), ringColor('sky'), 'var(--fat)', 'var(--grey)', 'var(--rc-sky)'][i] }} />
                   <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
                   {editing ? (
                     <NumberInput
@@ -294,7 +294,7 @@ export default function WelcomePage() {
                       {final[k] === null || final[k] === undefined ? '–' : <CountUp value={final[k]!} format={k === 'energy' ? fmt.energyNum : (v) => fmt.num(v, 0)} />}
                     </span>
                   )}
-                  <span className="t-u">{k === 'energy' ? fmt.energyUnit : 'g'}</span>
+                  <span className="t-u">{k === 'energy' ? fmt.energyUnit : k === 'water' ? 'ml' : 'g'}</span>
                 </div>
               ))}
             </div>

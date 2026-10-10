@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
+import { DrinkSheet, quickWater } from './DrinkSheet'
 import { FoodSheet, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import { NumberInput, Sheet, toast } from './ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -26,6 +27,15 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
   const m = meal ?? defaultMeal(user.settings.mealSlots)
   const [food, setFood] = useState<SheetFood | null>(null)
   const [weight, setWeight] = useState<number | null>(null)
+  const [drink, setDrink] = useState(false)
+  const water = async (n: number) => {
+    try {
+      await quickWater(n, d, t)
+      toast(t('drinks.logged', { ml: n, name: t('drinks.kind.water') }))
+    } catch (e) {
+      toast((e as Error).message, true)
+    }
+  }
   const stack = useApi<{ items: StackItem[] }>(open ? `/api/v1/stack?date=${d}` : null)
   const recent = useApi<{ items: Food[] }>(open ? '/api/v1/foods/recent' : null)
   const go = (path: string) => {
@@ -110,6 +120,13 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
           </>
         )}
 
+        <div className="sec-t !mt-0"><span>{t('drinks.title')}</span></div>
+        <div className="water-actions mb-4">
+          <button className="btn tinted" onClick={() => water(250)}><Icon name="glass" /> 250 ml</button>
+          <button className="btn tinted" onClick={() => water(500)}><Icon name="glass" /> 500 ml</button>
+          <button className="btn" onClick={() => { onClose(); setDrink(true) }}><Icon name="cup" /> {t('drinks.other')}</button>
+        </div>
+
         <div className="sec-t !mt-0"><span>{t('insights.weight')}</span></div>
         <div className="flex gap-2 mb-2">
           <NumberInput className="field on2" value={weight} onChange={setWeight} placeholder={`${t('track.weightToday')} (${fmt.weightUnit})`} ariaLabel={t('insights.weight')} />
@@ -117,6 +134,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
         </div>
       </Sheet>
       <FoodSheet open={!!food} onClose={() => setFood(null)} food={food} date={d} meal={m} sourceKind="recent" />
+      <DrinkSheet open={drink} onClose={() => setDrink(false)} date={d} />
     </>
   )
 }

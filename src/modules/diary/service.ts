@@ -6,6 +6,7 @@
 
 import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
 import { diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
@@ -42,7 +43,7 @@ export const addEntrySchema = z.object({
   mealSlot: z.string().min(1).max(32),
   amount: z.number().positive().max(100000),
   unit,
-  sourceKind: z.enum(['search', 'barcode', 'recent', 'favourite', 'custom', 'recipe', 'ai_photo', 'copy', 'saved_meal']).default('search'),
+  sourceKind: z.enum(['search', 'barcode', 'recent', 'favourite', 'custom', 'recipe', 'ai_photo', 'copy', 'saved_meal', 'drink']).default('search'),
   foodId: z.uuid().nullish(),
   recipeId: z.uuid().nullish(),
   /** Quick entry: name + nutrients for the whole portion, logged as 1 serving. */
@@ -54,7 +55,19 @@ export const addEntrySchema = z.object({
 })
 export type AddEntryInput = z.infer<typeof addEntrySchema>
 
+/** Drinks live in their own slot: always there, never one of the meals. */
+export const DRINKS_SLOT = 'drinks'
+
+/** How much of an entry is liquid, in ml: from a volume unit, or from the ml a serving stands for. */
+export function volumeMl(e: { amount: number; unit: string; equivalentQuantity: number | null; equivalentUnit: string | null }): number {
+  const f = (VOLUME_UNITS as Record<string, number>)[e.unit]
+  if (f) return e.amount * f
+  if (e.equivalentUnit === 'ml' && e.equivalentQuantity) return e.equivalentQuantity
+  return 0
+}
+
 function assertSlot(user: User, slot: string) {
+  if (slot === DRINKS_SLOT) return
   if (!user.settings.mealSlots.some((s) => s.id === slot)) throw new HttpError(400, 'unknown_meal', `Unknown meal "${slot}"`)
 }
 
@@ -222,7 +235,8 @@ export async function getDay(db: Db, user: User, date: string) {
 
   const slots = [...user.settings.mealSlots]
   // entries in a slot that was since removed from settings still show up
-  for (const e of entries) if (!slots.some((s) => s.id === e.mealSlot)) slots.push({ id: e.mealSlot, name: e.mealSlot })
+  for (const e of entries) if (e.mealSlot !== DRINKS_SLOT && !slots.some((s) => s.id === e.mealSlot)) slots.push({ id: e.mealSlot, name: e.mealSlot })
+  const drinkList = entries.filter((e) => e.mealSlot === DRINKS_SLOT)
   const meals = slots.map((s) => {
     const list = entries.filter((e) => e.mealSlot === s.id)
     return { id: s.id, name: s.name, entries: list.map(entryDto), subtotal: sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))) }
@@ -247,6 +261,11 @@ export async function getDay(db: Db, user: User, date: string) {
   return {
     date,
     meals,
+    drinks: {
+      entries: drinkList.map(entryDto),
+      ml: Math.round(drinkList.reduce((a, e) => a + volumeMl(e), 0)),
+      subtotal: sumNutrients(drinkList.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))),
+    },
     supplementIntakes: intakes.map(({ userId: _u, ...i }) => i),
     totals: { food, supplements, combined },
     possibleDoubleCount,

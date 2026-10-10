@@ -39,6 +39,8 @@ export interface Suggestion {
   carbohydrate: number
   fat: number
   fibre: number
+  /** ml per day: 35 ml per kg, a little more with many training days, within 1.5 to 4 l */
+  water: number
 }
 
 const round = (v: number, step: number) => Math.round(v / step) * step
@@ -61,5 +63,6 @@ export function suggestTargets(p: Profile, year = new Date().getFullYear()): Sug
   const fat = round(Math.max((energy * 0.25) / 9, 0.6 * p.weightKg), 5)
   const carbohydrate = round(Math.max(0, (energy - protein * 4 - fat * 9) / 4), 5)
   const fibre = round(Math.max(25, (energy / 1000) * 14), 1)
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), adjustment: Math.round(adjustment), floored: raw < floor, energy, protein, carbohydrate, fat, fibre }
+  const water = Math.min(4000, Math.max(1500, round(35 * p.weightKg + Math.max(0, p.trainingDays - 3) * 100, 100)))
+  return { bmr: Math.round(bmr), tdee: Math.round(tdee), adjustment: Math.round(adjustment), floored: raw < floor, energy, protein, carbohydrate, fat, fibre, water }
 }

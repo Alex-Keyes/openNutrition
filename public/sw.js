@@ -4,7 +4,7 @@
 //  - read-only API GETs used by the main screens: network first, cached copy when offline,
 //    so the last-seen day stays readable without a connection
 // Writes are never queued: the UI says that changes need a connection.
-const VERSION = 'on-v1'
+const VERSION = 'on-v2'
 const STATIC = `${VERSION}-static`
 const PAGES = `${VERSION}-pages`
 const API = `${VERSION}-api`
@@ -48,4 +48,52 @@ self.addEventListener('fetch', (e) => {
     return
   }
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, PAGES, '/offline'))
+})
+
+// ------------------------------------------------------------------- push --
+// Water reminders. A "+250 ml" button logs a glass straight from the notification (same-origin
+// request with the session cookie), then confirms quietly.
+self.addEventListener('push', (e) => {
+  let msg = {}
+  try {
+    msg = e.data ? e.data.json() : {}
+  } catch {
+    msg = { title: 'openNutrition', body: e.data ? e.data.text() : '' }
+  }
+  const actions = msg.drink ? [{ action: 'drink', title: msg.drink.label }] : []
+  e.waitUntil(
+    self.registration.showNotification(msg.title || 'openNutrition', {
+      body: msg.body || '',
+      tag: msg.tag || 'opennutrition',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      data: msg,
+      actions,
+      renotify: true,
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (e) => {
+  const msg = e.notification.data || {}
+  e.notification.close()
+  if (e.action === 'drink' && msg.drink) {
+    const d = msg.drink
+    e.waitUntil(
+      fetch('/api/v1/diary/entries', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ date: d.date, mealSlot: 'drinks', amount: d.ml, unit: 'ml', sourceKind: 'drink', estimated: false, snapshot: { name: d.name, source: 'drink', sourceId: 'water', basisUnit: 'ml', nutrients: {}, servings: [], license: null, attribution: d.attribution } }),
+      }).catch(() => {}),
+    )
+    return
+  }
+  const url = msg.url || '/'
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ('focus' in c) return c.navigate(url).then((w) => (w || c).focus())
+      return self.clients.openWindow(url)
+    }),
+  )
 })

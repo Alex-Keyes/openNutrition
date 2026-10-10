@@ -10,13 +10,14 @@ import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
+import { DRINKS_SLOT, volumeMl } from '../diary/service'
 
 export const rangeSchema = z
   .object({ from: z.iso.date(), to: z.iso.date() })
   .refine((r) => r.from <= r.to, 'from must be before to')
   .refine((r) => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 <= 731, 'Range is limited to two years')
 
-const TRACKED: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'sugars', 'saturated_fat', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine']
+const TRACKED: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'sugars', 'saturated_fat', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine', 'alcohol']
 
 function eachDate(from: string, to: string): string[] {
   const out: string[] = []
@@ -52,6 +53,8 @@ export interface DayRow {
   incomplete: boolean
   estimatedShare: number
   targets: Record<string, number> | null
+  /** ml drunk (entries in the drinks slot) */
+  water: number
 }
 
 function averages(days: DayRow[], key: (d: DayRow) => string) {
@@ -74,7 +77,7 @@ function averages(days: DayRow[], key: (d: DayRow) => string) {
 
 export async function history(db: Db, user: User, from: string, to: string) {
   const entries = await db
-    .select({ date: diaryEntries.date, mealSlot: diaryEntries.mealSlot, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, estimated: diaryEntries.estimated })
+    .select({ date: diaryEntries.date, mealSlot: diaryEntries.mealSlot, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, estimated: diaryEntries.estimated, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
   const intakes = await db
@@ -92,7 +95,8 @@ export async function history(db: Db, user: User, from: string, to: string) {
       date,
       logged: list.length > 0,
       entries: list.length,
-      meals: new Set(list.map((e) => e.mealSlot)).size,
+      meals: new Set(list.filter((e) => e.mealSlot !== DRINKS_SLOT).map((e) => e.mealSlot)).size,
+      water: Math.round(list.filter((e) => e.mealSlot === DRINKS_SLOT).reduce((a, e) => a + volumeMl(e), 0)),
       food: pick(t.totals),
       supplements: pick(supp.totals),
       partial,
@@ -144,7 +148,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
 
 // ---------------------------------------------------------------------- rings --
 
-export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'supplements'] as const
+export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements'] as const
 export type RingMetric = (typeof RING_METRICS)[number]
 const RING_NUTRIENTS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const
 
@@ -165,7 +169,7 @@ export interface RingDay {
  */
 export async function rings(db: Db, user: User, from: string, to: string): Promise<RingDay[]> {
   const entries = await db
-    .select({ date: diaryEntries.date, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags })
+    .select({ date: diaryEntries.date, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, mealSlot: diaryEntries.mealSlot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
   const intakes = await db
@@ -204,6 +208,9 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
       if (sum.flags[c] === 'partial') partial.push(c)
       if (tg?.[c] !== undefined) target[c] = tg[c]
     }
+    const ml = food.filter((e) => e.mealSlot === DRINKS_SLOT).reduce((a, e) => a + volumeMl(e), 0)
+    if (ml > 0) values.water = Math.round(ml)
+    if (tg?.water !== undefined) target.water = tg.water
     const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
     let due = 0
     let taken = 0

@@ -180,3 +180,28 @@ describe('data isolation', () => {
     expect((await call(day, 'GET', '/x', { cookie: alice.cookie, params: { date: D } })).json.meals[0].entries[0].amount).toBe(2)
   })
 })
+
+describe('drinks', () => {
+  const drink = (name: string, per100: Record<string, number>) => ({
+    name,
+    source: 'drink',
+    basisUnit: 'ml',
+    nutrients: per100,
+    servings: [{ id: 'glass', label: 'glass', quantity: 250, unit: 'ml' }],
+    defaultServingId: 'glass',
+  })
+  it('keeps drinks apart from meals, sums their volume and counts what they contain', async () => {
+    const u = await signUp('drinker')
+    const D = '2026-10-09'
+    expect((await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 1, unit: 'serving:glass', sourceKind: 'drink', snapshot: drink('Water', {}) } })).status).toBe(201)
+    await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 330, unit: 'ml', sourceKind: 'drink', estimated: true, snapshot: drink('Cola', { energy: 42, carbohydrate: 10.6, sugars: 10.6 }) } })
+    await call(add, 'POST', '/x', { cookie: u.cookie, body: { date: D, mealSlot: 'drinks', amount: 0.5, unit: 'l', sourceKind: 'drink', estimated: true, snapshot: drink('Beer', { energy: 43, alcohol: 3.9, carbohydrate: 3.6 }) } })
+    const r = await call(day, 'GET', '/x', { cookie: u.cookie, params: { date: D } })
+    expect(r.json.meals.map((m: { id: string }) => m.id)).not.toContain('drinks')
+    expect(r.json.drinks.ml).toBe(1080)
+    expect(r.json.drinks.entries).toHaveLength(3)
+    expect(r.json.totals.food.totals.sugars).toBeCloseTo(34.98, 1)
+    expect(r.json.totals.food.totals.alcohol).toBeCloseTo(19.5, 1)
+    expect(Math.round(r.json.totals.food.totals.energy)).toBe(354) // 138.6 + 215
+  })
+})

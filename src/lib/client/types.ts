@@ -18,8 +18,10 @@ export interface User {
     showMicronutrients: string[]
     onboarded?: boolean
     targetWeightKg?: number | null
+    timezone?: string
+    waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     targetWeightSource?: 'opengym' | 'manual'
-    rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'supplements'; color: string }[]
+    rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
     profile?: { goal: 'lose' | 'maintain' | 'gain' | 'recomp'; pace?: 'easy' | 'normal' | 'fast'; sex: 'male' | 'female' | 'other'; birthYear: number; heightCm: number; everyday: 'sitting' | 'mixed' | 'active'; trainingDays: number }
   }
 }
@@ -109,6 +111,7 @@ export interface Intake {
 export interface Day {
   date: string
   meals: { id: string; name: string; entries: Entry[]; subtotal: Totals }[]
+  drinks: { entries: Entry[]; ml: number; subtotal: Totals }
   supplementIntakes: Intake[]
   totals: { food: Totals; supplements: Totals; combined: Totals }
   possibleDoubleCount: string[]
@@ -159,4 +162,4 @@ export interface StackItem {
   today: { doses: { time: string; servings: number; taken: boolean }[]; intakeCount: number }
 }
 
-export type Targets = Partial<Record<'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'sugars' | 'sodium', number>>
+export type Targets = Partial<Record<'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'sugars' | 'sodium' | 'water', number>>

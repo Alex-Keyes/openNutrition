@@ -42,12 +42,16 @@ export interface UserSettings {
   showMicronutrients: string[]
   /** the setup survey was finished or skipped */
   onboarded?: boolean
+  /** IANA time zone of the user's device, for reminders at local times */
+  timezone?: string
+  /** water reminders: a push when you fall behind your water goal between `from` and `to` */
+  waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
   /** goal line on the body-weight chart */
   targetWeightKg?: number | null
   /** 'opengym' while the goal comes from the linked openGym account */
   targetWeightSource?: 'opengym' | 'manual'
   /** what the activity rings show, outside in (up to four) */
-  rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'supplements'; color: string }[]
+  rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
   /** answers from the setup survey, kept so a re-run starts from them */
   profile?: {
     goal: 'lose' | 'maintain' | 'gain' | 'recomp'
@@ -115,6 +119,8 @@ export interface MacroTargets {
   fibre?: number
   sugars?: number
   sodium?: number
+  /** daily drinking goal in ml */
+  water?: number
 }
 
 /** Targets are versioned by date so history is compared with the target that applied then. */
@@ -279,7 +285,7 @@ export const recipeIngredients = pgTable(
 
 // --------------------------------------------------------------------- diary --
 
-export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal'
+export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal' | 'drink'
 
 export const diaryEntries = pgTable(
   'diary_entries',
@@ -514,3 +520,29 @@ export const aiAnalyses = pgTable(
   },
   (t) => [index('ai_analyses_user_idx').on(t.userId)],
 )
+
+// ----------------------------------------------------------------------- push --
+
+/** A browser or installed app that receives web push for this user (water reminders). */
+export const pushSubscriptions = pgTable(
+  'push_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    endpoint: text('endpoint').notNull(),
+    p256dh: text('p256dh').notNull(),
+    auth: text('auth').notNull(),
+    userAgent: text('user_agent'),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('push_subscriptions_endpoint_uq').on(t.endpoint)],
+)
+
+/** Server-wide values the app creates for itself once (the VAPID key pair for web push). */
+export const appConfig = pgTable('app_config', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: updatedAt(),
+})

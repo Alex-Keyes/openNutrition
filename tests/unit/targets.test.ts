@@ -25,6 +25,11 @@ describe('suggestTargets', () => {
     const gain = suggestTargets({ ...base, goal: 'gain', pace: 'easy' }, 2026)
     expect(gain.adjustment).toBe(110)
   })
+  it('suggests a water goal from body weight and training', () => {
+    expect(suggestTargets(base, 2026).water).toBe(2900) // 80 kg * 35 + 1 extra training day
+    expect(suggestTargets({ ...base, weightKg: 40, trainingDays: 0 }, 2026).water).toBe(1500)
+    expect(suggestTargets({ ...base, weightKg: 150, trainingDays: 7 }, 2026).water).toBe(4000)
+  })
   it('never goes below resting energy or the minimum', () => {
     const s = suggestTargets({ ...base, sex: 'female', weightKg: 48, heightCm: 155, birthYear: 1970, goal: 'lose', pace: 'fast', trainingDays: 0 }, 2026)
     expect(s.floored).toBe(true)
