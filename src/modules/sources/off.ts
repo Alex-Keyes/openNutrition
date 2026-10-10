@@ -1,0 +1,222 @@
+// Open Food Facts: packaged foods, brands, barcodes, label nutrients.
+// Data: ODbL 1.0 (attribution + share-alike for the database). Images: CC BY-SA 3.0.
+// API etiquette (https://openfoodfacts.github.io/openfoodfacts-server/api/): send a descriptive
+// User-Agent, at most 100 product reads/min and 10 searches/min. ProviderThrottle enforces that.
+
+import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
+import { energyLooksInconsistent } from '@/lib/nutrients/calc'
+import type { NutrientCode, NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
+import type { Serving } from '@/lib/nutrients/calc'
+import { config } from '@/server/config'
+import { fetchJson, ProviderThrottle } from './http'
+import { LICENSES } from './licenses'
+import type { FoodSourceAdapter, NormalizedFood } from './types'
+import { ProviderError } from './types'
+
+/** OFF nutriment key -> [our code, factor from OFF's stored unit]. OFF stores _100g values in grams (energy in kcal/kJ). */
+const OFF_MAP: Record<string, [NutrientCode, number]> = {
+  proteins: ['protein', 1],
+  carbohydrates: ['carbohydrate', 1],
+  sugars: ['sugars', 1],
+  starch: ['starch', 1],
+  fat: ['fat', 1],
+  'saturated-fat': ['saturated_fat', 1],
+  'monounsaturated-fat': ['monounsaturated_fat', 1],
+  'polyunsaturated-fat': ['polyunsaturated_fat', 1],
+  'trans-fat': ['trans_fat', 1],
+  'alpha-linolenic-acid': ['omega3_ala', 1],
+  'eicosapentaenoic-acid': ['omega3_epa', 1e3],
+  'docosahexaenoic-acid': ['omega3_dha', 1e3],
+  cholesterol: ['cholesterol', 1e3],
+  fiber: ['fibre', 1],
+  sodium: ['sodium', 1e3],
+  potassium: ['potassium', 1e3],
+  calcium: ['calcium', 1e3],
+  magnesium: ['magnesium', 1e3],
+  phosphorus: ['phosphorus', 1e3],
+  iron: ['iron', 1e3],
+  zinc: ['zinc', 1e3],
+  copper: ['copper', 1e3],
+  manganese: ['manganese', 1e3],
+  selenium: ['selenium', 1e6],
+  iodine: ['iodine', 1e6],
+  'vitamin-a': ['vitamin_a', 1e6],
+  'vitamin-b1': ['vitamin_b1', 1e3],
+  'vitamin-b2': ['vitamin_b2', 1e3],
+  'vitamin-pp': ['vitamin_b3', 1e3],
+  'pantothenic-acid': ['vitamin_b5', 1e3],
+  'vitamin-b6': ['vitamin_b6', 1e3],
+  biotin: ['vitamin_b7', 1e6],
+  'vitamin-b9': ['vitamin_b9', 1e6],
+  'vitamin-b12': ['vitamin_b12', 1e6],
+  'vitamin-c': ['vitamin_c', 1e3],
+  'vitamin-d': ['vitamin_d', 1e6],
+  'vitamin-e': ['vitamin_e', 1e3],
+  'vitamin-k': ['vitamin_k', 1e6],
+  caffeine: ['caffeine', 1e3],
+}
+
+export const OFF_FIELDS = [
+  'code',
+  'product_name',
+  'product_name_en',
+  'product_name_de',
+  'product_name_fr',
+  'generic_name',
+  'brands',
+  'categories_tags',
+  'quantity',
+  'product_quantity',
+  'product_quantity_unit',
+  'serving_size',
+  'serving_quantity',
+  'serving_quantity_unit',
+  'nutriments',
+  'nutrition_data_per',
+  'image_front_url',
+  'ingredients_text',
+  'last_modified_t',
+  'lang',
+].join(',')
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const num = (v: any): number | null => {
+  const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
+}
+
+function readNutrients(nm: Record<string, any>, suffix: '_100g' | '_serving'): { nutrients: NutrientMap; flags: NutrientFlags } {
+  const nutrients: NutrientMap = {}
+  const flags: NutrientFlags = {}
+  for (const [key, [code, f]] of Object.entries(OFF_MAP)) {
+    const v = num(nm[key + suffix])
+    if (v !== null) nutrients[code] = v * f
+  }
+  const kcal = num(nm['energy-kcal' + suffix])
+  const kj = num(nm['energy-kj' + suffix]) ?? num(nm['energy' + suffix])
+  if (kcal !== null) nutrients.energy = kcal
+  else if (kj !== null) {
+    nutrients.energy = kj / 4.184
+    flags.energy = 'derived'
+  }
+  if (nutrients.sodium === undefined) {
+    const salt = num(nm['salt' + suffix])
+    if (salt !== null) {
+      nutrients.sodium = (salt / 2.5) * 1000
+      flags.sodium = 'derived'
+    }
+  }
+  return { nutrients, flags }
+}
+
+function isLiquid(p: any): boolean {
+  const u = String(p.product_quantity_unit ?? '').toLowerCase()
+  if (u === 'ml' || u === 'l' || u === 'cl') return true
+  if (u === 'g' || u === 'kg') return false
+  return /\d\s*(ml|cl|dl|l)\b/i.test(String(p.quantity ?? ''))
+}
+
+export function normalizeOffProduct(p: any): NormalizedFood | null {
+  const code = String(p?.code ?? '')
+  const bc = normalizeBarcode(code)
+  const name = String(p.product_name || p.product_name_en || p.product_name_de || p.product_name_fr || p.generic_name || '').trim()
+  if (!name || !code) return null
+
+  const nm = p.nutriments ?? {}
+  const liquid = isLiquid(p)
+  const baseUnit: 'g' | 'ml' = liquid ? 'ml' : 'g'
+  let { nutrients, flags } = readNutrients(nm, '_100g')
+  let basisUnit: 'g' | 'ml' | 'serving' = baseUnit
+  const quality: string[] = []
+
+  const servingQty = num(p.serving_quantity)
+  const servings: Serving[] = []
+  if (servingQty && servingQty > 0) {
+    servings.push({ id: 'serving', label: String(p.serving_size || `${servingQty} ${baseUnit}`).slice(0, 80), quantity: servingQty, unit: baseUnit })
+  }
+
+  if (Object.keys(nutrients).length === 0) {
+    const perServing = readNutrients(nm, '_serving')
+    if (Object.keys(perServing.nutrients).length > 0) {
+      quality.push('per_serving_only')
+      if (servingQty) {
+        const f = 100 / servingQty
+        nutrients = Object.fromEntries(Object.entries(perServing.nutrients).map(([k, v]) => [k, (v as number) * f]))
+        flags = perServing.flags
+      } else {
+        basisUnit = 'serving'
+        nutrients = perServing.nutrients
+        flags = perServing.flags
+        servings.push({ id: 'serving', label: String(p.serving_size || '1 serving').slice(0, 80), quantity: 1, unit: 'serving' })
+      }
+    } else quality.push('no_nutrition_data')
+  }
+  if (energyLooksInconsistent(nutrients)) quality.push('energy_inconsistent')
+
+  const pq = num(p.product_quantity)
+  const brand = String(p.brands ?? '').split(',')[0]?.trim() || null
+  const category = Array.isArray(p.categories_tags) && p.categories_tags.length ? String(p.categories_tags.at(-1)).replace(/^[a-z]{2}:/, '').replace(/-/g, ' ') : null
+  return {
+    source: 'off',
+    sourceId: code,
+    name: name.slice(0, 200),
+    brand: brand?.slice(0, 120) ?? null,
+    category,
+    barcode: bc?.canonical ?? null,
+    barcodeAliases: bc ? allBarcodeKeys(bc) : [],
+    basisUnit,
+    nutrients,
+    nutrientFlags: flags,
+    density: null,
+    servings,
+    defaultServingId: servings[0]?.id ?? null,
+    packageQuantity: pq && pq > 0 ? pq : null,
+    packageUnit: pq && pq > 0 ? baseUnit : null,
+    ingredientsText: p.ingredients_text ? String(p.ingredients_text).slice(0, 4000) : null,
+    imageUrl: typeof p.image_front_url === 'string' && p.image_front_url.startsWith('https://') ? p.image_front_url : null,
+    imageLicense: p.image_front_url ? LICENSES.off.imageLicense : null,
+    license: LICENSES.off.id,
+    attribution: LICENSES.off.attribution,
+    sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`,
+    language: typeof p.lang === 'string' ? p.lang : null,
+    qualityFlags: quality,
+    sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null,
+  }
+}
+
+const readThrottle = new ProviderThrottle('Open Food Facts', 100, 60_000)
+const searchThrottle = new ProviderThrottle('Open Food Facts', 10, 60_000)
+
+export function offAdapter(): FoodSourceAdapter {
+  const c = config()
+  const headers = { 'User-Agent': c.OFF_USER_AGENT, Accept: 'application/json' }
+  return {
+    id: 'off',
+    name: 'Open Food Facts',
+    license: LICENSES.off,
+    persistable: true,
+    async lookupBarcode(gtin, signal) {
+      readThrottle.take()
+      const url = `${c.OFF_BASE_URL}/api/v2/product/${encodeURIComponent(gtin)}.json?fields=${OFF_FIELDS}`
+      const r = await fetchJson('Open Food Facts', url, { headers, signal, timeoutMs: c.OFF_TIMEOUT_MS })
+      const data = r.data as any
+      if (r.status === 404 || !data || data.status === 0 || !data.product) return null
+      return normalizeOffProduct({ ...data.product, code: data.product.code ?? data.code ?? gtin })
+    },
+    async search(query, opts = {}) {
+      searchThrottle.take()
+      const u = new URL(`${c.OFF_BASE_URL}/cgi/search.pl`)
+      u.searchParams.set('search_terms', query)
+      u.searchParams.set('search_simple', '1')
+      u.searchParams.set('action', 'process')
+      u.searchParams.set('json', '1')
+      u.searchParams.set('page', String(opts.page ?? 1))
+      u.searchParams.set('page_size', String(Math.min(opts.pageSize ?? 20, 50)))
+      u.searchParams.set('fields', OFF_FIELDS)
+      const r = await fetchJson('Open Food Facts', u.toString(), { headers, signal: opts.signal, timeoutMs: c.OFF_TIMEOUT_MS * 2 })
+      const data = r.data as any
+      if (!data || !Array.isArray(data.products)) throw new ProviderError('Open Food Facts', 'invalid_response', 'Unexpected search response')
+      return data.products.map(normalizeOffProduct).filter((x: NormalizedFood | null): x is NormalizedFood => x !== null)
+    },
+  }
+}

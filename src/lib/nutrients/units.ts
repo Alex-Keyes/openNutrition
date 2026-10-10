@@ -37,8 +37,10 @@ export const lbToKg = (lb: number) => lb * 0.45359237
 
 /** Convert between canonical nutrient units (mass only). */
 export function convertNutrientMass(value: number, from: 'g' | 'mg' | 'µg', to: 'g' | 'mg' | 'µg'): number {
-  const f = { g: 1, mg: 1e-3, 'µg': 1e-6 }
-  return (value * f[from]) / f[to]
+  // powers of ten instead of 1e-3 / 1e-6 multipliers, which are not exact in binary
+  const exp = { g: 0, mg: -3, 'µg': -6 }
+  const d = exp[from] - exp[to]
+  return d >= 0 ? value * 10 ** d : value / 10 ** -d
 }
 
 /** Parse provider unit spellings ("mcg", "ug", "IU" is rejected) into a canonical mass unit. */
