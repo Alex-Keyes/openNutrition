@@ -1,9 +1,13 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { RegisterSW } from '@/components/RegisterSW'
 
 export const metadata: Metadata = {
   title: 'openNutrition',
   description: 'Self-hosted nutrition, supplement and body-weight tracking. Your data, your server.',
+  applicationName: 'openNutrition',
+  appleWebApp: { capable: true, title: 'openNutrition', statusBarStyle: 'black-translucent' },
+  icons: { icon: '/icons/favicon-32.png', apple: '/icons/apple-touch-icon.png' },
 }
 
 export const viewport: Viewport = {
@@ -15,8 +19,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" data-theme="dark">
+      <body>
+        {children}
+        <RegisterSW />
+      </body>
     </html>
   )
 }
