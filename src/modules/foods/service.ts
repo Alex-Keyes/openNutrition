@@ -166,6 +166,8 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
     order = [
       sql`(case when ${foods.searchText} like ${escapeLike(key) + '%'} then 1 else 0 end) desc`,
       sql`(case when ${allTokens} then 1 else 0 end) desc`,
+      // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
+      sql`(case when ${foods.searchText} like ${escapeLike(tokens[0]) + '%'} then 1 else 0 end) desc`,
       sql`word_similarity(${key}, ${foods.searchText}) desc`,
       sql`length(${foods.searchText}) asc`,
       desc(foods.completeness),
