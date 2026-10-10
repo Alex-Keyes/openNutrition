@@ -132,7 +132,7 @@ test('6. log a supplement', async () => {
 test('7. daily totals and historical charts', async () => {
   const energy = await todayEnergy()
   expect(Number(energy.replace(/[^\d]/g, ''))).toBeGreaterThan(303)
-  await page.goto('/insights')
+  await page.goto('/stats')
   await page.getByRole('radio', { name: '1W' }).click()
   await expect(page.getByRole('img', { name: 'Calories' })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Macros' })).toBeVisible()

@@ -50,7 +50,7 @@ const en = {
   'common.loadMore': 'Load more',
 
   'tab.today': 'Today',
-  'tab.insights': 'Insights',
+  'tab.insights': 'Stats',
   'tab.add': 'Track',
   'tab.supplements': 'Supplements',
   'tab.settings': 'Settings',
@@ -281,7 +281,7 @@ const en = {
   'supp.alreadyTaken': 'Already logged for this time',
   'supp.favourite': 'Favourite',
 
-  'insights.title': 'Insights',
+  'insights.title': 'Stats',
   'insights.range.7': '1W',
   'insights.range.30': '1M',
   'insights.range.90': '3M',
@@ -589,7 +589,7 @@ const en = {
   'og.lastSync': 'Last sync {when} · {n} weigh-ins',
   'og.synced': '{n} weigh-ins updated',
   'og.disconnect': 'Disconnect and remove imported weigh-ins',
-  'og.footer': 'Weights you enter here always win over openGym. Sync runs by itself when you open Insights.',
+  'og.footer': 'Weights you enter here always win over openGym. Sync runs by itself when you open Stats, and the weight goal comes along.',
   'og.fromOpenGym': 'Weigh-ins sync from openGym',
   'og.connectHint': 'Get your weigh-ins from openGym',
   'dash.all': 'All',
@@ -626,6 +626,7 @@ const en = {
   'insights.goalHint': 'Shown as a dashed line on the weight chart.',
   'insights.removeGoal': 'Remove goal',
   'insights.allWeighIns': 'All weigh-ins',
+  'og.goalFromOpenGym': 'This goal comes from openGym. Change it there and it follows here; a goal set here lasts until openGym has one.',
   'weekday.short': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
 } as const
 

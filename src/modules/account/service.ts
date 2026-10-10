@@ -108,6 +108,7 @@ export const updateMeSchema = z.object({
       showMicronutrients: z.array(z.string().max(40)).max(20).optional(),
       onboarded: z.boolean().optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
+      targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z
         .array(
           z.object({

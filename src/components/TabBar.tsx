@@ -21,14 +21,15 @@ export function TabBar() {
     <>
       <nav id="tabbar" aria-label="Main">
         {tab('/', 'house', t('tab.today'))}
-        {tab('/insights', 'chartLine', t('tab.insights'))}
+        {tab('/supplements', 'pill', t('tab.supplements'))}
         <button type="button" className="tab-add" onClick={() => setAdding(true)} aria-haspopup="dialog">
           <span className="add-dot">
             <Icon name="plus" />
           </span>
           <span>{t('tab.add')}</span>
         </button>
-        {tab('/supplements', 'pill', t('tab.supplements'))}
+        {/* Stats sits where openGym has it, right of the centre button */}
+        {tab('/stats', 'chart', t('tab.insights'))}
         {tab('/settings', 'gear', t('tab.settings'))}
       </nav>
       <AddSheet open={adding} onClose={() => setAdding(false)} />

@@ -76,6 +76,6 @@ The other direction already works: openNutrition reads weigh-ins from openGym.
 
 Rules: a weight entered in openNutrition is never overwritten; imported rows follow openGym
 (changed values are updated, removed weigh-ins are removed). Sync runs on demand and by itself
-when Insights loads and the last sync is older than three hours. Disconnecting can remove the
+when Stats loads and the last sync is older than three hours. openGym's weight goal (`targetW`) comes along and replaces the goal here while linked; clearing it in openGym clears a goal that came from there. Disconnecting can remove the
 imported rows. "Sign out everywhere" in openGym ends the link; the next sync then asks to pair
 again. openGym is never written to.

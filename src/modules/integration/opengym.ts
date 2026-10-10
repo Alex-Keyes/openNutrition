@@ -8,7 +8,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { bodyWeights, opengymLinks } from '@/db/schema'
+import { bodyWeights, opengymLinks, users } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 
@@ -96,7 +96,15 @@ export async function disconnect(db: Db, userId: string, removeImported: boolean
 }
 
 interface Remote {
-  state: { bodyweight?: { d?: unknown; w?: unknown }[]; unit?: unknown } | null
+  state: { bodyweight?: { d?: unknown; w?: unknown }[]; unit?: unknown; targetW?: unknown } | null
+}
+
+/** openGym's weight goal (settings `targetW`, in the account's unit) in kg, or null when unset. */
+export function remoteGoal(data: Remote): number | null {
+  const w = data.state?.targetW
+  if (typeof w !== 'number' || !(w > 0)) return null
+  const kg = data.state?.unit === 'lb' ? w * 0.45359237 : w
+  return kg >= 20 && kg <= 400 ? Math.round(kg * 10) / 10 : null
 }
 
 /** openGym weigh-ins as one weight per day in kg (the last entry of a day wins). */
@@ -124,7 +132,9 @@ export async function sync(db: Db, userId: string) {
     const token = meBody.token ?? link.token
     const r = await get(link.baseUrl + '/api/data', { headers: { ...auth, authorization: `Bearer ${token}` } })
     if (!r.ok) throw new HttpError(502, 'opengym_error', `openGym answered HTTP ${r.status}`)
-    const remote = remoteWeights((await r.json()) as Remote)
+    const body = (await r.json()) as Remote
+    const remote = remoteWeights(body)
+    await syncGoal(db, userId, remoteGoal(body))
 
     const local = await db.select().from(bodyWeights).where(eq(bodyWeights.userId, userId))
     const byDate = new Map(local.map((w) => [w.date, w]))
@@ -151,6 +161,20 @@ export async function sync(db: Db, userId: string) {
     await db.update(opengymLinks).set({ lastError: msg }).where(eq(opengymLinks.userId, userId))
     throw e
   }
+}
+
+/**
+ * openGym's weight goal is the one that counts while linked: it replaces the goal here, and
+ * clearing it there clears a goal that came from openGym (a goal set here stays).
+ */
+async function syncGoal(db: Db, userId: string, goalKg: number | null) {
+  const [u] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, userId))
+  if (!u) return
+  const s = u.settings
+  if (goalKg !== null && (s.targetWeightKg !== goalKg || s.targetWeightSource !== 'opengym'))
+    await db.update(users).set({ settings: { ...s, targetWeightKg: goalKg, targetWeightSource: 'opengym' } }).where(eq(users.id, userId))
+  else if (goalKg === null && s.targetWeightSource === 'opengym')
+    await db.update(users).set({ settings: { ...s, targetWeightKg: null, targetWeightSource: undefined } }).where(eq(users.id, userId))
 }
 
 /** Sync quietly when the last one is older than a few hours (used when charts are opened). */

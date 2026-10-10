@@ -51,7 +51,7 @@ const de: Record<MessageKey, string> = {
   'common.loadMore': 'Mehr laden',
 
   'tab.today': 'Heute',
-  'tab.insights': 'Verlauf',
+  'tab.insights': 'Statistik',
   'tab.add': 'Erfassen',
   'tab.supplements': 'Supplements',
   'tab.settings': 'Einstellungen',
@@ -282,7 +282,7 @@ const de: Record<MessageKey, string> = {
   'supp.alreadyTaken': 'Für diese Uhrzeit schon eingetragen',
   'supp.favourite': 'Favorit',
 
-  'insights.title': 'Verlauf',
+  'insights.title': 'Statistik',
   'insights.range.7': '1W',
   'insights.range.30': '1M',
   'insights.range.90': '3M',
@@ -590,7 +590,7 @@ const de: Record<MessageKey, string> = {
   'og.lastSync': 'Zuletzt {when} · {n} Einträge',
   'og.synced': '{n} Gewichtseinträge aktualisiert',
   'og.disconnect': 'Trennen und importierte Einträge entfernen',
-  'og.footer': 'Gewichte, die du hier einträgst, haben immer Vorrang vor openGym. Synchronisiert wird automatisch, wenn du den Verlauf öffnest.',
+  'og.footer': 'Gewichte, die du hier einträgst, haben immer Vorrang vor openGym. Synchronisiert wird automatisch, wenn du die Statistik öffnest, das Zielgewicht kommt mit.',
   'og.fromOpenGym': 'Gewicht kommt aus openGym',
   'og.connectHint': 'Gewicht aus openGym holen',
   'dash.all': 'Alles',
@@ -627,6 +627,7 @@ const de: Record<MessageKey, string> = {
   'insights.goalHint': 'Erscheint als gestrichelte Linie im Gewichtsdiagramm.',
   'insights.removeGoal': 'Ziel entfernen',
   'insights.allWeighIns': 'Alle Einträge',
+  'og.goalFromOpenGym': 'Dieses Ziel kommt aus openGym. Änderst du es dort, wird es hier übernommen; ein hier gesetztes Ziel gilt, bis openGym eines hat.',
   'weekday.short': 'So,Mo,Di,Mi,Do,Fr,Sa',
 }
 

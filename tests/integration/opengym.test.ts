@@ -5,12 +5,13 @@ import { call, freshDb, signUp } from '../helpers'
 import { DELETE as unlink, GET as linkStatus, POST as link } from '@/app/api/v1/integration/opengym/route'
 import { POST as runSync } from '@/app/api/v1/integration/opengym/sync/route'
 import { GET as weights, POST as addWeight } from '@/app/api/v1/body-weights/route'
-import { candidates, remoteWeights } from '@/modules/integration/opengym'
+import { candidates, remoteGoal, remoteWeights } from '@/modules/integration/opengym'
+import { GET as me, PATCH as patchMe } from '@/app/api/v1/me/route'
 
 // a stand-in for an openGym server: health, config, pairing, /api/me and /api/data
 let server: Server
 let base = ''
-const remote = { unit: 'kg', bodyweight: [] as { d: string; w: number }[] }
+const remote = { unit: 'kg', bodyweight: [] as { d: string; w: number }[], targetW: null as number | null }
 let redeemed = 0
 beforeAll(async () => {
   server = createServer((req, res) => {
@@ -48,6 +49,11 @@ afterAll(() => h.close())
 const list = async (cookie: string) => (await call(weights, 'GET', '/api/v1/body-weights?from=2026-01-01&to=2026-12-31', { cookie })).json.items as { date: string; weightKg: number; source: string }[]
 
 describe('openGym body weight link', () => {
+  it('reads the weight goal in kg', () => {
+    expect(remoteGoal({ state: { unit: 'lb', targetW: 172 } })).toBe(78)
+    expect(remoteGoal({ state: { unit: 'kg', targetW: null } })).toBeNull()
+  })
+
   it('guesses where openGym lives from this server address', () => {
     expect(candidates('https://nutrition.example.ch', undefined)).toEqual(['https://gym.example.ch', 'https://opengym.example.ch', 'https://app.opengym.ch'])
     expect(candidates('https://nutrition.example.ch', 'gym.other.org')[0]).toBe('https://gym.other.org')
@@ -80,6 +86,18 @@ describe('openGym body weight link', () => {
     expect(s.json).toMatchObject({ changed: 1, removed: 1 })
     rows = await list(u.cookie)
     expect(rows.map((r) => [r.date, r.weightKg])).toEqual([['2026-10-01', 79.8], ['2026-10-02', 79.5]])
+
+    // the weight goal follows openGym, and leaves with it
+    remote.targetW = 76.5
+    await call(runSync, 'POST', '/x', { cookie: u.cookie })
+    expect((await call(me, 'GET', '/x', { cookie: u.cookie })).json.user.settings).toMatchObject({ targetWeightKg: 76.5, targetWeightSource: 'opengym' })
+    remote.targetW = null
+    await call(runSync, 'POST', '/x', { cookie: u.cookie })
+    expect((await call(me, 'GET', '/x', { cookie: u.cookie })).json.user.settings.targetWeightKg).toBeNull()
+    // a goal set here stays when openGym has none
+    await call(patchMe, 'PATCH', '/x', { cookie: u.cookie, body: { settings: { targetWeightKg: 75, targetWeightSource: 'manual' } } })
+    await call(runSync, 'POST', '/x', { cookie: u.cookie })
+    expect((await call(me, 'GET', '/x', { cookie: u.cookie })).json.user.settings.targetWeightKg).toBe(75)
 
     const st = await call(linkStatus, 'GET', '/x', { cookie: u.cookie })
     expect(st.json.lastSyncAt).toBeTruthy()

@@ -13,7 +13,7 @@ Self-hosted nutrition, supplement and body-weight tracking for people who train.
   (500 mg magnesium citrate is not 500 mg magnesium), schedules, intake history, no dosing advice.
 - **AI meal photos (optional)**: local Ollama or any OpenAI-compatible vision endpoint. The model only suggests
   foods and rough portions; you confirm everything, and nutrients come from the database.
-- **Insights**: calories against your targets, macro trends, weekly/monthly averages, micronutrients,
+- **Stats**: calories against your targets, macro trends, weekly/monthly averages, micronutrients,
   supplement intake, body weight, consistency. Charts have table views.
 - **Private by default**: no ads, no tracking, no telemetry. Export everything, delete your account.
 - PWA, dark-first with light mode, English and German, metric/imperial, kcal/kJ.

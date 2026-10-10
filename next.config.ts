@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Native / WASM packages are loaded from node_modules at runtime instead of being bundled.
   serverExternalPackages: ['sharp', '@electric-sql/pglite', 'postgres'],
+  async redirects() {
+    return [{ source: '/insights', destination: '/stats', permanent: true }]
+  },
   async headers() {
     return [
       {
