@@ -2,33 +2,38 @@
 // Today: energy and macros against the user's own targets, the meal timeline, quick actions
 // and today's supplements. Tracked, estimated and missing values are always told apart.
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import Icon from '@/components/Icon'
-import { Ring } from '@/components/Ring'
+import { ActivityRings, RING_COLORS } from '@/components/ActivityRings'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
+import { useSwipeNav } from '@/lib/client/useSwipeNav'
 import type { Day, Entry, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 
 export default function TodayPage() {
-  const { t, fmt, user } = useApp()
+  const { t, fmt } = useApp()
   const params = useSearchParams()
-  const router = useRouter()
   const today = localISO()
   const date = params.get('date') ?? today
   const day = useApi<Day>(`/api/v1/diary/${date}`)
   const targets = useApi<{ current: Targets | null }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
+  // neighbours preloaded, so a swipe lands on a filled card
+  useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
+  useApi<Day>(date < today ? `/api/v1/diary/${addDays(date, 1)}` : null)
+  const card = useRef<HTMLDivElement>(null)
+  useSwipeNav(card, { onPrev: () => setDate(addDays(date, -1)), onNext: () => setDate(addDays(date, 1)), canNext: date < today })
   const [scope, setScope] = useState<'combined' | 'food'>('combined')
   const [editing, setEditing] = useState<Entry | null>(null)
   const [mealMenu, setMealMenu] = useState<string | null>(null)
 
-  const setDate = (d: string) => router.replace(d === today ? '/' : `/?date=${d}`)
+  const setDate = (d: string) => window.history.replaceState(null, '', d === today ? '/' : `/?date=${d}`)
   const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : date === addDays(today, 1) ? t('common.tomorrow') : fmt.date(date)
   const tg = targets.data?.current ?? null
   const totals: Totals | undefined = day.data ? (scope === 'combined' ? day.data.totals.combined : day.data.totals.food) : undefined
@@ -49,26 +54,30 @@ export default function TodayPage() {
       <header className="hdr">
         <div>
           <h1>{label}</h1>
-          <div className="sub">{date === today || date === addDays(today, -1) ? fmt.date(date, { weekday: 'long', day: 'numeric', month: 'long' }) : user.displayName}</div>
+          <div className="sub">{fmt.date(date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
         </div>
-        <div className="flex gap-2">
-          <button className="iconbtn" onClick={() => setDate(addDays(date, -1))} aria-label={t('common.yesterday')}>
-            <Icon name="chevronLeft" />
-          </button>
-          <button className="iconbtn" onClick={() => setDate(addDays(date, 1))} aria-label={t('common.tomorrow')}>
-            <Icon name="chevronRight" />
-          </button>
+        <div className="flex gap-2 items-center">
+          {date !== today && (
+            <button className="btn tinted xs" onClick={() => setDate(today)}>
+              {t('common.today')}
+            </button>
+          )}
+          <Link href={`/calendar?view=month&d=${date}&sel=${date}`} className="iconbtn" aria-label={t('cal.title')}>
+            <Icon name="calendar" />
+          </Link>
         </div>
       </header>
 
+      <WeekStrip date={date} today={today} onPick={setDate} />
+
       {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} />}
 
-      {/* energy */}
-      <section className="card" aria-labelledby="energy-h">
-        <h2 id="energy-h" className="flex justify-between items-center">
-          <span>{t('nutrient.energy')}</span>
+      {/* overview: swipe sideways for the day before or after */}
+      <section className="card overview" ref={card} aria-labelledby="ov-h" aria-roledescription={t('dash.swipeHint')}>
+        <h2 id="ov-h" className="flex justify-between items-center gap-2">
+          <span>{t('dash.overview')}</span>
           {hasSupplements && (
-            <span style={{ width: 200 }}>
+            <span style={{ width: 196 }} data-noswipe>
               <Segmented
                 value={scope}
                 onChange={setScope}
@@ -80,19 +89,9 @@ export default function TodayPage() {
             </span>
           )}
         </h2>
-        {!totals ? (
-          <Skeleton h={148} />
-        ) : (
-          <EnergyBlock totals={totals} goal={tg?.energy} />
-        )}
-      </section>
-
-      {/* macros */}
-      <section className="card" aria-labelledby="macro-h">
-        <h2 id="macro-h">{t('dash.macros')}</h2>
-        {!totals ? <Skeleton h={90} /> : <MacroBlock totals={totals} targets={tg} />}
-        {!tg && (
-          <Link href="/settings#targets" className="btn tinted sm mt-3">
+        {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} />}
+        {!tg && totals && (
+          <Link href="/settings/targets" className="btn tinted sm mt-3">
             <Icon name="target" /> {t('dash.setGoals')}
           </Link>
         )}
@@ -101,13 +100,13 @@ export default function TodayPage() {
       {/* quick actions */}
       <div className="grid grid-cols-4 gap-2 mb-3">
         {[
-          { icon: 'magnifier', label: t('dash.quick.food'), href: `/add?date=${date}` },
-          { icon: 'barcode', label: t('dash.quick.scan'), href: `/scan?date=${date}` },
-          { icon: 'camera', label: t('dash.quick.photo'), href: `/photo?date=${date}` },
-          { icon: 'pill', label: t('dash.quick.supplement'), href: `/supplements?log=1&date=${date}` },
+          { icon: 'magnifier', label: t('dash.quick.food'), href: `/add?date=${date}`, tint: 'var(--blue)' },
+          { icon: 'barcode', label: t('dash.quick.scan'), href: `/scan?date=${date}`, tint: 'var(--orange)' },
+          { icon: 'camera', label: t('dash.quick.photo'), href: `/photo?date=${date}`, tint: 'var(--purple)' },
+          { icon: 'pill', label: t('dash.quick.supplement'), href: `/supplements?log=1&date=${date}`, tint: 'var(--green)' },
         ].map((a) => (
           <Link key={a.href} href={a.href} className="flex flex-col items-center gap-1.5 rounded-[var(--r-card)] bg-surface py-3 press">
-            <span className="text-acc text-[22px]">
+            <span className="qa-i" style={{ '--tint': a.tint } as React.CSSProperties}>
               <Icon name={a.icon} />
             </span>
             <span className="text-[12px]">{a.label}</span>
@@ -246,70 +245,66 @@ function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: Return
   return `${fmt.num(e.amount)} ${e.unit.replace('_', ' ')}`
 }
 
-function EnergyBlock({ totals, goal }: { totals: Totals; goal?: number }) {
-  const { t, fmt } = useApp()
-  const eaten = totals.totals.energy ?? 0
-  const partial = totals.flags.energy === 'partial'
-  const remaining = goal ? goal - eaten : null
-  return (
-    <div className="flex items-center gap-5">
-      <Ring value={eaten} goal={goal} label={`${fmt.energy(eaten)} ${t('dash.consumed')}${goal ? `, ${t('dash.goal')} ${fmt.energy(goal)}` : ''}`}>
-        <div className="text-[28px] font-semibold num leading-none tracking-tight">{remaining !== null ? fmt.energyNum(Math.abs(remaining)) : fmt.energyNum(eaten)}</div>
-        <div className="small muted mt-1">{remaining !== null ? (remaining >= 0 ? t('dash.remaining') : t('dash.over')) : fmt.energyUnit}</div>
-      </Ring>
-      <dl className="flex-1 grid gap-2 text-[15px]">
-        <div>
-          <dt className="small muted">{t('dash.consumed')}</dt>
-          <dd className="num font-semibold">
-            {partial && <span className="miss">≥ </span>}
-            {fmt.energy(eaten)}
-            {totals.flags.energy === 'estimated' && <span className="est small"> · {t('food.estimated')}</span>}
-          </dd>
-          {partial && <dd className="small miss">{t('dash.partial', { value: fmt.energyNum(eaten), n: totals.missing.energy ?? 0 })}</dd>}
-        </div>
-        <div>
-          <dt className="small muted">{t('dash.goal')}</dt>
-          <dd className="num">{goal ? fmt.energy(goal) : <span className="muted">{t('dash.noGoal')}</span>}</dd>
-        </div>
-      </dl>
-    </div>
-  )
-}
-
-function MacroBlock({ totals, targets }: { totals: Totals; targets: Targets | null }) {
+function Overview({ totals, targets }: { totals: Totals; targets: Targets | null }) {
   const { t, fmt, user } = useApp()
-  const macro = (code: 'protein' | 'carbohydrate' | 'fat', color: string) => {
-    // an empty day is a real zero; "unknown" only when entries exist but none states the value
-    const v = totals.count === 0 ? 0 : totals.totals[code]
-    const goal = targets?.[code]
-    const partial = totals.flags[code] === 'partial'
+  // an empty day is a real zero; "unknown" only when entries exist but none states the value
+  const val = (c: NutrientCode) => (totals.count === 0 ? 0 : totals.totals[c])
+  const eaten = val('energy')
+  const goal = targets?.energy
+  const remaining = goal && eaten !== undefined ? goal - eaten : null
+  const ring = (c: 'energy' | 'protein' | 'carbohydrate', i: number) => ({ value: val(c), goal: targets?.[c], color: RING_COLORS[i] })
+  const stat = (c: 'energy' | 'protein' | 'carbohydrate', color: string) => {
+    const v = val(c)
+    const g = targets?.[c]
+    const partial = totals.flags[c] === 'partial'
+    const n = (x: number) => (c === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
     return (
-      <div key={code}>
-        <div className="flex justify-between text-[15px] mb-1.5">
-          <span>{t(`nutrient.${code}` as MessageKey)}</span>
-          <span className="num">
-            {v === undefined ? <span className="miss">{t('common.unknown')}</span> : <>{partial && <span className="miss">≥ </span>}{fmt.num(v, 0)}</>}
-            <span className="muted">{goal ? ` / ${fmt.num(goal, 0)} g` : ' g'}</span>
-          </span>
-        </div>
-        <Bar value={v ?? 0} max={goal ?? (v ? v : 1)} color={color} label={t(`nutrient.${code}` as MessageKey)} />
+      <div className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
+        <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
+        <dd className="num">
+          {v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}
+        </dd>
+        <dd className="small muted num">{g ? `/ ${n(g)} ${c === 'energy' ? fmt.energyUnit : 'g'}` : c === 'energy' ? fmt.energyUnit : 'g'}</dd>
       </div>
     )
   }
   const minor: NutrientCode[] = ['fibre', 'sugars', ...(user.settings.showMicronutrients as NutrientCode[])]
   return (
     <>
-      <div className="grid gap-3">
-        {macro('protein', 'var(--protein)')}
-        {macro('carbohydrate', 'var(--carbs)')}
-        {macro('fat', 'var(--fat)')}
+      <div className="flex items-center gap-6">
+        <ActivityRings
+          size={128}
+          rings={[ring('energy', 0), ring('protein', 1), ring('carbohydrate', 2)]}
+          label={`${eaten !== undefined ? fmt.energy(eaten) : t('common.unknown')} ${t('dash.consumed')}${goal ? `, ${t('dash.goal')} ${fmt.energy(goal)}` : ''}`}
+        />
+        <div className="flex-1 min-w-0">
+          <div className="ov-big num">{remaining !== null ? fmt.energyNum(Math.abs(remaining)) : eaten !== undefined ? fmt.energyNum(eaten) : '?'}</div>
+          <div className="small muted">{remaining !== null ? `${fmt.energyUnit} ${remaining >= 0 ? t('dash.remaining') : t('dash.over')}` : `${fmt.energyUnit} ${t('dash.consumed')}`}</div>
+          {totals.flags.energy === 'estimated' && <div className="est small mt-1">{t('food.estimated')}</div>}
+        </div>
       </div>
-      <details className="mt-3">
+      <dl className="ov-stats">
+        {stat('energy', RING_COLORS[0])}
+        {stat('protein', RING_COLORS[1])}
+        {stat('carbohydrate', RING_COLORS[2])}
+      </dl>
+      {totals.flags.energy === 'partial' && <p className="small miss mt-2">{t('dash.partial', { value: fmt.energyNum(eaten ?? 0), n: totals.missing.energy ?? 0 })}</p>}
+      <div className="mt-4">
+        <div className="flex justify-between text-[15px] mb-1.5">
+          <span>{t('nutrient.fat')}</span>
+          <span className="num">
+            {val('fat') === undefined ? <span className="miss">{t('common.unknown')}</span> : <>{totals.flags.fat === 'partial' && <span className="miss">≥ </span>}{fmt.num(val('fat')!, 0)}</>}
+            <span className="muted">{targets?.fat ? ` / ${fmt.num(targets.fat, 0)} g` : ' g'}</span>
+          </span>
+        </div>
+        <Bar value={val('fat') ?? 0} max={targets?.fat ?? (val('fat') || 1)} color="var(--fat)" label={t('nutrient.fat')} />
+      </div>
+      <details className="mt-3" data-noswipe>
         <summary className="small muted cursor-pointer select-none">{t('dash.details')}</summary>
         <dl className="mt-2 text-[15px]">
           {minor.map((c) => {
-            const v = totals.count === 0 ? 0 : totals.totals[c]
-            const goal = c === 'fibre' || c === 'sugars' || c === 'sodium' ? targets?.[c] : undefined
+            const v = val(c)
+            const g = c === 'fibre' || c === 'sugars' || c === 'sodium' ? targets?.[c] : undefined
             return (
               <div key={c} className="flex justify-between py-1.5 hair">
                 <dt>{t(`nutrient.${c}` as MessageKey)}</dt>
@@ -320,7 +315,7 @@ function MacroBlock({ totals, targets }: { totals: Totals; targets: Targets | nu
                     <>
                       {totals.flags[c] === 'partial' && <span className="miss" title={t('dash.legend.missing')}>≥ </span>}
                       {fmt.nutrient(c, v)}
-                      {goal ? <span className="muted"> / {fmt.nutrient(c, goal)}</span> : null}
+                      {g ? <span className="muted"> / {fmt.nutrient(c, g)}</span> : null}
                     </>
                   )}
                 </dd>
@@ -330,6 +325,50 @@ function MacroBlock({ totals, targets }: { totals: Totals; targets: Targets | nu
         </dl>
       </details>
     </>
+  )
+}
+
+interface RingDay {
+  date: string
+  energy?: number
+  protein?: number
+  carbohydrate?: number
+  targets: { energy?: number; protein?: number; carbohydrate?: number } | null
+}
+
+/** The week around the shown day, each day with its rings; tap to jump. */
+function WeekStrip({ date, today, onPick }: { date: string; today: string; onPick: (d: string) => void }) {
+  const { fmt } = useApp()
+  const start = addDays(date, -((new Date(date + 'T12:00:00Z').getUTCDay() + 6) % 7))
+  const r = useApi<{ days: RingDay[] }>(`/api/v1/analytics/rings?from=${start}&to=${addDays(start, 6)}`)
+  return (
+    <div className="wk-strip" role="tablist">
+      {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
+        const day = r.data?.days.find((x) => x.date === d)
+        return (
+          <button
+            key={d}
+            role="tab"
+            aria-selected={d === date}
+            aria-label={fmt.date(d, { weekday: 'long', day: 'numeric', month: 'long' })}
+            className={'wk-d' + (d === date ? ' on' : '') + (d === today ? ' today' : '')}
+            disabled={d > today}
+            onClick={() => onPick(d)}
+          >
+            <span className="wk-w">{fmt.date(d, { weekday: 'narrow' })}</span>
+            <ActivityRings
+              size={30}
+              animate={false}
+              rings={[
+                { value: day?.energy, goal: day?.targets?.energy, color: RING_COLORS[0] },
+                { value: day?.protein, goal: day?.targets?.protein, color: RING_COLORS[1] },
+                { value: day?.carbohydrate, goal: day?.targets?.carbohydrate, color: RING_COLORS[2] },
+              ]}
+            />
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

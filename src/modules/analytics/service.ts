@@ -142,6 +142,67 @@ export async function history(db: Db, user: User, from: string, to: string) {
   }
 }
 
+// ---------------------------------------------------------------------- rings --
+
+export interface RingDay {
+  date: string
+  logged: boolean
+  /** food plus supplement intakes that count toward totals; absent = unknown */
+  energy?: number
+  protein?: number
+  carbohydrate?: number
+  partial: boolean
+  targets: { energy?: number; protein?: number; carbohydrate?: number } | null
+}
+
+/** Per-day energy, protein and carbs against the targets of that day, for the calendar rings. */
+export async function rings(db: Db, user: User, from: string, to: string): Promise<RingDay[]> {
+  const entries = await db
+    .select({ date: diaryEntries.date, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
+  const intakes = await db
+    .select({ date: supplementIntakes.date, nutrients: supplementIntakes.nutrients })
+    .from(supplementIntakes)
+    .where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.countsTowardTotals, true), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
+  const targets = await targetHistory(db, user.id)
+  const byDate = new Map<string, { nutrients: NutrientMap; flags?: Record<string, string> }[]>()
+  for (const e of entries) {
+    if (!byDate.has(e.date)) byDate.set(e.date, [])
+    byDate.get(e.date)!.push({ nutrients: e.nutrients, flags: e.flags as Record<string, string> })
+  }
+  const suppByDate = new Map<string, { nutrients: NutrientMap }[]>()
+  for (const i of intakes) {
+    if (!suppByDate.has(i.date)) suppByDate.set(i.date, [])
+    suppByDate.get(i.date)!.push({ nutrients: i.nutrients })
+  }
+  return eachDate(from, to).map((date) => {
+    const food = byDate.get(date) ?? []
+    const supp = suppByDate.get(date) ?? []
+    const tg = targetsOn(targets, date)
+    const target = tg ? { energy: tg.energy, protein: tg.protein, carbohydrate: tg.carbohydrate } : null
+    if (!food.length && !supp.length) return { date, logged: false, partial: false, targets: target }
+    // supplements add what their labels state; a label that does not mention a nutrient
+    // says nothing about it, so it never turns a food total into a lower bound
+    const sum = sumNutrients(food as Parameters<typeof sumNutrients>[0])
+    const pick3 = (c: 'energy' | 'protein' | 'carbohydrate') => {
+      const extra = supp.map((x) => x.nutrients[c]).filter((v): v is number => v !== undefined)
+      const base = food.length ? sum.totals[c] : undefined
+      if (base === undefined && !extra.length) return undefined
+      return (base ?? 0) + extra.reduce((a, v) => a + v, 0)
+    }
+    return {
+      date,
+      logged: food.length > 0,
+      energy: pick3('energy'),
+      protein: pick3('protein'),
+      carbohydrate: pick3('carbohydrate'),
+      partial: (['energy', 'protein', 'carbohydrate'] as const).some((c) => sum.flags[c] === 'partial'),
+      targets: target,
+    }
+  })
+}
+
 // ---------------------------------------------------------------- body weight --
 
 export const weightSchema = z.object({ date: z.iso.date(), weightKg: z.number().min(20).max(400), note: z.string().max(200).nullish() })

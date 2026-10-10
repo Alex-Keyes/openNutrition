@@ -109,8 +109,11 @@ describe('profile, targets, export and deletion', () => {
     expect(feb.json.current).toEqual({ energy: 2500, protein: 160 })
     const apr = await call(getTargets, 'GET', '/api/v1/me/targets?date=2026-04-10', { cookie: u.cookie })
     expect(apr.json.current.energy).toBe(2300)
+    // before the first targets, the first ones apply (so earlier logs have something to compare to)
     const before = await call(getTargets, 'GET', '/api/v1/me/targets?date=2025-12-31', { cookie: u.cookie })
-    expect(before.json.current).toBeNull()
+    expect(before.json.current).toEqual({ energy: 2500, protein: 160 })
+    const none = await call(getTargets, 'GET', '/api/v1/me/targets?date=2025-12-31', { cookie: (await signUp('no-targets')).cookie })
+    expect(none.json.current).toBeNull()
   })
 
   it('changes the password and signs out other sessions', async () => {

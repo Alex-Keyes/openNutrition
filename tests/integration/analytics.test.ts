@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { GET as historyRoute } from '@/app/api/v1/analytics/history/route'
+import { GET as ringsRoute } from '@/app/api/v1/analytics/rings/route'
 import { GET as weights, POST as addWeight } from '@/app/api/v1/body-weights/route'
 import { DELETE as delWeight } from '@/app/api/v1/body-weights/[id]/route'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
@@ -66,6 +67,24 @@ describe('history', () => {
     expect(isoWeek('2026-10-05')).toBe('2026-W41')
     expect(isoWeek('2026-01-01')).toBe('2026-W01')
     expect(isoWeek('2027-01-01')).toBe('2026-W53')
+  })
+})
+
+describe('rings', () => {
+  it('gives energy, protein and carbs per day against that day\'s targets', async () => {
+    const r = await call(ringsRoute, 'GET', '/api/v1/analytics/rings?from=2026-10-04&to=2026-10-06', { cookie: alice.cookie })
+    expect(r.status).toBe(200)
+    const [d4, d5, d6] = r.json.days
+    expect(d4).toMatchObject({ date: '2026-10-04', logged: false, targets: { energy: 2400, protein: 160 } })
+    expect(d4.energy).toBeUndefined()
+    expect(d5).toMatchObject({ logged: true, energy: 2500, protein: 180, carbohydrate: 250, partial: false })
+    // the snack without energy makes the day's energy a lower bound
+    expect(d6).toMatchObject({ energy: 1800, protein: 140, partial: true })
+    const other = await call(ringsRoute, 'GET', '/api/v1/analytics/rings?from=2026-10-05&to=2026-10-05', { cookie: bob.cookie })
+    expect(other.json.days[0]).toMatchObject({ energy: 9999, targets: null })
+    // days before the first targets are measured against those first targets
+    const early = await call(ringsRoute, 'GET', '/api/v1/analytics/rings?from=2026-08-30&to=2026-08-30', { cookie: alice.cookie })
+    expect(early.json.days[0].targets).toEqual({ energy: 2400, protein: 160 })
   })
 })
 
