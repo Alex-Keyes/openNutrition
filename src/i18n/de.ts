@@ -310,6 +310,9 @@ const de: Record<MessageKey, string> = {
   'insights.period': 'Zeitraum',
   'insights.days': 'Tage',
   'insights.chooseNutrient': 'Nährstoff',
+  'insights.table': 'Als Tabelle anzeigen',
+  'insights.incomplete': 'unvollständig',
+  'insights.combined': 'Essen und Supplements',
 
   'settings.title': 'Einstellungen',
   'settings.profile': 'Profil',

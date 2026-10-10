@@ -309,6 +309,9 @@ const en = {
   'insights.period': 'Period',
   'insights.days': 'Days',
   'insights.chooseNutrient': 'Nutrient',
+  'insights.table': 'Show as table',
+  'insights.incomplete': 'incomplete',
+  'insights.combined': 'Food and supplements',
 
   'settings.title': 'Settings',
   'settings.profile': 'Profile',

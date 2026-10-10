@@ -35,10 +35,11 @@
   --acc-soft: color-mix(in srgb, var(--acc) 16%, transparent);
   --acc-line: color-mix(in srgb, var(--acc) 38%, transparent);
 
-  /* macro colours: distinct but quiet, so green keeps meaning "progress" */
-  --protein: #64d2ff;
-  --carbs: #ffd60a;
-  --fat: #ff9f0a;
+  /* macro colours: categorical slots validated for CVD and normal-vision separation against
+     each mode's surface (dataviz validator); green stays reserved for progress */
+  --protein: #3b82f6;
+  --carbs: #b87d0e;
+  --fat: #d0479b;
 
   --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-xl: 22px; --r-card: 14px;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
@@ -64,9 +65,9 @@
   --yellow: #ffcc00; --teal: #30b0c7; --indigo: #5856d6; --purple: #af52de;
   --acc-2: #248a3d;
   --on-acc: #000000;
-  --protein: #0a84c8;
-  --carbs: #b38f00;
-  --fat: #c76b00;
+  --protein: #2563eb;
+  --carbs: #a16207;
+  --fat: #be185d;
   color-scheme: light;
 }
 
@@ -76,7 +77,7 @@
     --label: #000000; --label-2: rgba(60, 60, 67, 0.6); --label-3: rgba(60, 60, 67, 0.3); --label-4: rgba(60, 60, 67, 0.16);
     --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
     --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
-    --protein: #0a84c8; --carbs: #b38f00; --fat: #c76b00;
+    --protein: #2563eb; --carbs: #a16207; --fat: #be185d;
     color-scheme: light;
   }
 }
