@@ -1,0 +1,73 @@
+// Display formatting. Values are stored in canonical units (kcal, g, mg, µg, kg); this file
+// converts for display only, following the user's locale, unit system and energy unit.
+import { NUTRIENT_BY_CODE, type NutrientCode } from '@/lib/nutrients/registry'
+import { kcalToKj, kgToLb } from '@/lib/nutrients/units'
+
+export interface Prefs {
+  locale: string
+  energyUnit: 'kcal' | 'kj'
+  unitSystem: 'metric' | 'imperial'
+}
+
+const nf = new Map<string, Intl.NumberFormat>()
+function numberFormat(locale: string, max: number, min = 0) {
+  const key = `${locale}:${max}:${min}`
+  let f = nf.get(key)
+  if (!f) {
+    f = new Intl.NumberFormat(locale === 'de' ? 'de-CH' : 'en-GB', { maximumFractionDigits: max, minimumFractionDigits: min })
+    nf.set(key, f)
+  }
+  return f
+}
+
+/** Sensible precision by magnitude: 1234, 56, 7.8, 0.45, 0.012 */
+export function smartDigits(v: number): number {
+  const a = Math.abs(v)
+  if (a >= 100 || a === 0) return 0
+  if (a >= 10) return 0
+  if (a >= 1) return 1
+  if (a >= 0.1) return 2
+  return 3
+}
+
+export function makeFormat(p: Prefs) {
+  const num = (v: number, digits?: number) => numberFormat(p.locale, digits ?? smartDigits(v)).format(v)
+  const energyValue = (kcal: number) => (p.energyUnit === 'kj' ? kcalToKj(kcal) : kcal)
+  const energyUnit = p.energyUnit === 'kj' ? 'kJ' : 'kcal'
+  return {
+    num,
+    energyUnit,
+    energyValue,
+    energy: (kcal: number) => `${num(Math.round(energyValue(kcal)), 0)} ${energyUnit}`,
+    energyNum: (kcal: number) => num(Math.round(energyValue(kcal)), 0),
+    nutrient(code: NutrientCode, v: number) {
+      if (code === 'energy') return this.energy(v)
+      const unit = NUTRIENT_BY_CODE[code]?.unit ?? 'g'
+      return `${num(v)} ${unit}`
+    },
+    grams(g: number, unit: 'g' | 'ml' = 'g') {
+      if (p.unitSystem === 'imperial') return unit === 'g' ? `${num(g / 28.349523125, 1)} oz` : `${num(g / 29.5735295625, 1)} fl oz`
+      return `${num(g, g < 10 ? 1 : 0)} ${unit}`
+    },
+    weight: (kg: number) => (p.unitSystem === 'imperial' ? `${num(kgToLb(kg), 1)} lb` : `${num(kg, 1)} kg`),
+    weightValue: (kg: number) => (p.unitSystem === 'imperial' ? kgToLb(kg) : kg),
+    weightUnit: p.unitSystem === 'imperial' ? 'lb' : 'kg',
+    date: (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
+      new Intl.DateTimeFormat(p.locale === 'de' ? 'de-CH' : 'en-GB', { ...opts, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')),
+    time: (d: Date | string) => new Intl.DateTimeFormat(p.locale === 'de' ? 'de-CH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(d)),
+  }
+}
+export type Fmt = ReturnType<typeof makeFormat>
+
+export function localISO(d = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function addDays(iso: string, n: number): string {
+  const d = new Date(iso + 'T12:00:00Z')
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
