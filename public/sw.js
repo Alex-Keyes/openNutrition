@@ -6,7 +6,7 @@
 // Writes are queued by the app itself (src/lib/client/outbox.ts), not here: iOS has no
 // background sync, so the page sends them when it is open and online again.
 // After sign-in the app asks the worker to warm the main screens, so they open offline too.
-const VERSION = 'on-v5'
+const VERSION = 'on-v6'
 const STATIC = `${VERSION}-static`
 const PAGES = `${VERSION}-pages`
 const API = `${VERSION}-api`
@@ -23,6 +23,9 @@ const READABLE_API = [
   /^\/api\/v1\/ai\/status$/,
 ]
 const SCREENS = ['/', '/add', '/foods', '/stats', '/calendar', '/supplements', '/settings', '/photo', '/scan']
+// what every screen reads first: the account itself. The first visit asks for it before this
+// worker is in charge, so it is fetched once more here, or the app could not start offline.
+const WARM_API = ['/api/v1/me', '/api/v1/foods/recent', '/api/v1/foods/categories', '/api/v1/favourites']
 
 // the signed-in app asks for this once per load: keep a fresh copy of each main screen.
 // On sign-out it asks to forget the account: cached answers and screens are dropped.
@@ -38,14 +41,27 @@ self.addEventListener('message', (e) => {
   }
   if (e.data?.type !== 'warm') return
   e.waitUntil(
-    caches.open(PAGES).then((c) =>
-      Promise.all(
-        SCREENS.map((p) =>
+    Promise.all([caches.open(PAGES), caches.open(STATIC), caches.open(API)]).then(([pages, files, api]) =>
+      Promise.all([
+        ...WARM_API.map((p) =>
           fetch(p, { credentials: 'same-origin' })
-            .then((res) => (res.ok && !res.redirected ? c.put(p, res) : null))
+            .then((res) => (res.ok ? api.put(p, res) : null))
             .catch(() => null),
         ),
-      ),
+        ...SCREENS.map((p) =>
+          fetch(p, { credentials: 'same-origin' })
+            .then(async (res) => {
+              if (!res.ok || res.redirected) return
+              // the screen's own code too, or a screen never opened online loads its HTML
+              // offline and then fails on the first missing chunk
+              const html = await res.clone().text()
+              await pages.put(p, res)
+              const urls = [...new Set(html.match(/\/_next\/static\/[^"'\\\s)]+/g) ?? [])]
+              await Promise.all(urls.map(async (u) => (await files.match(u)) ?? files.add(u).catch(() => null)))
+            })
+            .catch(() => null),
+        ),
+      ]),
     ),
   )
 })

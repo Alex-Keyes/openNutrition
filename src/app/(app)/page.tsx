@@ -109,9 +109,19 @@ export default function TodayPage() {
 
   async function copyFrom(fromDate: string, fromMeal?: string, toMeal?: string) {
     try {
-      const r = await api<{ entries?: unknown[]; queued?: boolean }>('/api/v1/diary/copy', { body: { fromDate, toDate: date, fromMeal, toMeal } })
+      const r = await api<{ entries?: { id: string }[]; queued?: boolean }>('/api/v1/diary/copy', { body: { fromDate, toDate: date, fromMeal, toMeal } })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
-      toast(r.queued ? t('sync.pending') : t('meal.copied', { n: r.entries?.length ?? 0 }))
+      const copied = r.entries ?? []
+      // a copy landed in the wrong meal or by accident: one tap takes it all back
+      const undoCopy = async () => {
+        try {
+          await Promise.all(copied.map((e) => api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })))
+          invalidate('/api/v1/diary/', '/api/v1/analytics/')
+        } catch (err) {
+          toast(errorText(err, t), true)
+        }
+      }
+      toast(r.queued ? t('sync.pending') : t('meal.copied', { n: copied.length }), false, copied.length ? { label: t('common.undo'), run: () => void undoCopy() } : undefined)
     } catch (e) {
       toast(errorText(e, t), true)
     }
@@ -215,6 +225,22 @@ export default function TodayPage() {
               <Icon name="plus" />
             </Link>
           </div>
+          {m.entries.length === 0 && (() => {
+            // an empty meal offers what was eaten there the day before: one tap, done
+            const was = prev.data?.meals.find((x) => x.id === m.id)
+            if (!was?.entries.length) return null
+            const names = was.entries.map((e) => e.name.split(',')[0]).slice(0, 2).join(', ') + (was.entries.length > 2 ? ` +${was.entries.length - 2}` : '')
+            return (
+              <button className="lrow tap meal-again" onClick={() => copyFrom(addDays(date, -1), m.id, m.id)}>
+                <span className="meal-again-i" aria-hidden="true"><Icon name="repeat" /></span>
+                <span className="lrow-m">
+                  <span className="lrow-t">{t(date === today ? 'meal.likeYesterday' : 'meal.likeDayBefore')}</span>
+                  <span className="lrow-s truncate">{names}</span>
+                </span>
+                {was.subtotal.totals.energy !== undefined && <span className="lrow-v num muted">{fmt.energy(was.subtotal.totals.energy)}</span>}
+              </button>
+            )
+          })()}
           {m.entries.map((e) => (
             <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
             <button className={'lrow tap' + (e.pending ? ' opacity-70' : '')} onClick={() => (e.pending ? toast(t('sync.pending')) : setEditing(e))}>

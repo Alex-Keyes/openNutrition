@@ -644,6 +644,9 @@ button.hm-c { cursor: pointer; }
 .swrow + .swrow .lrow-quick::before { content: ''; position: absolute; inset-inline-start: 14px; inset-inline-end: 0; top: 0; height: 0.5px; background: var(--sep); z-index: 2; }
 
 .meal-i { width: 32px; height: 32px; border-radius: 9px; flex: none; display: grid; place-items: center; color: var(--tint); background: color-mix(in srgb, var(--tint) 16%, transparent); font-size: 18px; }
+.meal-again { border-top: 0.5px solid var(--sep); }
+.meal-again .lrow-t { color: var(--acc); font-weight: 600; }
+.meal-again-i { width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center; color: var(--acc); background: var(--acc-soft); font-size: 15px; margin-inline-end: 10px; }
 
 .tip { display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 12px; margin: 0 0 12px; border-radius: var(--r); font-size: 13.5px; line-height: 1.35; color: var(--label-2); background: color-mix(in srgb, var(--acc) 9%, var(--surface)); }
 .tip > .icn { color: var(--acc); font-size: 18px; flex: none; }

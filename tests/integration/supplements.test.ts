@@ -171,5 +171,11 @@ describe('dose reminders', () => {
     await call(addStack, 'POST', '/x', { cookie: carol.cookie, body: { supplementId: d3Id, schedule: { times: ['08:00'], days: [], servings: 1 } } })
     // 08:03 UTC: the 08:00 dose is due, but carol has no device, so nothing goes out
     expect(await supplementTick(h.db, new Date('2026-05-04T08:03:00Z'))).toBe(0)
+    // the reminder is claimed in the database, so a restart cannot send it a second time
+    const { idempotencyKeys } = await import('@/db/schema')
+    const claims = await h.db.select().from(idempotencyKeys)
+    expect(claims.filter((c) => c.key === 'push:supp:2026-05-04:08:00')).toHaveLength(1)
+    await supplementTick(h.db, new Date('2026-05-04T08:05:00Z'))
+    expect((await h.db.select().from(idempotencyKeys)).filter((c) => c.key.startsWith('push:supp:'))).toHaveLength(1)
   })
 })

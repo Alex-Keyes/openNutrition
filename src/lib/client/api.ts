@@ -14,7 +14,8 @@ export class ApiError extends Error {
     super(message)
   }
   get offline() {
-    return this.status === 0
+    // status 0: no answer at all; 503 "offline": the service worker answering in its place
+    return this.status === 0 || this.code === 'offline'
   }
 }
 

@@ -65,6 +65,12 @@ describe('offline outbox', () => {
     const v = overlay('/api/v1/stack?date=2026-05-01', stack) as typeof stack
     expect(v.items[0].today.doses.map((d) => d.taken)).toEqual([true, false])
   })
+
+  it('a drink queued as servings or dl already counts toward the water goal', () => {
+    const can = { name: 'Mineral', basisUnit: 'serving', nutrients: {}, servings: [{ id: 'c', label: 'can', quantity: 330, unit: 'ml' }], defaultServingId: 'c' }
+    expect(entryPreview({ date: '2026-05-01', mealSlot: 'drinks', amount: 2, unit: 'serving', snapshot: can })).toMatchObject({ ml: 660 })
+    expect(entryPreview({ date: '2026-05-01', mealSlot: 'drinks', amount: 3, unit: 'dl', custom: { name: 'Tee', nutrients: {} } })).toMatchObject({ ml: 300 })
+  })
 })
 
 describe('sending', () => {

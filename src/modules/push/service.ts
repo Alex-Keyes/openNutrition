@@ -6,7 +6,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm'
 import webpush from 'web-push'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { appConfig, diaryEntries, pushSubscriptions, users } from '@/db/schema'
+import { appConfig, diaryEntries, idempotencyKeys, pushSubscriptions, users } from '@/db/schema'
 import { translator } from '@/i18n'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
@@ -171,8 +171,6 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
   return reminded
 }
 
-const sentDoses = new Set<string>()
-
 /** Doses due in the last few minutes that are still open, grouped by time: one push per time. */
 export function dueDoses(items: { supplementId: string; name: string; doses: { time: string; servings: number; taken: boolean }[] }[], minutes: number, windowMin = 10) {
   const out = new Map<string, { supplementId: string; name: string; servings: number; time: string }[]>()
@@ -195,9 +193,10 @@ export async function supplementTick(db: Db, now = new Date()): Promise<number> 
     const stack = await listStack(db, u, local.date)
     const groups = dueDoses(stack.map((i) => ({ supplementId: i.supplementId, name: i.supplement.name, doses: i.today.doses })), local.minutes)
     for (const [time, list] of groups) {
-      const key = `${u.id}:${local.date}:${time}`
-      if (sentDoses.has(key)) continue
-      sentDoses.add(key)
+      // claimed in the database, so a restart inside the window (or a second instance) never
+      // sends the same reminder twice; the idempotency table already cleans up after a week
+      const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:supp:${local.date}:${time}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
+      if (!claimed) continue
       const t = translator(u.locale)
       const n = await sendTo(db, u.id, {
         title: t('push.supp.title'),
@@ -209,7 +208,6 @@ export async function supplementTick(db: Db, now = new Date()): Promise<number> 
       if (n) sent++
     }
   }
-  if (sentDoses.size > 5000) sentDoses.clear()
   return sent
 }
 

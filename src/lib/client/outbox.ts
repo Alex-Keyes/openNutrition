@@ -4,6 +4,7 @@
 // (marked as pending), and sent when the connection is back. Every write carries an
 // Idempotency-Key from its first attempt, so a retry never logs anything twice.
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
+import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { NutrientMap } from '@/lib/nutrients/registry'
 import type { Day, Entry, StackItem } from './types'
 
@@ -166,19 +167,24 @@ export function entryPreview(body: Record<string, unknown>, extra?: { name?: str
   const snap = body.snapshot as { name: string; brand?: string | null; basisUnit: 'g' | 'ml' | 'serving'; nutrients: NutrientMap; servings?: never[]; defaultServingId?: string | null } | undefined
   let nutrients = extra?.nutrients
   let name = extra?.name
+  // a drink logged as "1 glass" or "1 can" counts toward the water goal right away, not only
+  // once the server has answered: the ml come from the unit or from the serving's size
+  let ml: number | undefined = (VOLUME_UNITS as Record<string, number>)[unit] ? amount * (VOLUME_UNITS as Record<string, number>)[unit] : undefined
   if (custom) {
     nutrients ??= scale(custom.nutrients, amount)
     name ??= custom.name
   } else if (snap) {
     try {
-      nutrients ??= nutrientsFor({ basisUnit: snap.basisUnit, nutrients: snap.nutrients, servings: snap.servings ?? [], defaultServingId: snap.defaultServingId ?? null }, { amount, unit }).nutrients
+      const r = nutrientsFor({ basisUnit: snap.basisUnit, nutrients: snap.nutrients, servings: snap.servings ?? [], defaultServingId: snap.defaultServingId ?? null }, { amount, unit })
+      nutrients ??= r.nutrients
+      if (ml === undefined && r.equivalent?.unit === 'ml') ml = r.equivalent.quantity
     } catch {
       nutrients ??= {}
     }
     name ??= snap.name
   }
   if (!date || !mealSlot || !name) return undefined
-  return { kind: 'entry', date, mealSlot, name, brand: snap?.brand ?? null, amount, unit, nutrients: nutrients ?? {}, ml: unit === 'ml' ? amount : undefined }
+  return { kind: 'entry', date, mealSlot, name, brand: snap?.brand ?? null, amount, unit, nutrients: nutrients ?? {}, ml }
 }
 
 function pendingEntry(id: string, p: Extract<Preview, { kind: 'entry' }>): Entry & { ml: number; pending: true } {
