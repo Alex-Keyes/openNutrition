@@ -48,6 +48,12 @@ describe('history', () => {
     expect(days[2].partial).toContain('energy')
     expect(r.json.consistency).toMatchObject({ days: 5, loggedDays: 3, currentStreak: 1, incompleteDays: 1 })
   })
+  it('does not reset the streak while the last day of the range is still empty', async () => {
+    const r = await call(historyRoute, 'GET', '/api/v1/analytics/history?from=2026-10-04&to=2026-10-09', { cookie: alice.cookie })
+    expect(r.json.consistency.currentStreak).toBe(1)
+    const gap = await call(historyRoute, 'GET', '/api/v1/analytics/history?from=2026-10-04&to=2026-10-10', { cookie: alice.cookie })
+    expect(gap.json.consistency.currentStreak).toBe(0)
+  })
   it('averages over logged days only and labels them', async () => {
     const r = await call(historyRoute, 'GET', '/api/v1/analytics/history?from=2026-10-05&to=2026-10-11', { cookie: alice.cookie })
     const week = r.json.weeks.find((w: { period: string }) => w.period === '2026-W41')

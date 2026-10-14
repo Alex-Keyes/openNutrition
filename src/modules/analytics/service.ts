@@ -119,8 +119,11 @@ export async function history(db: Db, user: User, from: string, to: string) {
   }
 
   const logged = days.filter((d) => d.logged)
+  // The range usually ends today, and an empty today is still open, not a broken streak:
+  // count back from yesterday until something is logged.
   let streak = 0
-  for (let i = days.length - 1; i >= 0 && days[i].logged; i--) streak++
+  const last = days.length && !days[days.length - 1].logged ? days.length - 2 : days.length - 1
+  for (let i = last; i >= 0 && days[i].logged; i--) streak++
   const weights = await db
     .select({ date: bodyWeights.date, weightKg: bodyWeights.weightKg, source: bodyWeights.source })
     .from(bodyWeights)
