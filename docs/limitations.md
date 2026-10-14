@@ -14,11 +14,13 @@
 
 ## Limitations
 
-- **Offline**: the PWA shows the last loaded screens and data offline, but changes need a connection; there is
-  no offline write queue yet.
+- **Offline**: the PWA shows the last loaded screens and data offline and queues food, drinks, supplement
+  intakes and weigh-ins (outbox per user, retried with an idempotency key). Creating recipes, products or
+  supplements, editing settings and searching beyond the cached results still need a connection.
 - **Single process state**: rate limits and the barcode miss cache are in memory per process.
-- **Search** is trigram-based on name and brand. It handles typos and German/English names that exist in the
-  data, but has no cross-language synonyms ("Haferflocken" does not find "oats" unless a record has both).
+- **Search** is trigram-based on name and brand, plus a German to English word list
+  (`src/modules/foods/terms.ts`), so "Haferflocken" finds oats. Ranking does not yet prefer common forms
+  ("banana" can list "Bananas, overripe" first).
 - **Barcode scanning on iOS** depends on the browser; where the camera is unavailable, manual entry works.
   UPC-E without a format hint is treated as EAN-8 when its check digit is valid as EAN-8.
 - **Supplement chemistry** covers 19 exactly defined compounds. Other forms keep their compound weight with
