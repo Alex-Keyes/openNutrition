@@ -222,7 +222,7 @@ footer a { color: var(--fg-2); }
       </div>
       <div class="grid">
         <div class="card rv"><div class="ico" style="background:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
-          <h3>One button to track</h3><p>Food, barcode, photo or supplement from the same sheet. "Eat again" logs your usual portion in one tap, and an empty meal offers "same as yesterday".</p></div>
+          <h3>One button to track</h3><p>Food, barcode, photo or supplement from the same sheet. "Eat again" logs your usual portion in one tap, and yesterday's meals come back in two. A test counts the taps so it stays that way.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--orange)"><svg viewBox="0 0 24 24"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12"/></svg></div>
           <h3>A scanner that's free</h3><p>Real camera scanning, your own catalogue first, then Open Food Facts. Missing product? Add it once and everyone on your server has it.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--purple)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
@@ -238,7 +238,7 @@ footer a { color: var(--fg-2); }
         <div class="card rv"><div class="ico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2-1.4M12 20h.01"/></svg></div>
           <h3>Works in the basement gym</h3><p>No signal? Log anyway. Entries wait in a queue and sync when you are back, and the server makes sure nothing lands twice.</p></div>
         <div class="card rv"><div class="ico" style="background:#30d158"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
-          <h3>Yours, all of it</h3><p>Your server, your database. Export everything, delete your account in one go. English and German, metric or imperial, kcal or kJ.</p></div>
+          <h3>Yours, all of it</h3><p>Sign in with a passkey, just like openGym: your face or fingerprint, no password to forget. Your server, your database. Export as JSON or CSV, delete your account in one go.</p></div>
       </div>
     </div>
   </section>
@@ -302,7 +302,7 @@ footer a { color: var(--fg-2); }
         <ul class="ticks">
           <li><b>Next.js 16 + PostgreSQL</b> with Drizzle, a versioned JSON API under <code>/api/v1</code>.</li>
           <li><b>Food data you can trust</b>: USDA (CC0), Swiss Food Composition Database, Open Food Facts (ODbL), NIH supplement labels.</li>
-          <li><b>Tested</b>: 170 unit and integration tests, 15 end-to-end flows including a real barcode scan through a fake camera.</li>
+          <li><b>Tested</b>: 202 unit and integration tests, 28 end-to-end flows including a real barcode scan through a fake camera and passkeys through a virtual authenticator.</li>
           <li><b>AGPL-3.0</b>. Data keeps its own licence, and every record says where it came from.</li>
         </ul>
       </div>
@@ -333,11 +333,11 @@ docker compose --profile ai up -d</pre>
       </div>
       <div class="road">
         <div class="card rv"><h3><span class="chip" style="background:var(--acc-soft);color:var(--acc)">Soon</span>Faster logging</h3>
-          <ul><li>Smarter search (plain banana before overripe banana)</li><li>Your own serving sizes ("my scoop is 32 g")</li><li>Log several foods at once</li><li>Scan a nutrition label with local AI</li><li>Import from MyFitnessPal and Cronometer</li></ul></div>
+          <ul><li>Your own serving sizes ("my scoop is 32 g")</li><li>Log several foods at once</li><li>Scan a nutrition label with local AI</li><li>Import from MyFitnessPal and Cronometer</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(255,159,10,.14);color:var(--orange)">Then</span>A coach that does maths</h3>
           <ul><li>Trend weight instead of daily noise</li><li>Adaptive expenditure from what you eat and weigh</li><li>Weekly check-in that explains why targets moved</li><li>Training-day and rest-day targets from openGym</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(191,90,242,.16);color:var(--purple)">Later</span>Native and connected</h3>
-          <ul><li>Passkeys, like openGym</li><li>iPhone and Android app with Health writes</li><li>Widgets for calories and protein left</li><li>Recipes from a URL or Mealie</li></ul></div>
+          <ul><li>iPhone and Android app with Health writes</li><li>Widgets for calories and protein left</li><li>Recipes from a URL or Mealie</li></ul></div>
       </div>
     </div>
   </section>
