@@ -66,6 +66,11 @@ export const loginSchema = z.object({
 })
 
 export async function register(db: Db, input: z.infer<typeof registerSchema>): Promise<User> {
+  return createAccount(db, { email: input.email, displayName: input.displayName, locale: input.locale, passwordHash: await hashPassword(input.password) })
+}
+
+/** A new account, with a password or (passkey sign-up) without one. The first one administers the server. */
+export async function createAccount(db: Db, input: { id?: string; email: string; displayName: string; locale?: 'en' | 'de'; passwordHash: string | null }): Promise<User> {
   const [{ n }] = await db.select({ n: count() }).from(users)
   if (n > 0 && !config().REGISTRATION_OPEN) throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1)
@@ -73,8 +78,9 @@ export async function register(db: Db, input: z.infer<typeof registerSchema>): P
   const [u] = await db
     .insert(users)
     .values({
+      ...(input.id ? { id: input.id } : {}),
       email: input.email,
-      passwordHash: await hashPassword(input.password),
+      passwordHash: input.passwordHash,
       displayName: input.displayName,
       // the first account on a fresh server administers it (moderation of contributions)
       role: n === 0 ? 'admin' : 'user',
@@ -160,10 +166,11 @@ export async function updateMe(db: Db, user: User, input: z.infer<typeof updateM
   return u
 }
 
-export const changePasswordSchema = z.object({ current: z.string().max(256), next: z.string().min(10).max(256) })
+export const changePasswordSchema = z.object({ current: z.string().max(256).default(''), next: z.string().min(10).max(256) })
 
 export async function changePassword(db: Db, user: User, input: z.infer<typeof changePasswordSchema>, keepSessionId?: string) {
-  if (!(await verifyPassword(input.current, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Current password is wrong')
+  // a passkey-only account sets its first password without one to confirm
+  if (user.passwordHash && !(await verifyPassword(input.current, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Current password is wrong')
   await db.update(users).set({ passwordHash: await hashPassword(input.next), updatedAt: new Date() }).where(eq(users.id, user.id))
   // sign out every other device
   const all = await db.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, user.id))
@@ -256,8 +263,10 @@ export async function exportUserData(db: Db, user: User) {
  * foods that are already public stay (anonymised, created_by -> null) because other people's
  * diaries and recipes may reference them; pending contributions are removed.
  */
-export async function deleteAccount(db: Db, user: User, password: string, uploadDir: string) {
-  if (!(await verifyPassword(password, user.passwordHash))) throw new HttpError(401, 'invalid_credentials', 'Password is wrong')
+export async function deleteAccount(db: Db, user: User, password: string, uploadDir: string, passkeyOwner?: string) {
+  // proof that the owner is here: the password, or for a passkey-only account a fresh passkey tap
+  const ok = user.passwordHash ? await verifyPassword(password, user.passwordHash) : passkeyOwner === user.id
+  if (!ok) throw new HttpError(401, 'invalid_credentials', user.passwordHash ? 'Password is wrong' : 'Confirm with your passkey')
   await db.transaction(async (tx) => {
     const pending = await tx.select({ id: foods.id, status: foods.status }).from(foods).where(eq(foods.createdBy, user.id))
     const drop = pending.filter((f) => f.status !== 'active').map((f) => f.id)

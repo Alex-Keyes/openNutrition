@@ -1,4 +1,5 @@
 import { deleteAccount, updateMe, updateMeSchema } from '@/modules/account/service'
+import { ceremonySchema, loginVerify } from '@/modules/account/passkeys'
 import { withUser } from '@/server/api'
 import { config } from '@/server/config'
 import { body, json, route } from '@/server/http'
@@ -20,7 +21,8 @@ export const PATCH = route(async (req) => {
 
 export const DELETE = route(async (req) => {
   const { db, user } = await withUser(req)
-  const { password } = await body(req, z.object({ password: z.string().max(256) }))
-  await deleteAccount(db, user, password, config().UPLOAD_DIR)
+  const input = await body(req, z.object({ password: z.string().max(256).default(''), passkey: ceremonySchema.optional() }))
+  const owner = input.passkey ? (await loginVerify(db, input.passkey)).id : undefined
+  await deleteAccount(db, user, input.password, config().UPLOAD_DIR, owner)
   return json({ ok: true }, { headers: { 'set-cookie': clearSessionCookie() } })
 })

@@ -9,6 +9,9 @@ const bool = (def: boolean) =>
 
 const schema = z.object({
   APP_URL: z.string().default('http://localhost:3000'),
+  /** WebAuthn relying party for passkeys; defaults to the host in APP_URL. Set it to the shared
+   * parent domain to use the same passkeys as openGym on a sibling subdomain. */
+  RP_ID: z.string().optional(),
   SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   REGISTRATION_OPEN: bool(true),
   COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
