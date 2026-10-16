@@ -1,5 +1,5 @@
 // Which units the user can pick for a food, in the order they appear.
-import type { NutritionBasis } from '@/lib/nutrients/calc'
+import { nutrientsFor, type NutritionBasis } from '@/lib/nutrients/calc'
 import type { T } from '@/i18n'
 
 export interface UnitOption {
@@ -122,4 +122,22 @@ export function quickAmounts(unit: string): number[] {
   if (unit.startsWith('serving:') || unit === 'package') return [0.5, 1, 1.5, 2, 3]
   if (unit === 'oz' || unit === 'fl_oz') return [1, 2, 4, 8, 12]
   return []
+}
+
+/**
+ * The portion a food is logged with when there is no sheet to adjust it (several picked at once):
+ * the last portion if its unit still exists for this food, else the usual default.
+ */
+export function portionFor(b: NutritionBasis, last: { amount: number; unit: string } | null | undefined, imperial: boolean): { amount: number; unit: string } {
+  if (last && last.amount > 0) {
+    // "my scoop" may not have loaded here yet; the server knows it
+    if (last.unit.startsWith('serving:u-')) return { amount: last.amount, unit: last.unit }
+    try {
+      nutrientsFor(b, last)
+      return { amount: last.amount, unit: last.unit }
+    } catch {
+      // that unit no longer works for this food
+    }
+  }
+  return defaultAmount(b, imperial)
 }

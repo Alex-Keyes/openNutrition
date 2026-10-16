@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultAmount } from '@/components/units'
+import { defaultAmount, portionFor } from '@/components/units'
 import type { NutritionBasis } from '@/lib/nutrients/calc'
 
 const b = (o: Partial<NutritionBasis>): NutritionBasis => ({ basisUnit: 'g', nutrients: {}, ...o })
@@ -25,5 +25,18 @@ describe('defaultAmount (B7)', () => {
   it('a per-serving label without weight still starts at one serving', () => {
     const caps = b({ basisUnit: 'serving', servings: [{ id: 's', label: '2 capsules', quantity: 1, unit: 'serving' }] })
     expect(defaultAmount(caps, false)).toEqual({ amount: 1, unit: 'serving:s' })
+  })
+})
+
+describe('portionFor (multi-add)', () => {
+  const oats = b({ servings: [{ id: 'p1', label: '1 cup', quantity: 81, unit: 'g' }] })
+  it('uses the last portion when it still fits the food', () => {
+    expect(portionFor(oats, { amount: 60, unit: 'g' }, false)).toEqual({ amount: 60, unit: 'g' })
+    expect(portionFor(oats, { amount: 2, unit: 'serving:p1' }, false)).toEqual({ amount: 2, unit: 'serving:p1' })
+  })
+  it('falls back to 100 g when there is none or it no longer fits', () => {
+    expect(portionFor(oats, null, false)).toEqual({ amount: 100, unit: 'g' })
+    expect(portionFor(oats, { amount: 1, unit: 'serving:gone' }, false)).toEqual({ amount: 100, unit: 'g' })
+    expect(portionFor(oats, { amount: 250, unit: 'ml' }, false)).toEqual({ amount: 100, unit: 'g' })
   })
 })

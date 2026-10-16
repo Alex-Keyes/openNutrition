@@ -14,6 +14,8 @@ import Icon from './Icon'
 import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText, Tip } from './ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
+import { nutrientsFor } from '@/lib/nutrients/calc'
+import { portionFor } from './units'
 import type { Food, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
@@ -42,11 +44,18 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   const [view, setView] = useState<View>(mode === 'browse' ? 'categories' : 'recent')
   const [selected, setSelected] = useState<{ food: SheetFood; kind: string } | null>(null)
   const [quick, setQuick] = useState(false)
+  // several foods at once: tap to tick, then one Log button
+  const [multi, setMulti] = useState(false)
+  const [picked, setPicked] = useState<Food[]>([])
   const favs = useApi<{ items: Food[] }>('/api/v1/favourites')
   const favIds = new Set(favs.data?.items.map((f) => f.id))
   const dq = useDebounced(q.trim(), 220)
   const searching = dq.length >= 2 || !!category
-  const pick = (f: Food, kind: string) => setSelected({ food: sheetFoodFromFood(f), kind })
+  const pick = (f: Food, kind: string) => {
+    if (multi) setPicked((p) => (p.some((x) => x.id === f.id) ? p.filter((x) => x.id !== f.id) : [...p, f]))
+    else setSelected({ food: sheetFoodFromFood(f), kind })
+  }
+  const pickedIds = multi ? new Set(picked.map((f) => f.id)) : null
   const qs = `?date=${date}&meal=${meal}`
 
   const views: { value: View; label: string }[] =
@@ -104,6 +113,14 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
         </div>
       )}
 
+      {mode === 'log' && (
+        <div className="mb-3 flex">
+          <button className={'chip inline-flex items-center gap-1.5' + (multi ? ' on' : '')} aria-pressed={multi} onClick={() => { setMulti(!multi); setPicked([]) }}>
+            <Icon name="checkCircle" /> {t('add.multi')}
+          </button>
+        </div>
+      )}
+
       {category && (
         <div className="mb-3">
           <button className="chip on inline-flex items-center gap-1.5" onClick={() => setCategory(null)}>
@@ -113,7 +130,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
       )}
 
       {searching ? (
-        <SearchResults q={dq} category={category} onPick={(f) => pick(f, 'search')} />
+        <SearchResults q={dq} category={category} onPick={(f) => pick(f, 'search')} pickedIds={pickedIds} />
       ) : (
         <>
           <div className="seg-range">
@@ -121,8 +138,8 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
           </div>
           {view === 'categories' && <Categories onPick={setCategory} />}
           {view === 'recent' && <Tip id="swipe-food" icon="plus">{t('tip.swipeFood')}</Tip>}
-          {view === 'recent' && <FoodList path="/api/v1/foods/recent" favIds={favIds} empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))} />}
-          {view === 'favourites' && <FoodList path="/api/v1/favourites" favIds={favIds} empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} />}
+          {view === 'recent' && <FoodList path="/api/v1/foods/recent" favIds={favIds} empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} pickedIds={pickedIds} onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))} />}
+          {view === 'favourites' && <FoodList path="/api/v1/favourites" favIds={favIds} empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} pickedIds={pickedIds} />}
           {view === 'mine' && <FoodList path="/api/v1/foods?mine=true&pageSize=50" favIds={favIds} empty={t('foods.noMine')} icon="plusCircle" onPick={(f) => pick(f, 'search')} action={<Link href="/contribute" className="btn tinted sm">{t('foods.addProduct')}</Link>} />}
           {view === 'recipes' && <Recipes onPick={(food) => setSelected({ food, kind: 'recipe' })} />}
           {view === 'meals' && <SavedMeals date={date} meal={meal} />}
@@ -139,7 +156,52 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
         favourite={selected?.food.foodId ? favIds.has(selected.food.foodId) : false}
       />
       <QuickSheet open={quick} onClose={() => setQuick(false)} date={date} meal={meal} />
+      {multi && picked.length > 0 && <MultiBar picked={picked} date={date} meal={meal} onDone={() => { setPicked([]); setMulti(false) }} />}
     </>
+  )
+}
+
+/** The bar under a multi-pick: what the ticked foods add up to, and one button to log them all. */
+function MultiBar({ picked, date, meal, onDone }: { picked: Food[]; date: string; meal: string; onDone: () => void }) {
+  const { t, fmt, user } = useApp()
+  const router = useRouter()
+  const [busy, setBusy] = useState(false)
+  const imperial = user.unitSystem === 'imperial'
+  const rows = picked.map((f) => {
+    const b = sheetFoodFromFood(f).basis
+    const p = portionFor(b, f.last, imperial)
+    let nutrients
+    try {
+      nutrients = nutrientsFor(b, p).nutrients
+    } catch {
+      nutrients = undefined
+    }
+    return { f, p, nutrients }
+  })
+  const known = rows.every((r) => r.nutrients?.energy !== undefined)
+  const kcal = rows.reduce((a, r) => a + (r.nutrients?.energy ?? 0), 0)
+  async function logAll() {
+    setBusy(true)
+    try {
+      // one after the other, through the same queue as single logs (works offline too)
+      for (const r of rows) await api('/api/v1/diary/entries', { hint: { name: r.f.name, nutrients: r.nutrients }, body: { date, mealSlot: meal, foodId: r.f.id, amount: r.p.amount, unit: r.p.unit, sourceKind: r.f.last ? 'recent' : 'search' } })
+      invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/analytics/')
+      toast(t('add.multiLogged', { n: rows.length }))
+      onDone()
+      router.push(date === localISO() ? '/' : `/?date=${date}`)
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="multi-bar" role="region" aria-label={t('add.multi')}>
+      <button className="btn primary" disabled={busy} onClick={logAll}>
+        {busy ? t('common.loading') : t('add.multiLog', { n: rows.length, kcal: `${known ? '' : '≥ '}${fmt.energyNum(kcal)} ${fmt.energyUnit}` })}
+      </button>
+      <p className="small muted text-center mt-1.5">{t('add.multiHint')}</p>
+    </div>
   )
 }
 
@@ -156,7 +218,7 @@ function localMatches(q: string, list: Food[]): Food[] {
   })
 }
 
-function SearchResults({ q, category, onPick }: { q: string; category: string | null; onPick: (f: Food) => void }) {
+function SearchResults({ q, category, onPick, pickedIds }: { q: string; category: string | null; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
   const { t } = useApp()
   const [page, setPage] = useState(1)
   const [seen, setSeen] = useState(q + '|' + category)
@@ -200,7 +262,7 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
         <>
           <div className="banner"><Icon name="cloudSlash" /><span>{t('foods.offlineSearch')}</span></div>
           {local.length > 0 ? (
-            <section className="sect-b mb-3">{local.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}</section>
+            <section className="sect-b mb-3">{local.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} />)}</section>
           ) : (
             <Empty icon="magnifier" title={t('add.noResults')}>{t('foods.offlineNone')}</Empty>
           )}
@@ -209,7 +271,7 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
       {!res.data && !res.error && <><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></>}
       {res.data && res.data.items.length > 0 && (
         <section className="sect-b mb-3" aria-label={t('add.tab.search')}>
-          {res.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}
+          {res.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} />)}
           {res.data.hasMore && (
             <button className="lrow tap acc justify-center" onClick={() => setPage((p) => p + 1)}>
               <span className="lrow-t">{t('foods.more')}</span>
@@ -249,14 +311,14 @@ function SearchResults({ q, category, onPick }: { q: string; category: string | 
       {online && (
         <>
           <div className="sec-t"><span>{t('add.onlineResults')}</span><span>{t(`source.${online.provider}` as MessageKey)}</span></div>
-          {online.items.length === 0 ? <Empty icon="globe" title={t('add.noResults')} /> : <section className="sect-b">{online.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} />)}</section>}
+          {online.items.length === 0 ? <Empty icon="globe" title={t('add.noResults')} /> : <section className="sect-b">{online.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} />)}</section>}
         </>
       )}
     </>
   )
 }
 
-function FoodList({ path, empty, icon, onPick, onQuick, action, favIds }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode; favIds?: Set<string> }) {
+function FoodList({ path, empty, icon, onPick, onQuick, action, favIds, pickedIds }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode; favIds?: Set<string>; pickedIds?: Set<string> | null }) {
   const { t } = useApp()
   async function toggleFav(f: Food) {
     const on = !favIds?.has(f.id)
@@ -286,7 +348,7 @@ function FoodList({ path, empty, icon, onPick, onQuick, action, favIds }: { path
           deleteLabel={favIds?.has(f.id) ? t('food.unfavourite') : t('food.favourite')}
           deleteTone="yellow"
         >
-          <FoodRow food={f} onClick={() => onPick(f)} onQuick={onQuick && (() => onQuick(f))} />
+          <FoodRow food={f} onClick={() => onPick(f)} onQuick={onQuick && (() => onQuick(f))} checked={pickedIds ? pickedIds.has(f.id) : undefined} />
         </SwipeRow>
       ))}
     </section>

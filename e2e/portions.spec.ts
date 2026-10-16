@@ -21,3 +21,22 @@ test('save my own portion and log with it', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('section[aria-label="Breakfast"]')).toContainText('my bowl')
 })
+
+test('pick several foods and log them with one button', async ({ page }) => {
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `multi-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Multi' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
+  await page.goto('/add?meal=lunch')
+  await page.getByRole('button', { name: 'Pick several' }).click()
+  const search = page.getByPlaceholder('Search foods and brands')
+  await search.fill('banana')
+  await page.locator('button.lrow', { hasText: 'Banana' }).first().click()
+  await search.fill('oats rolled')
+  await page.locator('button.lrow', { hasText: 'Oats' }).first().click()
+  await expect(page.getByRole('dialog')).toHaveCount(0) // ticking never opens the sheet
+  await page.getByRole('region', { name: 'Pick several' }).getByRole('button', { name: /^Log 2/ }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Logged 2 foods' })).toBeVisible()
+  const lunch = page.locator('section[aria-label="Lunch"]')
+  await expect(lunch).toContainText('Banana')
+  await expect(lunch).toContainText('Oats')
+})

@@ -9,13 +9,14 @@ import Icon from './Icon'
  * One food in a list. A recent food shows the portion eaten last time; with `onQuick` it gets a
  * "+" that logs that portion again without opening the sheet.
  */
-export function FoodRow({ food, onClick, onQuick }: { food: Food; onClick: () => void; onQuick?: () => void }) {
+export function FoodRow({ food, onClick, onQuick, checked }: { food: Food; onClick: () => void; onQuick?: () => void; checked?: boolean }) {
   const { t, fmt, user } = useApp()
   const last = lastPortion(food, t, user.unitSystem === 'imperial')
   const e = last ? last.energy : food.nutrients.energy
   const per = last ? last.label : food.basisUnit === 'g' ? '100 g' : food.basisUnit === 'ml' ? '100 ml' : t('common.serving')
   const main = (
-    <button className="lrow tap" onClick={onClick}>
+    <button className={'lrow tap' + (checked ? ' picked' : '')} onClick={onClick} aria-pressed={checked === undefined ? undefined : checked}>
+      {checked !== undefined && <span className={'pick-box' + (checked ? ' on' : '')} aria-hidden="true">{checked && <Icon name="check" />}</span>}
       <span className="lrow-m">
         <span className="lrow-t truncate">{food.name}</span>
         <span className="lrow-s truncate">
@@ -31,7 +32,7 @@ export function FoodRow({ food, onClick, onQuick }: { food: Food; onClick: () =>
       </span>
     </button>
   )
-  if (!onQuick || !last) return main
+  if (!onQuick || !last || checked !== undefined) return main
   return (
     <div className="lrow-quick">
       {main}
