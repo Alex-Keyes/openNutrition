@@ -14,6 +14,12 @@ const schema = z.object({
   COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   TRUST_PROXY: bool(false),
 
+  /** Shown on /privacy: who runs this server and how to reach them. */
+  PRIVACY_OPERATOR: z.string().optional(),
+  PRIVACY_CONTACT: z.string().optional(),
+  /** e.g. "30 days"; how long the operator keeps backups after an account is deleted */
+  PRIVACY_BACKUP_RETENTION: z.string().optional(),
+
   /** openGym server to suggest when linking body weight; otherwise guessed from APP_URL (gym.<domain>). */
   OPENGYM_URL: z.string().optional(),
 

@@ -13,6 +13,11 @@ export async function GET() {
       { id: 'dsld', name: 'NIH Dietary Supplement Label Database', live: c.DSLD_ENABLED, license: LICENSES.dsld },
       { id: 'user', name: 'Community contributions', live: false, license: LICENSES.user },
     ],
+    operator: {
+      name: c.PRIVACY_OPERATOR?.trim() || null,
+      contact: c.PRIVACY_CONTACT?.trim() || null,
+      backupRetention: c.PRIVACY_BACKUP_RETENTION?.trim() || null,
+    },
     ai: { provider: c.AI_PROVIDER, thirdParty: c.AI_IS_THIRD_PARTY || c.AI_PROVIDER === 'openai-compatible' },
   })
 }

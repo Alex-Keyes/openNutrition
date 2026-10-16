@@ -1,16 +1,26 @@
 'use client'
-// Privacy notice template. Operators: replace the bracketed parts with your details.
+// Privacy notice. Operators fill in their details with PRIVACY_OPERATOR, PRIVACY_CONTACT and
+// PRIVACY_BACKUP_RETENTION (see .env.example); nothing here needs editing.
 import { useApi } from '@/lib/client/api'
 import { PublicShell } from '../PublicShell'
 
 export default function PrivacyPage() {
-  const r = useApi<{ sources: { id: string; name: string; live: boolean }[]; ai: { provider: string; thirdParty: boolean } }>('/api/v1/sources')
+  const r = useApi<{
+    sources: { id: string; name: string; live: boolean }[]
+    operator?: { name: string | null; contact: string | null; backupRetention: string | null }
+    ai: { provider: string; thirdParty: boolean }
+  }>('/api/v1/sources')
   const live = r.data?.sources.filter((s) => s.live) ?? []
+  const op = r.data?.operator
   return (
     <PublicShell title="Privacy">
       <article className="grid gap-4 text-[15px] leading-relaxed">
-        <p className="banner info">This is the privacy notice template that ships with openNutrition. The operator of this server should fill in the parts in [brackets].</p>
-        <section><h2 className="font-semibold mb-1">Who runs this server</h2><p>[Operator name, contact email, country]. openNutrition is self-hosted software; the operator, not the openNutrition project, is responsible for this instance.</p></section>
+        <section><h2 className="font-semibold mb-1">Who runs this server</h2>
+          <p>
+            {op?.name ? <>This server is run by <b>{op.name}</b>{op.contact ? <>, reachable at <b>{op.contact}</b></> : null}. </> : r.data ? <>The person running this server has not added their name yet. Ask whoever sent you the link. </> : null}
+            openNutrition is self-hosted software, so the operator, not the openNutrition project, looks after this instance and your data on it.
+          </p>
+        </section>
         <section><h2 className="font-semibold mb-1">What is stored</h2><p>Your account (email, name, password hash), your diary entries, recipes, saved meals, supplements and intakes, body weight, targets and settings. Meal photos are stored only if you choose a retention period in Settings; by default they are deleted right after analysis. Everything is stored in this server&apos;s database.</p></section>
         <section><h2 className="font-semibold mb-1">What leaves this server</h2>
           <ul className="list-disc ps-5">
@@ -24,7 +34,7 @@ export default function PrivacyPage() {
           </ul>
         </section>
         <section><h2 className="font-semibold mb-1">No tracking</h2><p>No advertising, no analytics, no tracking pixels and no telemetry. Product images from Open Food Facts load from their servers when shown.</p></section>
-        <section><h2 className="font-semibold mb-1">Your rights</h2><p>Export everything as JSON and delete your account in Settings at any time. Deleting removes your data from the database; backups made by the operator are kept for [retention period].</p></section>
+        <section><h2 className="font-semibold mb-1">Your rights</h2><p>Export everything (JSON, or CSV for spreadsheets) and delete your account in Settings at any time. Deleting removes your data from the database. {op?.backupRetention ? <>Backups still hold it for up to {op.backupRetention}.</> : <>Backups the operator made may still hold it for a while; ask them how long.</>}</p></section>
         <section><h2 className="font-semibold mb-1">Not medical advice</h2><p>openNutrition shows the data you enter and label data from public databases. Targets are set by you. Nothing in the app is medical or dietary advice.</p></section>
       </article>
     </PublicShell>
