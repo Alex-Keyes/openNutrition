@@ -602,6 +602,9 @@ function DataPage() {
       <OpenGymSection />
       <Section>
         <Row icon="download" tint="var(--blue)" title={t('settings.export')} href="/api/v1/me/export" />
+        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvDiary')} href="/api/v1/me/export?format=csv&kind=diary" />
+        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvWeights')} href="/api/v1/me/export?format=csv&kind=weights" />
+        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvIntakes')} href="/api/v1/me/export?format=csv&kind=intakes" />
         <Row icon="shield" tint="var(--teal)" title={t('settings.privacy')} chevron href="/privacy" />
       </Section>
       <Section title={t('settings.tokens')} footer={t('settings.tokensHint')}>
