@@ -2,7 +2,7 @@ import { deleteAccount, updateMe, updateMeSchema } from '@/modules/account/servi
 import { withUser } from '@/server/api'
 import { config } from '@/server/config'
 import { body, json, route } from '@/server/http'
-import { clearSessionCookie, publicUser } from '@/server/session'
+import { clearSessionCookie, publicUser, setupCookie } from '@/server/session'
 import { z } from 'zod'
 
 export const GET = route(async (req) => {
@@ -13,7 +13,9 @@ export const GET = route(async (req) => {
 export const PATCH = route(async (req) => {
   const { db, user } = await withUser(req)
   const input = await body(req, updateMeSchema)
-  return json({ user: publicUser(await updateMe(db, user, input)) })
+  const updated = publicUser(await updateMe(db, user, input))
+  // the survey is done (or skipped): stop the proxy from sending this browser to /welcome
+  return json({ user: updated }, input.settings?.onboarded === true ? { headers: { 'set-cookie': setupCookie(false) } } : {})
 })
 
 export const DELETE = route(async (req) => {

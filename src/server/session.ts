@@ -36,6 +36,17 @@ export function sessionCookie(token: string, expiresAt: Date): string {
   return parts.join('; ')
 }
 
+/**
+ * Set on a new account until the setup survey is finished or skipped, so the proxy can send it
+ * straight to /welcome instead of flashing Today first. Not a secret: it only picks a screen.
+ */
+export const SETUP_COOKIE = 'on_setup'
+export function setupCookie(pending: boolean): string {
+  const parts = [`${SETUP_COOKIE}=${pending ? '1' : ''}`, 'Path=/', 'SameSite=Lax', pending ? 'Max-Age=2592000' : 'Max-Age=0']
+  if (cookieSecure()) parts.push('Secure')
+  return parts.join('; ')
+}
+
 export function clearSessionCookie(): string {
   const parts = [`${SESSION_COOKIE}=`, 'Path=/', 'HttpOnly', 'SameSite=Lax', 'Max-Age=0']
   if (cookieSecure()) parts.push('Secure')

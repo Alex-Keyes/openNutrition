@@ -39,6 +39,16 @@ describe('register, sign in, sign out', () => {
     expect(b.json.user.role).toBe('user')
   })
 
+  it('marks a new account for the setup survey until it is done (B8)', async () => {
+    const r = await call(register, 'POST', '/api/v1/auth/register', { body: { email: 'setup@example.test', password: 'long enough pw', displayName: 'Setup' } })
+    const set = r.headers.getSetCookie()
+    expect(set.some((c) => c.startsWith('on_setup=1;'))).toBe(true)
+    const cookie = cookieFrom(r)
+    const other = await call(patchMe, 'PATCH', '/api/v1/me', { cookie, body: { displayName: 'Still setting up' } })
+    expect(other.headers.getSetCookie().some((c) => c.startsWith('on_setup='))).toBe(false)
+    const done = await call(patchMe, 'PATCH', '/api/v1/me', { cookie, body: { settings: { onboarded: true } } })
+    expect(done.headers.getSetCookie()).toEqual([expect.stringMatching(/^on_setup=; .*Max-Age=0/)])
+  })
   it('rejects duplicates, weak passwords and bad emails', async () => {
     expect((await call(register, 'POST', '/x', { body: { email: 'first@example.test', password: 'long enough pw', displayName: 'X' } })).status).toBe(409)
     expect((await call(register, 'POST', '/x', { body: { email: 'new@example.test', password: 'short', displayName: 'X' } })).status).toBe(400)
