@@ -53,11 +53,13 @@ function round(n: number) {
 /**
  * Where the sheet starts when this food was never logged: the product's own label serving ("1 bar"),
  * otherwise 100 g or ml. People who train weigh their food, so a catalogue's generic portion
- * ("1 reference serving (114 g)") is never the default.
+ * ("1 reference serving (114 g)", "1 cup") is never the default.
  */
 export function defaultAmount(b: NutritionBasis, imperial: boolean): { amount: number; unit: string } {
   const s = b.defaultServingId ? (b.servings ?? []).find((x) => x.id === b.defaultServingId) : undefined
-  if (s && !/\breference serving\b/i.test(s.label)) return { amount: 1, unit: `serving:${s.id}` }
+  // USDA's measured portions ("p123": "1 cup", "1 reference serving") describe the food, not a pack
+  const catalogue = s && (/^p\d+$/.test(s.id) || /\breference serving\b/i.test(s.label))
+  if (s && !catalogue) return { amount: 1, unit: `serving:${s.id}` }
   // a label that never states a weight can only be logged in its own servings
   if (b.basisUnit === 'serving' && b.servings?.[0]) return { amount: 1, unit: `serving:${b.servings[0].id}` }
   if (b.basisUnit === 'ml') return imperial ? { amount: 8, unit: 'fl_oz' } : { amount: 100, unit: 'ml' }

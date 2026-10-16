@@ -10,6 +10,10 @@ describe('defaultAmount (B7)', () => {
     expect(defaultAmount(wing, false)).toEqual({ amount: 100, unit: 'g' })
     expect(defaultAmount({ ...wing, defaultServingId: 'p1' }, false)).toEqual({ amount: 100, unit: 'g' })
   })
+  it('ignores measured catalogue portions like "1 cup" too', () => {
+    const rice = b({ servings: [{ id: 'p8812', label: '1 cup', quantity: 158, unit: 'g' }], defaultServingId: 'p8812' })
+    expect(defaultAmount(rice, false)).toEqual({ amount: 100, unit: 'g' })
+  })
   it('keeps a product label serving when the source marks it as default', () => {
     const bar = b({ servings: [{ id: 'label', label: '1 bar', quantity: 45, unit: 'g' }], defaultServingId: 'label' })
     expect(defaultAmount(bar, false)).toEqual({ amount: 1, unit: 'serving:label' })
