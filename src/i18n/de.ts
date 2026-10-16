@@ -153,6 +153,7 @@ const de: Record<MessageKey, string> = {
   'add.noMeals': 'Speichere auf dem Heute-Bildschirm eine Mahlzeit, um sie wiederzuverwenden.',
   'add.logMeal': 'Mahlzeit eintragen',
   'add.quickTitle': 'Schnelleintrag',
+  'add.quickName': 'Name (freiwillig)',
   'add.quickHint': 'Für ein Essen, das du nicht nachschlagen kannst. Trag ein, was du weisst; leere Felder bleiben „unbekannt“, nicht null.',
   'add.filters': 'Filter',
   'add.filter.all': 'Alle',

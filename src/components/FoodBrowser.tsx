@@ -455,9 +455,11 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
     for (const [k, v] of Object.entries(vals)) if (v !== null) nutrients[k] = k === 'energy' && kj ? v / 4.184 : v
     setBusy(true)
     try {
-      await api('/api/v1/diary/entries', { body: { date, mealSlot: meal, custom: { name: name.trim(), nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
+      // no name needed: "Quick entry" is a fine label for a number off a menu
+      const label = name.trim() || t('add.quickTitle')
+      await api('/api/v1/diary/entries', { body: { date, mealSlot: meal, custom: { name: label, nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
-      toast(t('add.logged', { name: name.trim() }))
+      toast(t('add.logged', { name: label }))
       onClose()
       router.push(date === localISO() ? '/' : `/?date=${date}`)
     } catch (e) {
@@ -469,14 +471,14 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
   const field = (k: string, label: string) => (
     <label key={k} className="lrow t-row" htmlFor={'q-' + k}>
       <span className="lrow-m"><span className="lrow-t">{label}</span></span>
-      <NumberInput id={'q-' + k} value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" className="t-in num" />
+      <NumberInput id={'q-' + k} value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" className="t-in num" autoFocus={k === 'energy'} />
       <span className="t-u">{k === 'energy' ? (kj ? 'kJ' : 'kcal') : 'g'}</span>
     </label>
   )
   return (
     <Sheet open={open} onClose={onClose} title={t('add.quickTitle')}>
       <p className="small muted mb-3">{t('add.quickHint')}</p>
-      <input className="field on2 mb-3" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('common.name')} aria-label={t('common.name')} />
+      <input className="field on2 mb-3" value={name} onChange={(e) => setName(e.target.value)} placeholder={t('add.quickName')} aria-label={t('common.name')} />
       <div className="sect-b !bg-surface mb-1">
         {field('energy', t('nutrient.energy'))}
         {field('protein', t('nutrient.protein'))}
@@ -484,7 +486,7 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
         {field('fat', t('nutrient.fat'))}
       </div>
       <div className="sheet-foot">
-        <button className="btn primary" disabled={busy || !name.trim()} onClick={save}>{t('food.log')}</button>
+        <button className="btn primary" disabled={busy || Object.values(vals).every((v) => v === null)} onClick={save}>{t('food.log')}</button>
       </div>
     </Sheet>
   )
