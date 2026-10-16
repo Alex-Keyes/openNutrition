@@ -6,7 +6,9 @@
 // points: [{ t: ms, y, d?: iso, note? }] sorted by t. series draws several lines instead of one
 // ([{ points, color }]); `points` then only anchors the hover (one per date, its note the
 // tooltip) and the first series is drawn widest underneath so equal values show as stripes.
+// Trailing points flagged `open` (today, still being logged) are drawn dashed with a hollow dot.
 import { useLayoutEffect, useRef, useState } from 'react'
+import { splitOpenTail } from '@/lib/client/chart'
 
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
 
@@ -15,6 +17,8 @@ export interface ChartPoint {
   y: number
   d?: string
   note?: string
+  /** still changing (today): drawn as a dashed "so far" segment */
+  open?: boolean
 }
 
 export function LineChart({
@@ -145,8 +149,11 @@ export function LineChart({
     })
   }
 
-  const poly = pts.map((p) => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const line = (ps: ChartPoint[]) => ps.map((p) => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const { closed, tail } = splitOpenTail(pts)
+  const poly = line(closed)
   const last = pts[pts.length - 1]
+  const lastClosed = closed[closed.length - 1]
   const gid = 'lc' + Math.round(t0 % 1e7) + '_' + H + '_' + color.replace(/\W/g, '')
   const hoverSource = single ? [points[0]] : points
   const hoverPts = hoverSource.map((p) => ({ x: X(p.t), y: Y(p.y), t: p.t, iso: p.d ?? new Date(p.t).toISOString().slice(0, 10), v: p.y, note: p.note }))
@@ -197,9 +204,14 @@ export function LineChart({
             })
           ) : (
             <>
-              <polygon points={`${P.l},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`} fill={`url(#${gid})`} />
-              <polyline points={poly} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-              <circle cx={X(last.t)} cy={Y(last.y)} r="4" fill={color} />
+              {lastClosed && <polygon points={`${P.l},${H - P.b} ${poly} ${X(lastClosed.t).toFixed(1)},${H - P.b}`} fill={`url(#${gid})`} />}
+              {closed.length > 1 && <polyline points={poly} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />}
+              {tail.length > 1 && <polyline className="lc-open" points={line(tail)} fill="none" stroke={color} strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" opacity=".75" />}
+              {last.open ? (
+                <circle className="lc-open-dot" cx={X(last.t)} cy={Y(last.y)} r="3.5" fill="var(--surface)" stroke={color} strokeWidth="2" />
+              ) : (
+                <circle cx={X(last.t)} cy={Y(last.y)} r="4" fill={color} />
+              )}
             </>
           )}
           {hover && (

@@ -362,6 +362,7 @@ const en = {
   'insights.chooseNutrient': 'Nutrient',
   'insights.table': 'Show as table',
   'insights.incomplete': 'incomplete',
+  'insights.soFar': 'today so far',
   'insights.combined': 'Food and supplements',
 
   'settings.title': 'Settings',

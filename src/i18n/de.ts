@@ -363,6 +363,7 @@ const de: Record<MessageKey, string> = {
   'insights.chooseNutrient': 'Nährstoff',
   'insights.table': 'Als Tabelle anzeigen',
   'insights.incomplete': 'unvollständig',
+  'insights.soFar': 'heute bisher',
   'insights.combined': 'Essen und Supplements',
 
   'settings.title': 'Einstellungen',
