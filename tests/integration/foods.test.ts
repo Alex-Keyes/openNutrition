@@ -69,6 +69,30 @@ describe('catalogue search', () => {
     expect((await names('egg whole'))[0]).toBe('Egg, whole, raw, fresh')
     expect((await names('egg whole dried'))[0]).toBe('Egg, whole, dried')
   })
+  it('ranks the everyday form first and learns from what you log (B4)', async () => {
+    await upsertFoods(h.db, [
+      base({ sourceId: 'b1', name: 'Bananas, overripe, raw' }),
+      base({ sourceId: 'b2', name: 'Bananas, ripe and slightly ripe, raw' }),
+      base({ sourceId: 'a1', name: 'Apple juice, canned or bottled, unsweetened' }),
+      base({ sourceId: 'a2', name: 'Apples, fuji, with skin, raw' }),
+      base({ sourceId: 'o1', name: 'Oats, whole grain, steel cut' }),
+      base({ sourceId: 'o2', name: 'Oats, whole grain, rolled, old fashioned' }),
+      base({ sourceId: 'c1', name: 'Chicken, wing, raw' }),
+    ])
+    const items = async (q: string, cookie = alice.cookie) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie })).json.items as { id: string; name: string }[]
+    expect((await items('banana'))[0].name).toBe('Bananas, ripe and slightly ripe, raw')
+    expect((await items('apple'))[0].name).toBe('Apples, fuji, with skin, raw')
+    expect((await items('apple juice'))[0].name).toBe('Apple juice, canned or bottled, unsweetened')
+    expect((await items('oats whole grain'))[0].name).toBe('Oats, whole grain, rolled, old fashioned')
+    expect((await items('chicken'))[0].name).toBe('Chicken, breast, skinless, raw')
+    // bob eats wings: his own history wins for him, not for alice
+    const wing = (await items('chicken wing', bob.cookie))[0]
+    const { POST: add } = await import('@/app/api/v1/diary/entries/route')
+    const today = new Date().toISOString().slice(0, 10)
+    expect((await call(add, 'POST', '/x', { cookie: bob.cookie, body: { date: today, mealSlot: 'lunch', foodId: wing.id, amount: 100, unit: 'g' } })).status).toBe(201)
+    expect((await items('chicken', bob.cookie))[0].name).toBe('Chicken, wing, raw')
+    expect((await items('chicken'))[0].name).toBe('Chicken, breast, skinless, raw')
+  })
   it('paginates', async () => {
     const p1 = await call(search, 'GET', '/api/v1/foods?pageSize=2', { cookie: alice.cookie })
     expect(p1.json.items).toHaveLength(2)
