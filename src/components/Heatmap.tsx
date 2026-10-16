@@ -46,7 +46,23 @@ export function Heatmap({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (wrapRef.current) wrapRef.current.scrollLeft = wrapRef.current.scrollWidth
+    const wrap = wrapRef.current
+    if (!wrap) return
+    // A month name that starts left of the visible edge would show as "ay" for May: hide the cut ones.
+    const clip = () => {
+      const left = wrap.getBoundingClientRect().left - 0.5
+      wrap.querySelectorAll<HTMLElement>('.hm-months span').forEach((s) => {
+        if (s.textContent) s.style.visibility = s.getBoundingClientRect().left < left ? 'hidden' : ''
+      })
+    }
+    wrap.scrollLeft = wrap.scrollWidth
+    clip()
+    wrap.addEventListener('scroll', clip, { passive: true })
+    window.addEventListener('resize', clip)
+    return () => {
+      wrap.removeEventListener('scroll', clip)
+      window.removeEventListener('resize', clip)
+    }
   }, [])
   const by = new Map(days.map((d) => [d.date, d]))
   const today = localISO()
