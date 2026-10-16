@@ -2,14 +2,16 @@
 // The settings pages. The root (settings/page.tsx) lists them; settings/[page] renders one.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
+import { SwipeRow } from '@/components/SwipeRow'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { ensurePush, pushSupported } from '@/lib/client/push'
 import { api, invalidate, useApi } from '@/lib/client/api'
+import { addPasskey, deviceLabel, passkeyAssertion, passkeyCancelled, passkeysSupported } from '@/lib/client/passkey'
 import { addDays, localISO } from '@/lib/client/format'
 import { ActivityRings } from '@/components/ActivityRings'
 import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
@@ -727,6 +729,42 @@ function AccountPage() {
   const [cur, setCur] = useState('')
   const [next, setNext] = useState('')
   const [delPw, setDelPw] = useState('')
+  const keys = useApi<{ items: { id: string; name: string | null; createdAt: string; lastUsedAt: string | null }[]; hasPassword: boolean }>('/api/v1/me/passkeys')
+  const hasPassword = keys.data?.hasPassword ?? true
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
+  const canPasskey = useSyncExternalStore(() => () => {}, passkeysSupported, () => false)
+  const passkeyError = (e: unknown) => {
+    if (!passkeyCancelled(e)) toast((e as { code?: string }).code === 'last_way_in' ? t('settings.passkeyLast') : errorText(e, t), true)
+  }
+  async function removeKey(id: string) {
+    try {
+      await api(`/api/v1/me/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' })
+      invalidate('/api/v1/me/passkeys')
+      setRenaming(null)
+      toast(t('settings.passkeyRemoved'))
+    } catch (e) {
+      passkeyError(e)
+    }
+  }
+  async function newPasskey() {
+    try {
+      await addPasskey(deviceLabel())
+      invalidate('/api/v1/me/passkeys')
+      toast(t('settings.passkeyAdded'))
+    } catch (e) {
+      passkeyError(e)
+    }
+  }
+  async function deleteAccount() {
+    try {
+      // a passkey-only account proves it is really the owner with one more tap
+      const proof = hasPassword ? { password: delPw } : { passkey: await passkeyAssertion() }
+      await api('/api/v1/me', { method: 'DELETE', body: proof })
+      router.replace('/register')
+    } catch (e) {
+      if (!passkeyCancelled(e)) toast(errorText(e, t), true)
+    }
+  }
   return (
     <>
       <Section title={t('auth.displayName')}>
@@ -734,8 +772,22 @@ function AccountPage() {
           <input className="t-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== user.displayName && patch({ displayName: name.trim() }).then(() => toast(t('common.saved')))} aria-label={t('auth.displayName')} />
         </div>
       </Section>
-      <Section footer={user.email}>
-        <Row icon="key" tint="var(--grey)" title={t('settings.password')} chevron onClick={() => setPwOpen(true)} />
+      <Section title={t('settings.passkeys')} footer={t('settings.passkeysHint')}>
+        {keys.data?.items.map((k, i) => (
+          <SwipeRow key={k.id} onDelete={() => removeKey(k.id)} deleteLabel={t('settings.passkeyRemove')}>
+            <Row
+              icon="key"
+              tint="var(--acc)"
+              title={k.name ?? `Passkey ${i + 1}`}
+              subtitle={`${fmt.date(k.createdAt.slice(0, 10))} · ${k.lastUsedAt ? t('settings.passkeyLastUsed', { date: fmt.date(k.lastUsedAt.slice(0, 10)) }) : t('settings.passkeyNever')}`}
+              onClick={() => setRenaming({ id: k.id, name: k.name ?? '' })}
+            />
+          </SwipeRow>
+        ))}
+        {canPasskey && <Row title={<span className="text-acc">{t('settings.passkeyAdd')}</span>} onClick={newPasskey} />}
+      </Section>
+      <Section footer={hasPassword ? user.email : `${user.email} · ${t('settings.noPassword')}`}>
+        <Row icon="lock" tint="var(--grey)" title={hasPassword ? t('settings.password') : t('settings.setPassword')} chevron onClick={() => setPwOpen(true)} />
       </Section>
       <Section title={t('settings.sessions')}>
         {sessions.data?.sessions.map((s, i) => (
@@ -748,22 +800,39 @@ function AccountPage() {
       </Section>
 
       <Sheet open={pwOpen} onClose={() => setPwOpen(false)} title={t('settings.password')}>
-        <label className="lbl" htmlFor="pw-cur">{t('settings.currentPassword')}</label>
-        <input id="pw-cur" type="password" className="field on2 mb-3" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" />
+        {hasPassword && (
+          <>
+            <label className="lbl" htmlFor="pw-cur">{t('settings.currentPassword')}</label>
+            <input id="pw-cur" type="password" className="field on2 mb-3" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" />
+          </>
+        )}
         <label className="lbl" htmlFor="pw-new">{t('settings.newPassword')}</label>
         <input id="pw-new" type="password" className="field on2 mb-1" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />
         <p className="small muted mb-3">{t('auth.passwordHint')}</p>
-        <button className="btn primary" disabled={!cur || next.length < 10} onClick={async () => {
-          try { await api('/api/v1/me/password', { body: { current: cur, next } }); toast(t('common.saved')); setPwOpen(false); setCur(''); setNext('') } catch (e) { toast(errorText(e, t), true) }
+        <button className="btn primary" disabled={(hasPassword && !cur) || next.length < 10} onClick={async () => {
+          try { await api('/api/v1/me/password', { body: { current: cur, next } }); invalidate('/api/v1/me/passkeys'); toast(t('common.saved')); setPwOpen(false); setCur(''); setNext('') } catch (e) { toast(errorText(e, t), true) }
         }}>{t('common.save')}</button>
       </Sheet>
       <Sheet open={delOpen} onClose={() => setDelOpen(false)} title={t('settings.delete')}>
         <p className="mb-3">{t('settings.deleteHint')}</p>
-        <label className="lbl" htmlFor="del-pw">{t('settings.deleteConfirm')}</label>
-        <input id="del-pw" type="password" className="field on2 mb-3" value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
-        <button className="btn danger" disabled={!delPw} onClick={async () => {
-          try { await api('/api/v1/me', { method: 'DELETE', body: { password: delPw } }); router.replace('/register') } catch (e) { toast(errorText(e, t), true) }
-        }}>{t('settings.delete')}</button>
+        {hasPassword ? (
+          <>
+            <label className="lbl" htmlFor="del-pw">{t('settings.deleteConfirm')}</label>
+            <input id="del-pw" type="password" className="field on2 mb-3" value={delPw} onChange={(e) => setDelPw(e.target.value)} autoComplete="current-password" />
+            <button className="btn danger" disabled={!delPw} onClick={deleteAccount}>{t('settings.delete')}</button>
+          </>
+        ) : (
+          <button className="btn danger" onClick={deleteAccount}><Icon name="key" /> {t('settings.deleteWithPasskey')}</button>
+        )}
+      </Sheet>
+      <Sheet open={!!renaming} onClose={() => setRenaming(null)} title={t('settings.passkeyRename')}>
+        <label className="lbl" htmlFor="pk-name">{t('settings.passkeyName')}</label>
+        <input id="pk-name" className="field on2 mb-3" maxLength={40} value={renaming?.name ?? ''} onChange={(e) => setRenaming((r) => (r ? { ...r, name: e.target.value } : r))} />
+        <button className="btn primary" onClick={async () => {
+          if (!renaming) return
+          try { await api(`/api/v1/me/passkeys/${encodeURIComponent(renaming.id)}`, { method: 'PATCH', body: { name: renaming.name } }); invalidate('/api/v1/me/passkeys'); setRenaming(null); toast(t('common.saved')) } catch (e) { toast(errorText(e, t), true) }
+        }}>{t('common.save')}</button>
+        <button className="btn plain danger mt-2" onClick={() => renaming && removeKey(renaming.id)}>{t('settings.passkeyRemove')}</button>
       </Sheet>
     </>
   )

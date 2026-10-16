@@ -17,8 +17,9 @@ test('B8: a new account lands in the setup survey without a Today flash', async 
   await page.goto('/register')
   await page.getByLabel('Your name').fill('Quick Wins')
   await page.getByLabel('Email').fill(`qw-${Date.now()}@example.test`)
+  await page.getByRole('button', { name: 'Use a password instead' }).click()
   await page.getByLabel('Password').fill('correct horse battery staple')
-  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page).toHaveURL(/\/welcome/)
   // the server answers / with the survey itself, before any app screen is rendered
   const r = await page.request.get('/', { maxRedirects: 0 })
