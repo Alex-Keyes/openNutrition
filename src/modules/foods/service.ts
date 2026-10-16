@@ -19,7 +19,19 @@ export type Food = typeof foods.$inferSelect
 
 // ------------------------------------------------------------------ storage --
 
-function toRow(f: NormalizedFood, importRunId: number | null) {
+// USDA leaves carbohydrate out of plain meat and fish because there is none to measure. Shown as
+// "?" that only adds noise, so it is stored as a derived 0. Breaded or marinated items in these
+// categories list their carbs, so they are untouched. Migration 0008 did the same for old rows.
+const ZERO_CARB_CATEGORY = /^(Poultry|Beef|Pork|Lamb, Veal, and Game|Finfish and Shellfish) Products$/
+
+export function fillKnownZeros(f: NormalizedFood): Pick<NormalizedFood, 'nutrients' | 'nutrientFlags'> {
+  const n = f.nutrients
+  if (f.source !== 'usda' || !f.category || !ZERO_CARB_CATEGORY.test(f.category) || n.carbohydrate !== undefined || n.protein === undefined) return f
+  return { nutrients: { ...n, carbohydrate: 0 }, nutrientFlags: { ...f.nutrientFlags, carbohydrate: 'derived' } }
+}
+
+function toRow(raw: NormalizedFood, importRunId: number | null) {
+  const f = { ...raw, ...fillKnownZeros(raw) }
   return {
     source: f.source,
     sourceId: f.sourceId,

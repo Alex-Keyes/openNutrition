@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+import { inArray, sql } from 'drizzle-orm'
+import { foods } from '@/db/schema'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { GET as search, POST as contribute } from '@/app/api/v1/foods/route'
@@ -107,6 +109,34 @@ describe('catalogue search', () => {
   })
   it('requires sign-in', async () => {
     expect((await call(search, 'GET', '/api/v1/foods?q=oats')).status).toBe(401)
+  })
+})
+
+describe('known zeros (B6)', () => {
+  it('stores a derived 0 g carbohydrate for plain USDA meat, nothing else', async () => {
+    await upsertFoods(h.db, [
+      base({ sourceId: 'm1', name: 'Chicken, thigh, raw', category: 'Poultry Products', nutrients: { energy: 120, protein: 19, fat: 4.5 } }),
+      base({ sourceId: 'm2', name: 'Sausage, pork', category: 'Sausages and Luncheon Meats', nutrients: { energy: 300, protein: 12 } }),
+      base({ source: 'off', sourceId: 'm3', name: 'Chicken nuggets', category: 'Poultry Products', nutrients: { energy: 250, protein: 14 } }),
+    ])
+    const rows = await h.db.select().from(foods).where(inArray(foods.sourceId, ['m1', 'm2', 'm3']))
+    const by = Object.fromEntries(rows.map((r) => [r.sourceId, r]))
+    expect(by.m1.nutrients.carbohydrate).toBe(0)
+    expect(by.m1.nutrientFlags.carbohydrate).toBe('derived')
+    expect(by.m2.nutrients.carbohydrate).toBeUndefined()
+    expect(by.m3.nutrients.carbohydrate).toBeUndefined()
+  })
+  it('migration 0008 fills the same zeros into rows imported before, and only adds', async () => {
+    // a row as an older import stored it: straight into the table, past the import rule
+    await h.db.insert(foods).values({ source: 'usda', sourceId: 'old1', name: 'Beef, round, raw', category: 'Beef Products', basisUnit: 'g', nutrients: { energy: 140, protein: 22 }, license: 'CC0-1.0', attribution: 'USDA', searchText: 'beef round raw' })
+    await h.db.insert(foods).values({ source: 'usda', sourceId: 'old2', name: 'Beef jerky', category: 'Beef Products', basisUnit: 'g', nutrients: { energy: 410, protein: 33, carbohydrate: 11 }, license: 'CC0-1.0', attribution: 'USDA', searchText: 'beef jerky' })
+    const migration = readFileSync(new URL('../../drizzle/0008_meat_carbs.sql', import.meta.url), 'utf8')
+    await h.db.execute(sql.raw(migration))
+    const rows = await h.db.select().from(foods).where(inArray(foods.sourceId, ['old1', 'old2']))
+    const by = Object.fromEntries(rows.map((r) => [r.sourceId, r]))
+    expect(by.old1.nutrients).toEqual({ energy: 140, protein: 22, carbohydrate: 0 })
+    expect(by.old2.nutrients).toEqual({ energy: 410, protein: 33, carbohydrate: 11 })
+    expect(by.old2.nutrientFlags.carbohydrate).toBeUndefined()
   })
 })
 
