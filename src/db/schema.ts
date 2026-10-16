@@ -242,6 +242,21 @@ export const favouriteFoods = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
 )
 
+/** "My scoop is 32 g": a person's own portion of a catalogue food, never changing the shared record. */
+export const userServings = pgTable(
+  'user_servings',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    foodId: uuid('food_id').notNull().references(() => foods.id, { onDelete: 'cascade' }),
+    label: text('label').notNull(),
+    quantity: real('quantity').notNull(),
+    unit: text('unit', { enum: ['g', 'ml'] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('user_servings_uq').on(t.userId, t.foodId, t.label), index('user_servings_user_idx').on(t.userId)],
+)
+
 export const recentSearches = pgTable(
   'recent_searches',
   {

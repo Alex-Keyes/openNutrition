@@ -23,6 +23,7 @@ import {
   users,
   type MacroTargets,
   type UserSettings,
+  userServings,
 } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
@@ -247,6 +248,7 @@ export async function exportUserData(db: Db, user: User) {
     recipes: myRecipes.map((r) => ({ ...r, ingredients: ingredients.filter((i) => i.recipeId === r.id) })),
     savedMeals: await db.select().from(savedMeals).where(eq(savedMeals.userId, uid)),
     favouriteFoods: await db.select().from(favouriteFoods).where(eq(favouriteFoods.userId, uid)),
+    servings: await db.select().from(userServings).where(eq(userServings.userId, uid)),
     contributedFoods: await db.select().from(foods).where(eq(foods.createdBy, uid)),
     supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),
     supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),

@@ -6,6 +6,7 @@
 
 import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
 import { diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
@@ -20,7 +21,7 @@ import { basisFromSnapshot, snapshotFromFood } from './snapshot'
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 
 const isoDate = z.iso.date()
-const unit = z.string().min(1).max(40)
+const unit = z.string().min(1).max(64) // "serving:u-<uuid>" for a portion of your own
 
 const servingSchema = z.object({ id: z.string().max(40), label: z.string().max(80), quantity: z.number().positive(), unit: z.enum(['g', 'ml', 'serving']) })
 
@@ -77,7 +78,7 @@ function assertSlot(user: User, slot: string) {
 }
 
 async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promise<FoodSnapshot> {
-  if (input.foodId) return snapshotFromFood(await getFood(db, user.id, input.foodId))
+  if (input.foodId) return withMyServings(snapshotFromFood(await getFood(db, user.id, input.foodId)), await listMyServings(db, user.id, input.foodId))
   if (input.recipeId) {
     const r = await getOwnRecipe(db, user.id, input.recipeId)
     return snapshotFromRecipe(r.recipe, r.ingredients)

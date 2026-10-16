@@ -2,11 +2,11 @@
 // Choose an amount for a food, see the nutrition for exactly that amount, and log it.
 // Used for new entries, editing entries, recipes and barcode results.
 import { useMemo, useState, type ReactNode } from 'react'
-import { nutrientsFor, type NutritionBasis } from '@/lib/nutrients/calc'
+import { nutrientsFor, type NutritionBasis, type Serving } from '@/lib/nutrients/calc'
 import { ConversionError } from '@/lib/nutrients/units'
 import type { MessageKey, T } from '@/i18n'
 import type { Entry, Food } from '@/lib/client/types'
-import { api, invalidate } from '@/lib/client/api'
+import { api, invalidate, useApi } from '@/lib/client/api'
 import { useApp } from './AppProvider'
 import { mealIcon } from '@/lib/client/icons'
 import Icon from './Icon'
@@ -135,7 +135,16 @@ export function FoodSheet(props: FoodSheetProps) {
 function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer }: FoodSheetProps & { food: SheetFood }) {
   const { t, fmt, user } = useApp()
   const imperial = user.unitSystem === 'imperial'
-  const lastOk = food.last && unitOptions(food.basis, t, imperial).some((o) => o.value === food.last!.unit)
+  // this person's own portions ("my scoop") join the food's servings; they load once for all foods
+  const mine = useApi<{ items: (Serving & { foodId: string })[] }>('/api/v1/me/servings')
+  const myHere = useMemo(() => (food.foodId ? (mine.data?.items ?? []).filter((m) => m.foodId === food.foodId) : []), [mine.data, food.foodId])
+  const basis = useMemo<NutritionBasis>(() => {
+    const own = (food.basis.servings ?? []).map((s) => s.id)
+    const add = myHere.filter((m) => !own.includes(m.id)).map(({ foodId: _f, ...m }) => m)
+    return add.length ? { ...food.basis, servings: [...(food.basis.servings ?? []), ...add] } : food.basis
+  }, [food.basis, myHere])
+  // a last portion in one of "my" servings is fine even before that list has loaded
+  const lastOk = food.last && (food.last.unit.startsWith('serving:u-') || unitOptions(basis, t, imperial).some((o) => o.value === food.last!.unit))
   const initial = entry ? { amount: entry.amount, unit: entry.unit } : lastOk ? food.last! : defaultAmount(food.basis, imperial)
   const [amount, setAmount] = useState<number | null>(initial.amount)
   const [unit, setUnit] = useState(initial.unit)
@@ -145,22 +154,24 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
   const [fav, setFav] = useState(!!favourite)
   const [busy, setBusy] = useState(false)
 
-  const units = useMemo(() => unitOptions(food.basis, t, imperial), [food, t, imperial])
+  const units = useMemo(() => unitOptions(basis, t, imperial), [basis, t, imperial])
+  const [naming, setNaming] = useState<string | null>(null)
+  const myUnit = myHere.find((m) => `serving:${m.id}` === unit)
   const result = useMemo(() => {
     if (!amount) return null
     try {
-      return { ok: true as const, r: nutrientsFor(food.basis, { amount, unit }) }
+      return { ok: true as const, r: nutrientsFor(basis, { amount, unit }) }
     } catch (e) {
       return { ok: false as const, message: e instanceof ConversionError ? e.message : String(e) }
     }
-  }, [food, amount, unit])
+  }, [basis, amount, unit])
 
   const noData = Object.keys(food.basis.nutrients).length === 0
   const basisLabel = food.basis.basisUnit === 'g' ? t('common.per100g') : food.basis.basisUnit === 'ml' ? t('common.per100ml') : t('common.perServing')
   const slots = mealSlot === 'drinks' ? [...user.settings.mealSlots, { id: 'drinks', name: t('drinks.title') }] : user.settings.mealSlots
   const mealName = slots.find((m) => m.id === mealSlot)?.name ?? mealSlot
   const changeUnit = (next: string) => {
-    setAmount((a) => convertAmount(food.basis, a, unit, next, imperial))
+    setAmount((a) => convertAmount(basis, a, unit, next, imperial))
     setUnit(next)
   }
   const unitShort = (u: string) => {
@@ -168,6 +179,32 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
     return o ? o.label : u
   }
   const energy = result?.ok ? result.r.nutrients.energy : undefined
+
+  /** "Save 32 g as my scoop": the current amount, in g or ml, as a portion of this food for me. */
+  async function savePortion(label: string) {
+    const eq = result?.ok ? result.r.equivalent : null
+    if (!food.foodId || !eq || (eq.unit !== 'g' && eq.unit !== 'ml')) return
+    try {
+      const r = await api<{ serving: Serving }>('/api/v1/me/servings', { body: { foodId: food.foodId, label, quantity: Math.round(eq.quantity * 10) / 10, unit: eq.unit } })
+      invalidate('/api/v1/me/servings')
+      setNaming(null)
+      setUnit(`serving:${r.serving.id}`)
+      setAmount(1)
+      toast(t('food.portionSaved', { name: label }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
+  async function removePortion(id: string) {
+    try {
+      await api(`/api/v1/me/servings/${id}`, { method: 'DELETE' })
+      changeUnit(food.basis.basisUnit === 'ml' ? 'ml' : 'g')
+      invalidate('/api/v1/me/servings')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
+  const canSave = !!food.foodId && !myUnit && !!amount && result?.ok && (result.r.equivalent?.unit === 'g' || result.r.equivalent?.unit === 'ml')
 
   async function submit() {
     if (!amount || !result?.ok) return
@@ -269,6 +306,23 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
           ))}
         </div>
       )}
+
+      {/* my own portions: save the amount as one, or forget the one picked */}
+      {naming !== null ? (
+        <form className="fs-portion" onSubmit={(e) => { e.preventDefault(); if (naming.trim()) void savePortion(naming.trim()) }}>
+          <input className="field on2" autoFocus maxLength={40} value={naming} onChange={(e) => setNaming(e.target.value)} placeholder={t('food.portionPlaceholder')} aria-label={t('food.portionName')} />
+          <button className="btn tinted xs" disabled={!naming.trim()}>{t('common.save')}</button>
+          <button type="button" className="btn plain xs" onClick={() => setNaming(null)}>{t('common.cancel')}</button>
+        </form>
+      ) : canSave ? (
+        <button className="btn plain xs fs-portion-btn" onClick={() => setNaming('')}>
+          <Icon name="plus" /> {t('food.portionSave', { amount: result?.ok && result.r.equivalent ? fmt.grams(result.r.equivalent.quantity, result.r.equivalent.unit) : '' })}
+        </button>
+      ) : myUnit ? (
+        <button className="btn plain xs fs-portion-btn" onClick={() => removePortion(myUnit.id)}>
+          <Icon name="trash" /> {t('food.portionRemove', { name: myUnit.label })}
+        </button>
+      ) : null}
 
       {/* what this amount gives */}
       <div className="fs-sum">

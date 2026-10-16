@@ -664,3 +664,8 @@ button.hm-c { cursor: pointer; }
 .ptr-dot { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); color: var(--label-2); box-shadow: 0 4px 14px rgb(0 0 0 / .3); font-size: 19px; }
 .ptr-dot.ready { color: var(--acc); }
 .ptr-dot.spin .icn { animation: spin .9s linear infinite; }
+
+/* my own portions in the food sheet */
+.fs-portion { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.fs-portion .field { flex: 1; min-width: 0; }
+.fs-portion-btn { margin-top: 6px; padding-inline: 0; color: var(--acc); }
