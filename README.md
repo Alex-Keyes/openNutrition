@@ -121,7 +121,7 @@ After pulling a new migration, restart the dev server (PGlite migrates on start)
 | Command | What it does |
 | --- | --- |
 | `npm run dev` / `build` | Next.js dev server, production build (`output: standalone`) |
-| `node .next/standalone/server.js` | run the production build (`npm start` also works for quick local checks) |
+| `npm start` | run the production build like the Docker image does (`scripts/start.sh`: standalone server + static files; `next start` does not work with `output: standalone`) |
 | `npm run lint` / `typecheck` | ESLint (with the React Compiler rules), TypeScript |
 | `npm test` | unit + integration tests (Vitest, in-memory PGlite, no network) |
 | `npm run test:e2e` | Playwright end-to-end tests (needs `npm run build` first) |

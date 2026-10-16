@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 rm -rf e2e/.tmp/db e2e/.tmp/uploads
 export DATABASE_URL="pglite:e2e/.tmp/db"
 npx tsx scripts/seed.ts
-exec npx next start -p "${E2E_PORT:-3200}"
+PORT="${E2E_PORT:-3200}" HOSTNAME=localhost exec sh scripts/start.sh
