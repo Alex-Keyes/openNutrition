@@ -90,7 +90,15 @@ export default function StatsPage() {
   const wDelta = weights.length > 1 ? weights[weights.length - 1].weightKg - weights[0].weightKg : null
   const lastTargets = [...(data?.days ?? [])].reverse().find((d) => d.targets)?.targets ?? null
 
-  const calPts: ChartPoint[] = energyDays.map((d) => ({ t: ms(d.date), y: fmt.energyValue(d.food.energy!), d: d.date, open: d.date === to, note: d.date === to ? t('insights.soFar') : d.incomplete ? t('insights.incomplete') : undefined }))
+  // ...but on the calorie chart today does show, as a dashed "so far" tail instead of a cliff
+  const todaySoFar = past === before ? (data?.days ?? []).find((d) => d.date === to && d.logged && d.food.energy !== undefined) : undefined
+  const calPts: ChartPoint[] = [...energyDays, ...(todaySoFar ? [todaySoFar] : [])].map((d) => ({
+    t: ms(d.date),
+    y: fmt.energyValue(d.food.energy!),
+    d: d.date,
+    open: d === todaySoFar,
+    note: d === todaySoFar ? t('insights.soFar') : d.incomplete ? t('insights.incomplete') : undefined,
+  }))
   const macroAnchors: ChartPoint[] = logged.map((d) => ({
     t: ms(d.date),
     y: 0,
