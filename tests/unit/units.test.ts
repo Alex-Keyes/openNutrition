@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { defaultAmount } from '@/components/units'
+import type { NutritionBasis } from '@/lib/nutrients/calc'
+
+const b = (o: Partial<NutritionBasis>): NutritionBasis => ({ basisUnit: 'g', nutrients: {}, ...o })
+
+describe('defaultAmount (B7)', () => {
+  it('starts at 100 g instead of a catalogue reference serving', () => {
+    const wing = b({ servings: [{ id: 'p1', label: '1 reference serving', quantity: 114, unit: 'g' }] })
+    expect(defaultAmount(wing, false)).toEqual({ amount: 100, unit: 'g' })
+    expect(defaultAmount({ ...wing, defaultServingId: 'p1' }, false)).toEqual({ amount: 100, unit: 'g' })
+  })
+  it('keeps a product label serving when the source marks it as default', () => {
+    const bar = b({ servings: [{ id: 'label', label: '1 bar', quantity: 45, unit: 'g' }], defaultServingId: 'label' })
+    expect(defaultAmount(bar, false)).toEqual({ amount: 1, unit: 'serving:label' })
+  })
+  it('uses ml and imperial where they apply', () => {
+    expect(defaultAmount(b({ basisUnit: 'ml' }), false)).toEqual({ amount: 100, unit: 'ml' })
+    expect(defaultAmount(b({}), true)).toEqual({ amount: 3.5, unit: 'oz' })
+  })
+  it('a per-serving label without weight still starts at one serving', () => {
+    const caps = b({ basisUnit: 'serving', servings: [{ id: 's', label: '2 capsules', quantity: 1, unit: 'serving' }] })
+    expect(defaultAmount(caps, false)).toEqual({ amount: 1, unit: 'serving:s' })
+  })
+})

@@ -50,10 +50,16 @@ function round(n: number) {
   return Math.round(n * 10) / 10
 }
 
-/** A sensible first amount: one default serving if there is one, else 100 g/ml. */
+/**
+ * Where the sheet starts when this food was never logged: the product's own label serving ("1 bar"),
+ * otherwise 100 g or ml. People who train weigh their food, so a catalogue's generic portion
+ * ("1 reference serving (114 g)") is never the default.
+ */
 export function defaultAmount(b: NutritionBasis, imperial: boolean): { amount: number; unit: string } {
-  const s = (b.servings ?? []).find((x) => x.id === b.defaultServingId) ?? b.servings?.[0]
-  if (s) return { amount: 1, unit: `serving:${s.id}` }
+  const s = b.defaultServingId ? (b.servings ?? []).find((x) => x.id === b.defaultServingId) : undefined
+  if (s && !/\breference serving\b/i.test(s.label)) return { amount: 1, unit: `serving:${s.id}` }
+  // a label that never states a weight can only be logged in its own servings
+  if (b.basisUnit === 'serving' && b.servings?.[0]) return { amount: 1, unit: `serving:${b.servings[0].id}` }
   if (b.basisUnit === 'ml') return imperial ? { amount: 8, unit: 'fl_oz' } : { amount: 100, unit: 'ml' }
   return imperial ? { amount: 3.5, unit: 'oz' } : { amount: 100, unit: 'g' }
 }
