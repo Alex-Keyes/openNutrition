@@ -27,7 +27,8 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Food diary**: meals you name yourself, search (English and German) that ranks the everyday food first
   ("banana" finds a ripe banana, not an overripe one) and learns from what you log, barcode, recents with your
   last portion, favourites, recipes, saved meals, quick entries, "same as yesterday", copy a meal or a day.
-  New foods start at 100 g, because people who train weigh their food.
+  New foods start at 100 g, because people who train weigh their food. Save your own portions ("my scoop
+  is 32 g") without changing the food for anyone else, and tick several foods to log them with one button.
 - **Fast logging**: one Track button for food, scan, photo and supplements; "Eat again" logs your usual
   portion in one tap; swipe a diary row right to duplicate, left to delete (with undo). An e2e test keeps
   the tap counts honest: search and log ≤ 6 taps, scan ≤ 4, quick entry ≤ 4, repeat yesterday ≤ 2.
@@ -153,17 +154,17 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 202 unit and integration tests: passkey sign-up and sign-in against a software
+- `npm test` runs 207 unit and integration tests: passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
   values, recipes, barcode normalisation and provider failures (timeouts, outages, caching, concurrent scans),
   AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations.
-- `npm run test:e2e` runs 28 flows on a production build in mobile Chromium: passkey sign-up and sign-in
+- `npm run test:e2e` runs 30 flows on a production build in mobile Chromium: passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
   supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
-  tap-count budgets and the fixes from the October 2026 review.
+  tap-count budgets, your own portions, picking several foods and the fixes from the October 2026 review.
   Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
   `PW_CHROMIUM_PATH` to reuse an installed Chromium.
 
