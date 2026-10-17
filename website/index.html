@@ -124,7 +124,7 @@ section { padding: var(--sec) 0 0; }
 /* honest numbers demo */
 .honest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
 .honest.four { grid-template-columns: repeat(2, 1fr); }
-@media (max-width: 720px) { .honest { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .honest, .honest.four { grid-template-columns: 1fr; } }
 .num { background: var(--surface); border: 1px solid var(--hair-soft); border-radius: var(--r-m); padding: 22px; }
 .num .v { font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
 .num .v small { font-size: 16px; color: var(--fg-2); font-weight: 500; letter-spacing: 0; }
