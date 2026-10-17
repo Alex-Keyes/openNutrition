@@ -1,7 +1,19 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-// the page comes from a stubbed network; the address check still runs on a public-looking address
-vi.mock('node:dns/promises', () => ({ lookup: async (host: string) => (host === 'evil.example' ? [{ address: '10.0.0.5', family: 4 }] : [{ address: '93.184.216.34', family: 4 }]) }))
+// the page fetch is replaced here; the fetcher's own address checks have unit tests (recipe-import.test.ts)
+vi.mock('@/server/publicFetch', async (orig) => {
+  const real = await orig<typeof import('@/server/publicFetch')>()
+  return {
+    ...real,
+    fetchPublicText: async (url: string) => {
+      if (/127\.0\.0\.1|192\.168|evil\.example|^file:/.test(url)) {
+        const { HttpError } = await import('@/server/http')
+        throw new HttpError(400, 'bad_url', 'Links into private networks are not fetched')
+      }
+      return { url, text: PAGE }
+    },
+  }
+})
 
 import { call, freshDb, signUp } from '../helpers'
 import { POST as importRecipe } from '@/app/api/v1/recipes/import/route'
@@ -26,12 +38,8 @@ beforeAll(async () => {
     base({ sourceId: 'e', name: 'Egg, whole, raw', nutrients: { energy: 143, protein: 12.6 }, servings: [{ id: 'p1', label: '1 large', quantity: 50, unit: 'g' }] }),
     base({ sourceId: 'm', name: 'Milk, whole', basisUnit: 'ml', nutrients: { energy: 61, protein: 3.2 } }),
   ])
-  vi.stubGlobal('fetch', async () => new Response(PAGE, { status: 200, headers: { 'content-type': 'text/html' } }))
 })
-afterAll(() => {
-  vi.unstubAllGlobals()
-  return h.close()
-})
+afterAll(() => h.close())
 
 describe('recipe import from a link', () => {
   it('turns the page into a draft with matched foods and amounts they understand', async () => {

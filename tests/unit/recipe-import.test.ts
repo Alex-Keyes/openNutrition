@@ -27,8 +27,15 @@ describe('recipe pages', () => {
 })
 
 describe('public fetch guard', () => {
-  it('refuses private, loopback and link-local addresses', () => {
-    for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.1.159', '172.20.0.5', '169.254.169.254', '100.64.0.1', '::1', 'fd12::1', 'fe80::1', '::ffff:192.168.0.1', '0.0.0.0']) expect(isPrivateAddress(ip)).toBe(true)
-    for (const ip of ['93.184.216.34', '1.1.1.1', '2606:4700::1111']) expect(isPrivateAddress(ip)).toBe(false)
+  it('refuses private, loopback and link-local addresses, including IPv4 hidden in IPv6', () => {
+    for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.1.159', '172.20.0.5', '169.254.169.254', '100.64.0.1', '::1', '::', 'fd12::1', 'fe80::1', 'fec0::1', '::ffff:192.168.0.1', '0.0.0.0',
+      '::ffff:7f00:1', '::ffff:a00:1', '::7f00:1', '64:ff9b::7f00:1', '2002:7f00:1::1', '2002:c0a8:101::1', '::ffff:c0a8:101', 'not-an-ip'])
+      expect(isPrivateAddress(ip), ip).toBe(true)
+    for (const ip of ['93.184.216.34', '1.1.1.1', '2606:4700::1111', '::ffff:5db8:d822', '2002:5db8:d822::1']) expect(isPrivateAddress(ip), ip).toBe(false)
+  })
+  it('refuses private hosts in links before any connection', async () => {
+    const { fetchPublicText } = await import('@/server/publicFetch')
+    for (const u of ['http://[::ffff:127.0.0.1]/', 'http://[::ffff:7f00:1]:3000/', 'http://localhost:3000/', 'http://router.home/', 'file:///etc/passwd', 'http://user:pw@example.com/'])
+      await expect(fetchPublicText(u), u).rejects.toMatchObject({ status: 400 })
   })
 })
