@@ -189,6 +189,7 @@ const fr: Record<MessageKey, string> = {
   'add.quickTitle': 'Saisie rapide',
   'add.fromMacros': "≈ {kcal} d’après les macros, noté comme énergie",
   'add.byProtein': "Le plus de protéines par kcal",
+  'add.densityValue': "{g} g protéines / 100 kcal",
   'add.quickName': 'Nom (facultatif)',
   'add.quickHint': 'Pour un repas introuvable. Indique ce que tu sais ; laisse le reste vide, il reste « inconnu », pas zéro.',
   'add.filters': 'Filtres',

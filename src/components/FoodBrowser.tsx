@@ -283,7 +283,7 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
       {!res.data && !res.error && <><Skeleton h={56} /><Skeleton h={56} /><Skeleton h={56} /></>}
       {res.data && res.data.items.length > 0 && (
         <section className="sect-b mb-3" aria-label={t('add.tab.search')}>
-          {res.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} />)}
+          {res.data.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} showDensity={byProtein} />)}
           {res.data.hasMore && (
             <button className="lrow tap acc justify-center" onClick={() => setPage((p) => p + 1)}>
               <span className="lrow-t">{t('foods.more')}</span>
