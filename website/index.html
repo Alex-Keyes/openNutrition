@@ -122,6 +122,15 @@ section { padding: var(--sec) 0 0; }
 .ticks li::after { content: ""; position: absolute; left: 6px; top: 8px; width: 5px; height: 8px; border: solid var(--acc); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 
 /* honest numbers demo */
+.cmp-wrap { overflow-x: auto; margin-top: 8px; border: 1px solid var(--hair-soft); border-radius: var(--r-m); background: var(--surface); }
+.cmp { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 620px; }
+.cmp th, .cmp td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--hair-soft); vertical-align: top; }
+.cmp tr:last-child td { border-bottom: 0; }
+.cmp thead th { font-size: 13px; color: var(--fg-2); font-weight: 600; }
+.cmp td:first-child { font-weight: 600; }
+.cmp .us { background: var(--acc-soft); color: var(--fg); font-weight: 600; }
+.cmp .no { color: var(--fg-2); }
+.cmp-note { font-size: 13px; color: var(--fg-2); margin-top: 10px; }
 .honest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
 .honest.four { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 720px) { .honest, .honest.four { grid-template-columns: 1fr; } }
@@ -175,6 +184,7 @@ footer a { color: var(--fg-2); }
     <a class="brand" href="#top"><img src="img/icon-512.png" alt="">openNutrition</a>
     <nav aria-label="Sections">
       <a href="#features">Features</a>
+      <a href="#compare">Compare</a>
       <a href="#screens">Screens</a>
       <a href="#opengym">openGym</a>
       <a href="#selfhost">Self-host</a>
@@ -257,6 +267,34 @@ footer a { color: var(--fg-2); }
         <div class="num rv"><div class="v">106<small> g protein to go</small></div><p>"What fits now" picks three foods you actually eat that close the gap. One tap each.</p></div>
         <div class="num rv"><div class="v">−3<small> cm waist</small></div><p>Scale stuck, jeans looser? Measurements with waist-to-height and a tape estimate of body fat show the recomposition the scale hides.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">How it stacks up</p>
+        <h2>The paid features, without the paywall.</h2>
+        <p class="lead">What the big calorie apps sell in their premium tiers, openNutrition does on your own server. No ads, no tracking, no "upgrade to see your vitamins".</p>
+      </div>
+      <div class="cmp-wrap rv">
+        <table class="cmp">
+          <thead><tr><th></th><th>MyFitnessPal</th><th>Cronometer</th><th>MacroFactor</th><th>openNutrition</th></tr></thead>
+          <tbody>
+            <tr><td>Barcode scanner</td><td>paid</td><td>free</td><td>paid app</td><td class="us">free, with Nutri-Score</td></tr>
+            <tr><td>Adaptive expenditure + weekly check-in</td><td class="no">no</td><td class="no">no</td><td>yes (paid)</td><td class="us">yes</td></tr>
+            <tr><td>Vitamins and minerals report</td><td>partial</td><td>yes</td><td>yes (paid)</td><td class="us">yes, says when data is missing</td></tr>
+            <tr><td>“Where do I get more iron?”</td><td class="no">no</td><td>paid (Gold)</td><td class="no">no</td><td class="us">yes, your own foods first</td></tr>
+            <tr><td>Plan a day for you</td><td>paid (Premium+)</td><td class="no">no</td><td class="no">no</td><td class="us">yes, from meals you eat</td></tr>
+            <tr><td>AI meal photo</td><td>paid, cloud</td><td>paid, cloud</td><td>paid, cloud</td><td class="us">on your own server</td></tr>
+            <tr><td>Import from other apps, with undo</td><td class="no">–</td><td class="no">–</td><td class="no">–</td><td class="us">MyFitnessPal, Cronometer, Lose It!, with undo</td></tr>
+            <tr><td>Supplements with schedules</td><td class="no">no</td><td>via custom foods</td><td class="no">no</td><td class="us">first-class</td></tr>
+            <tr><td>Ads, tracking, subscription</td><td>yes</td><td>ads or paid</td><td>paid</td><td class="us">none</td></tr>
+            <tr><td>Your data on your server, open source</td><td class="no">no</td><td class="no">no</td><td class="no">no</td><td class="us">yes, AGPL</td></tr>
+            </tbody>
+        </table>
+      </div>
+      <p class="cmp-note">From the apps' public feature pages, October 2026. Apps change; if one of these is out of date, tell us and we fix it.</p>
     </div>
   </section>
 
