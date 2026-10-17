@@ -12,7 +12,7 @@ beforeAll(async () => {
   await upsertFoods(h.db, [
     // the same food three times, as the USDA datasets deliver it
     ...[1, 2, 3].map((n) => ({ ...base, sourceId: `copy${n}`, name: 'Broccoli, raw', nutrients: n === 2 ? { energy: 34, protein: 2.8, fat: 0.4, carbohydrate: 6.6 } : { energy: 34 } })),
-    ...Array.from({ length: 24 }, (_, n) => ({ ...base, sourceId: `b${n}`, name: `Broccoli dish ${String(n).padStart(2, '0')}`, nutrients: { energy: 50 + n } })),
+    ...Array.from({ length: 24 }, (_, n) => ({ ...base, sourceId: `b${n}`, name: `Broccoli dish ${String(n).padStart(2, '0')}`, nutrients: n === 7 ? { energy: 100, protein: 20 } : { energy: 50 + n } })),
   ] as NormalizedFood[])
 })
 afterAll(() => h.close())
@@ -30,5 +30,11 @@ describe('search pages', () => {
     expect(new Set(seen).size).toBe(seen.length)
     expect(seen).toHaveLength(25)
     expect(names.filter((n) => n === 'Broccoli, raw')).toHaveLength(1)
+  })
+
+  it('sorts by protein per kcal when asked, still only among matches', async () => {
+    const r = await searchFoods(h.db, ann.id, searchSchema.parse({ q: 'broccoli', sort: 'protein' }))
+    expect(r.items[0].name).toBe('Broccoli dish 07')
+    expect(r.items.every((f) => f.name.startsWith('Broccoli'))).toBe(true)
   })
 })

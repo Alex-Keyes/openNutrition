@@ -187,6 +187,7 @@ const en = {
   'add.logMeal': 'Log meal',
   'add.quickTitle': 'Quick entry',
   'add.fromMacros': "≈ {kcal} from the macros, logged as energy",
+  'add.byProtein': "Most protein per kcal",
   'add.quickName': 'Name (optional)',
   'add.quickHint': 'For a meal you cannot look up. Enter what you know; leave the rest empty, it stays "unknown", not zero.',
   'add.filters': 'Filters',

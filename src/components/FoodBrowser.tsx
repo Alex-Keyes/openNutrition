@@ -48,6 +48,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   const [describing, setDescribing] = useState(false)
   // several foods at once: tap to tick, then one Log button
   const [multi, setMulti] = useState(false)
+  const [byProtein, setByProtein] = useState(false)
   const [picked, setPicked] = useState<Food[]>([])
   const favs = useApi<{ items: Food[] }>('/api/v1/favourites')
   const favIds = new Set(favs.data?.items.map((f) => f.id))
@@ -116,11 +117,18 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
         </div>
       )}
 
-      {mode === 'log' && (
-        <div className="mb-3 flex">
-          <button className={'chip inline-flex items-center gap-1.5' + (multi ? ' on' : '')} aria-pressed={multi} onClick={() => { setMulti(!multi); setPicked([]) }}>
-            <Icon name="checkCircle" /> {t('add.multi')}
-          </button>
+      {(mode === 'log' || searching) && (
+        <div className="mb-3 flex gap-2 flex-wrap">
+          {mode === 'log' && (
+            <button className={'chip inline-flex items-center gap-1.5' + (multi ? ' on' : '')} aria-pressed={multi} onClick={() => { setMulti(!multi); setPicked([]) }}>
+              <Icon name="checkCircle" /> {t('add.multi')}
+            </button>
+          )}
+          {searching && (
+            <button className={'chip inline-flex items-center gap-1.5' + (byProtein ? ' on' : '')} aria-pressed={byProtein} onClick={() => setByProtein(!byProtein)}>
+              <Icon name="drumstick" /> {t('add.byProtein')}
+            </button>
+          )}
         </div>
       )}
 
@@ -133,7 +141,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
       )}
 
       {searching ? (
-        <SearchResults q={dq} category={category} onPick={(f) => pick(f, 'search')} pickedIds={pickedIds} />
+        <SearchResults q={dq} category={category} byProtein={byProtein} onPick={(f) => pick(f, 'search')} pickedIds={pickedIds} />
       ) : (
         <>
           <div className="seg-range">
@@ -222,21 +230,21 @@ function localMatches(q: string, list: Food[]): Food[] {
   })
 }
 
-function SearchResults({ q, category, onPick, pickedIds }: { q: string; category: string | null; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
+function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: string; category: string | null; byProtein?: boolean; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
   const { t } = useApp()
   const [page, setPage] = useState(1)
-  const [seen, setSeen] = useState(q + '|' + category)
+  const [seen, setSeen] = useState(q + '|' + category + '|' + byProtein)
   const [online, setOnline] = useState<{ provider: string; items: Food[] } | null>(null)
   const [onlineBusy, setOnlineBusy] = useState(false)
   const [onlineError, setOnlineError] = useState<ApiError | null>(null)
   // a new query starts again on page one, without the previous online results
-  if (seen !== q + '|' + category) {
-    setSeen(q + '|' + category)
+  if (seen !== q + '|' + category + '|' + byProtein) {
+    setSeen(q + '|' + category + '|' + byProtein)
     setPage(1)
     setOnline(null)
     setOnlineError(null)
   }
-  const path = `/api/v1/foods?q=${encodeURIComponent(q)}&page=${page}${q.length >= 2 ? '&remember=1' : ''}${category ? `&category=${encodeURIComponent(category)}` : ''}`
+  const path = `/api/v1/foods?q=${encodeURIComponent(q)}&page=${page}${q.length >= 2 ? '&remember=1' : ''}${category ? `&category=${encodeURIComponent(category)}` : ''}${byProtein ? '&sort=protein' : ''}`
   const res = useApi<{ items: Food[]; hasMore: boolean }>(path)
   const sources = useApi<{ sources: { id: string; live: boolean }[] }>('/api/v1/sources')
   const live = (id: string) => !!sources.data?.sources.find((s) => s.id === id && s.live)

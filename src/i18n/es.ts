@@ -188,6 +188,7 @@ const es: Record<MessageKey, string> = {
   'add.logMeal': 'Registrar comida',
   'add.quickTitle': 'Entrada rápida',
   'add.fromMacros': "≈ {kcal} según los macros, registrado como energía",
+  'add.byProtein': "Más proteína por kcal",
   'add.quickName': 'Nombre (opcional)',
   'add.quickHint': 'Para una comida que no encuentras. Pon lo que sepas; deja el resto vacío, queda «desconocido», no cero.',
   'add.filters': 'Filtros',

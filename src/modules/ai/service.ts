@@ -87,7 +87,7 @@ async function matchCandidate(db: Db, userId: string, c: AiCandidate): Promise<F
   }
   const seen = new Map<string, Food>()
   for (const q of [c.name, ...c.searchTerms].slice(0, 4)) {
-    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 6, complete: false, mine: false, source: undefined, hasBarcode: undefined })
+    const r = await searchFoods(db, userId, { q, page: 1, pageSize: 6, sort: 'relevance', complete: false, mine: false, source: undefined, hasBarcode: undefined })
     for (const f of r.items) if (!seen.has(f.id) && related(f)) seen.set(f.id, f)
     if (seen.size >= 5) break
   }

@@ -188,6 +188,7 @@ const de: Record<MessageKey, string> = {
   'add.logMeal': 'Mahlzeit eintragen',
   'add.quickTitle': 'Schnelleintrag',
   'add.fromMacros': "≈ {kcal} aus den Makros, als Energie erfasst",
+  'add.byProtein': "Meistes Protein pro kcal",
   'add.quickName': 'Name (freiwillig)',
   'add.quickHint': 'Für ein Essen, das du nicht nachschlagen kannst. Trag ein, was du weisst; leere Felder bleiben „unbekannt“, nicht null.',
   'add.filters': 'Filter',
