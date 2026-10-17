@@ -16,6 +16,7 @@ import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { PlanDaySheet } from '@/components/PlanDaySheet'
 import { DayNote } from '@/components/DayNote'
 import { WhatsNew } from '@/components/WhatsNew'
+import { mondayOf, weekBalance } from '@/lib/weekBalance'
 import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
 import { SwipeRow } from '@/components/SwipeRow'
@@ -190,6 +191,7 @@ export default function TodayPage() {
       <PlanDaySheet key={date} open={planOpen} onClose={() => setPlanOpen(false)} date={date} />
       <TrainingChip date={date} />
       {date === today && <CheckInPill today={today} />}
+      {date === today && <WeekPill today={today} />}
       {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (
         <div className={'train-chips'}>
           <span className={'train-chip' + (targets.data.day.training ? ' done' : ' rest')}>
@@ -862,6 +864,23 @@ function CheckInPill({ today }: { today: string }) {
       <span>{t('checkin.ready')}</span>
       <Icon name="chevronRight" className="chev" />
     </Link>
+  )
+}
+
+/** The week so far against the target: room for Saturday, or a heads-up. */
+function WeekPill({ today }: { today: string }) {
+  const { t, fmt } = useApp()
+  const from = mondayOf(today)
+  const r = useApi<{ days: { date: string; logged: boolean; incomplete: boolean; food: { energy?: number }; targets: { energy?: number } | null }[] }>(from < addDays(today, -1) ? `/api/v1/analytics/history?from=${from}&to=${addDays(today, -1)}` : null)
+  const b = r.data ? weekBalance(r.data.days.map((d) => ({ date: d.date, logged: d.logged, incomplete: d.incomplete, energy: d.food.energy, target: d.targets?.energy ?? null })), today) : null
+  if (!b) return null
+  const v = `${fmt.energyNum(Math.abs(b.kcal))} ${fmt.energyUnit}`
+  return (
+    <div className="train-chips">
+      <Link href="/stats" className={'train-chip' + (Math.abs(b.kcal) <= 100 ? ' done' : '')}>
+        <Icon name="calendar" /> {Math.abs(b.kcal) <= 100 ? t('week.onTarget') : b.kcal < 0 ? t('week.under', { v }) : t('week.over', { v })}
+      </Link>
+    </div>
   )
 }
 
