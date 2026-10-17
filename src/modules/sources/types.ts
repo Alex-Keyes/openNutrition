@@ -20,6 +20,8 @@ export interface NormalizedFood {
   source: FoodSource
   sourceId: string
   name: string
+  /** the name in other languages, when the source has them ({ de: 'Milch', fr: 'Lait' }) */
+  names?: Partial<Record<string, string>>
   brand: string | null
   category: string | null
   barcode: string | null

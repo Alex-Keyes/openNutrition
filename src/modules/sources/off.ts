@@ -80,6 +80,9 @@ export const OFF_FIELDS = [
   'product_name_en',
   'product_name_de',
   'product_name_fr',
+  'product_name_it',
+  'product_name_es',
+  'product_name_pt',
   'generic_name',
   'brands',
   'categories_tags',
@@ -182,6 +185,12 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     source: 'off',
     sourceId: code,
     name: name.slice(0, 200),
+    // the label's name in each app language, when Open Food Facts has it
+    names: Object.fromEntries(
+      ['en', 'de', 'fr', 'it', 'es', 'pt']
+        .map((l) => [l, String(p[`product_name_${l}`] ?? '').trim().slice(0, 200)])
+        .filter(([, v]) => v),
+    ),
     brand: brand?.slice(0, 120) ?? null,
     category,
     barcode: bc?.canonical ?? null,

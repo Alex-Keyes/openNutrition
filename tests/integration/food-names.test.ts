@@ -56,3 +56,15 @@ describe('re-importing the Swiss catalogue', () => {
     expect(f.searchText).toBe('huhn, brust, roh')
   })
 })
+
+describe('names from the source merge with names added later', () => {
+  it('a re-import adds languages and keeps the ones it did not bring', async () => {
+    const base = { source: 'off', sourceId: '7610000000017', name: 'Vollmilch', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'ml', nutrients: { energy: 64 }, nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'ODbL', attribution: 'OFF', sourceUrl: null, language: 'de', qualityFlags: [], sourceUpdatedAt: null } as NormalizedFood
+    const [r] = await upsertFoods(h.db, [{ ...base, names: { fr: 'Lait entier' } }])
+    await upsertFoods(h.db, [{ ...base, names: { it: 'Latte intero' } }])
+    const [f] = await h.db.select().from(foods).where(eq(foods.id, r.id))
+    expect(f.names).toEqual({ fr: 'Lait entier', it: 'Latte intero' })
+    const fr = await searchFoods(h.db, anne.id, searchSchema.parse({ q: 'latte intero' }))
+    expect(fr.items.map((x) => x.id)).toContain(r.id)
+  })
+})

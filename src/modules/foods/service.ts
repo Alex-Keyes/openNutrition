@@ -57,7 +57,9 @@ function toRow(raw: NormalizedFood, importRunId: number | null) {
     completeness: completeness(f.nutrients),
     qualityFlags: f.qualityFlags,
     scores: f.scores ?? {},
-    searchText: searchKey(f.name, f.brand, ...(f.synonyms ?? [])),
+    names: f.names ?? {},
+    // every language's name finds the food: "lait" finds the carton labelled "Milch"
+    searchText: searchKey(f.name, f.brand, ...(f.synonyms ?? []), ...Object.values(f.names ?? {}).filter((n) => n && n !== f.name)).slice(0, 2000),
     importRunId,
     importedAt: new Date(),
     sourceUpdatedAt: f.sourceUpdatedAt,
@@ -99,6 +101,8 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
         imageUrl: excluded('image_url'),
         imageLicense: excluded('image_license'),
         scores: excluded('scores'),
+        // names merge: a re-import adds languages, never drops the ones another import gave it
+        names: sql`${foods.names} || excluded.names`,
         license: excluded('license'),
         attribution: excluded('attribution'),
         sourceUrl: excluded('source_url'),
