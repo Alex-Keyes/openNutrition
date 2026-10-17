@@ -6,10 +6,11 @@ import { z } from 'zod'
 import type { Db } from '@/db'
 import { bodyWeights, diaryEntries, supplementIntakes, userSupplements } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
-import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
+import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
+import { DRI_CODES, driStatus, referenceFor, type DriSex } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, hydrationMl } from '../diary/service'
 
 export const rangeSchema = z
@@ -263,4 +264,55 @@ export function parseRange(params: URLSearchParams) {
   const r = rangeSchema.safeParse({ from: params.get('from'), to: params.get('to') })
   if (!r.success) throw new HttpError(400, 'invalid_range', r.error.issues[0]?.message ?? 'Invalid range')
   return r.data
+}
+
+/**
+ * Vitamins and minerals over a range against the reference values for this person. Honest about
+ * gaps: `coverage` is the share of eaten energy whose food states this nutrient, and below 60 % the
+ * report says "not enough data" instead of "low". Supplements count, and are shown apart.
+ */
+export async function nutrientReport(db: Db, user: User, from: string, to: string) {
+  const entries = await db
+    .select({ date: diaryEntries.date, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
+  const intakes = await db
+    .select({ date: supplementIntakes.date, nutrients: supplementIntakes.nutrients, counts: supplementIntakes.countsTowardTotals, name: supplementIntakes.snapshot })
+    .from(supplementIntakes)
+    .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
+  const days = new Set(entries.map((e) => e.date)).size
+  const p = user.settings.profile
+  const sex: DriSex = p?.sex ?? 'other'
+  const age = p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30
+  const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
+  const items = DRI_CODES.map((code) => {
+    const ref = referenceFor(code, sex, age)!
+    let food = 0
+    let known = 0
+    const bySource = new Map<string, number>()
+    for (const e of entries) {
+      const v = e.nutrients[code]
+      if (v === undefined) continue
+      food += v
+      known += e.nutrients.energy ?? 0
+      if (v > 0) bySource.set(e.name, (bySource.get(e.name) ?? 0) + v)
+    }
+    let supp = 0
+    for (const i of intakes) {
+      const v = i.counts ? i.nutrients[code] : undefined
+      if (v === undefined) continue
+      supp += v
+      if (v > 0) bySource.set(i.name.name, (bySource.get(i.name.name) ?? 0) + v)
+    }
+    const coverage = totalEnergy > 0 ? known / totalEnergy : 0
+    const avgFood = days ? food / days : 0
+    const avgSupp = days ? supp / days : 0
+    const avg = avgFood + avgSupp
+    // a supplement that alone covers the reference settles it, whatever the food data says
+    let status = driStatus(avg, ref, coverage)
+    if (status === 'unknown' && !ref.limit && avgSupp >= ref.value && (ref.ul === null || avg <= ref.ul)) status = 'good'
+    const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
+    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
+  })
+  return { from, to, days, sex, age, items }
 }
