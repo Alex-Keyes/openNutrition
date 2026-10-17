@@ -2,7 +2,7 @@
 // The settings pages. The root (settings/page.tsx) lists them; settings/[page] renders one.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
@@ -201,6 +201,14 @@ function TargetHistoryRow({ from, targets }: { from: string; targets: Targets })
   return <Row title={t('settings.since', { date: fmt.date(from, { day: 'numeric', month: 'long', year: 'numeric' }) })} subtitle={parts.join(' · ') || '–'} />
 }
 
+/** Protein / carbs / fat as a share of energy, in percent. */
+const MACRO_PRESETS = [
+  { id: 'balanced', p: 25, c: 45, f: 30 },
+  { id: 'highProtein', p: 35, c: 35, f: 30 },
+  { id: 'lowCarb', p: 30, c: 25, f: 45 },
+  { id: 'keto', p: 25, c: 5, f: 70 },
+]
+
 const TARGET_FIELDS: [keyof Targets, string][] = [
   ['energy', 'kcal'],
   ['protein', 'g'],
@@ -257,13 +265,27 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
       <section className="sect" id="targets">
         <div className="sect-b">
           {TARGET_FIELDS.map(([k, u]) => (
-            <label key={k} className="lrow t-row" htmlFor={'t-' + k}>
+            <Fragment key={k}>
+            {k === 'protein' && kcal ? (
+              <div className="lrow !flex-wrap gap-y-2">
+                <span className="lrow-m"><span className="lrow-s">{t('preset.hint')}</span></span>
+                <div className="chips !flex-wrap w-full">
+                  {MACRO_PRESETS.map((p) => (
+                    <button key={p.id} className="chip" onClick={() => setVals((v) => ({ ...v, protein: Math.round((kcal * p.p) / 400 / 5) * 5, carbohydrate: Math.round((kcal * p.c) / 400 / 5) * 5, fat: Math.round((kcal * p.f) / 900) }))}>
+                      {t(`preset.${p.id}` as MessageKey)} <span className="dim">{p.p}/{p.c}/{p.f}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            <label className="lrow t-row" htmlFor={'t-' + k}>
               <span className="meal-i" style={{ '--tint': dot(k) } as React.CSSProperties}><Icon name={nutrientIcon(k)} /></span>
               <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
               <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
               <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
               {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
             </label>
+            </Fragment>
           ))}
         </div>
         {perKg !== null && <div className="sect-f">{t('settings.proteinPerKg', { v: fmt.num(perKg, 1) })}</div>}

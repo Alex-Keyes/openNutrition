@@ -30,3 +30,15 @@ test('the week so far', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('link', { name: `This week: ${(sinceMonday * 200).toLocaleString('en')} kcal under so far` })).toBeVisible()
 })
+
+test('macro presets fill the grams', async ({ page }) => {
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `preset-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Preset' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
+  await page.goto('/settings/targets')
+  await page.getByLabel('Energy (kcal)').fill('2000')
+  await page.getByRole('button', { name: /^Keto/ }).click()
+  await expect(page.getByLabel('Protein (g)')).toHaveValue('125')
+  await expect(page.getByLabel('Carbs (g)')).toHaveValue('25')
+  await expect(page.getByLabel('Fat (g)')).toHaveValue('156')
+})
