@@ -500,6 +500,12 @@ const en = {
   'recipe.deleted': 'Recipe deleted',
 
   'contribute.title': 'Add a product',
+  'label.read': 'Read the label from a photo',
+  'label.reading': 'Reading the label…',
+  'label.hint': 'Take a photo of the nutrition table, straight on and sharp. The numbers land in the form below.',
+  'label.readingHint': 'A home server can take a minute or two for this. Grab a coffee.',
+  'label.check': 'Filled in from the photo. Check every number against the label before saving.',
+  'label.checkServing': 'The label was per serving, so we worked it out per 100. Check every number before saving.',
   'contribute.hint': 'Copy the values from the nutrition label, per 100 g or 100 ml. Leave a field empty when the label does not state it.',
   'contribute.review': 'Your product is usable right away. Others see it after an admin reviews it.',
   'contribute.basis': 'Values per',

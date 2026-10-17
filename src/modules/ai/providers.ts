@@ -14,8 +14,15 @@ export interface VisionProvider {
   model: string
   /** Images leave the user's server. The UI must say so and ask for consent. */
   thirdParty: boolean
-  analyze(jpegBase64: string, signal: AbortSignal, locale?: string): Promise<unknown>
+  /** a meal photo by default; `task` asks something else of the same model (a nutrition label) */
+  analyze(jpegBase64: string, signal: AbortSignal, locale?: string, task?: VisionTask): Promise<unknown>
   ping(signal: AbortSignal): Promise<boolean>
+}
+
+export interface VisionTask {
+  kind: 'label'
+  prompt: string
+  schema: object
 }
 
 export class AiProviderError extends Error {
@@ -77,12 +84,12 @@ function ollama(c: AiConfig): VisionProvider {
     id: 'ollama',
     model: c.ollamaModel,
     thirdParty: c.thirdParty,
-    async analyze(img, signal, locale = 'en') {
+    async analyze(img, signal, locale = 'en', task) {
       // Streamed: a vision model on a small CPU can need several minutes, and a single
       // unstreamed answer would run into Node's 5-minute wait for response headers.
       const res = await send(
         `${base}/api/chat`,
-        { model: c.ollamaModel, stream: true, format: analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: promptFor(locale), images: [img] }] },
+        { model: c.ollamaModel, stream: true, format: task?.schema ?? analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: task?.prompt ?? promptFor(locale), images: [img] }] },
         signal,
       )
       let out = ''
@@ -144,7 +151,7 @@ function openaiCompatible(c: AiConfig): VisionProvider {
     id: 'openai-compatible',
     model: c.model,
     thirdParty: c.thirdParty,
-    async analyze(img, signal, locale = 'en') {
+    async analyze(img, signal, locale = 'en', task) {
       if (!base || !c.model) throw new AiProviderError('unavailable', 'The provider address and model must be set')
       const r = await post(
         `${base}/chat/completions`,
@@ -152,7 +159,7 @@ function openaiCompatible(c: AiConfig): VisionProvider {
           model: c.model,
           temperature: 0,
           response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: [{ type: 'text', text: promptFor(locale) + '\n\nJSON schema:\n' + JSON.stringify(analysisJsonSchema) }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] }],
+          messages: [{ role: 'user', content: [{ type: 'text', text: (task?.prompt ?? promptFor(locale)) + '\n\nJSON schema:\n' + JSON.stringify(task?.schema ?? analysisJsonSchema) }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] }],
         },
         signal,
         headers,
@@ -179,7 +186,9 @@ function mock(): VisionProvider {
     id: 'mock',
     model: 'mock-vision',
     thirdParty: false,
-    async analyze() {
+    async analyze(_img, _signal, _locale, task) {
+      if (task?.kind === 'label')
+        return { isLabel: true, productName: 'Protein bar', brand: 'Mock', per: '100g', servingSize: 45, energyKcal: 380, energyKj: null, fat: 12, saturatedFat: 5, carbohydrate: 32, sugars: 4, fibre: 9, protein: 33, salt: 0.5, sodium: null }
       return {
         isFood: true,
         foods: [

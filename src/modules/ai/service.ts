@@ -112,7 +112,7 @@ const LOCAL_MIN_TIMEOUT_MS = 600_000
 /** Analyses still waiting for the provider, so discarding one also stops the model. */
 const running = new Map<string, AbortController>()
 
-function timeoutFor(providerId: string) {
+export function timeoutFor(providerId: string) {
   return providerId === 'ollama' ? Math.max(config().AI_TIMEOUT_MS, LOCAL_MIN_TIMEOUT_MS) : config().AI_TIMEOUT_MS
 }
 

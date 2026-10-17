@@ -501,6 +501,12 @@ const de: Record<MessageKey, string> = {
   'recipe.deleted': 'Rezept gelöscht',
 
   'contribute.title': 'Produkt hinzufügen',
+  'label.read': 'Nährwerttabelle fotografieren',
+  'label.reading': 'Etikett wird gelesen…',
+  'label.hint': 'Fotografier die Nährwerttabelle, gerade und scharf. Die Zahlen landen im Formular unten.',
+  'label.readingHint': 'Ein Heimserver braucht dafür ein, zwei Minuten. Zeit für einen Kaffee.',
+  'label.check': 'Aus dem Foto übernommen. Vor dem Speichern jede Zahl mit dem Etikett vergleichen.',
+  'label.checkServing': 'Das Etikett war pro Portion, wir haben auf 100 umgerechnet. Vor dem Speichern jede Zahl prüfen.',
   'contribute.hint': 'Übernimm die Werte von der Nährwerttabelle, pro 100 g oder 100 ml. Lass ein Feld leer, wenn das Etikett es nicht angibt.',
   'contribute.review': 'Du kannst dein Produkt sofort nutzen. Andere sehen es, sobald ein Admin es geprüft hat.',
   'contribute.basis': 'Werte pro',
