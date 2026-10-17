@@ -622,6 +622,7 @@ const it: Record<MessageKey, string> = {
   'recipe.ingredients': 'Ingredienti',
   'recipe.fromLink': "Importa da un link o da una lista",
   'recipe.linkOrList': "Un link, o incolla la lista degli ingredienti",
+  'recipe.match': "Abbina",
   'recipe.fetch': 'Recupera',
   'recipe.fromLinkHint': 'Funziona con la maggior parte dei siti di ricette. Associamo ogni ingrediente a un cibo qui; controlla le quantità prima di salvare.',
   'recipe.imported': '{n} ingredienti su {of} associati. Controlla, poi salva.',

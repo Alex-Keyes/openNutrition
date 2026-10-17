@@ -212,6 +212,8 @@ body {
 .chip { flex: none; padding: 6px 13px; border-radius: 99px; background: var(--surface); font-size: 14px; color: var(--label); letter-spacing: -0.006em; transition: background var(--fast), color var(--fast); cursor: pointer; position: relative; }
 .chip:active { background: var(--surface-2); }
 .chip.on { background: var(--acc); color: var(--on-acc); font-weight: 500; }
+/* on a white card a chip needs its own fill to read as a button */
+.sect-b .chip:not(.on), .card .chip:not(.on) { background: var(--surface-2); }
 
 .tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--surface-2); color: var(--label-2); white-space: nowrap; }
 .tag.acc { background: var(--acc-soft); color: var(--acc); }

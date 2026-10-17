@@ -621,6 +621,7 @@ const en = {
   'recipe.ingredients': 'Ingredients',
   'recipe.fromLink': "Import from a link or a list",
   'recipe.linkOrList': "A link, or paste the ingredient list",
+  'recipe.match': "Match",
   'recipe.fetch': 'Fetch',
   'recipe.fromLinkHint': 'Works with most recipe sites. We match each ingredient to a food here; check the amounts before you save.',
   'recipe.imported': 'Matched {n} of {of} ingredients. Check them, then save.',

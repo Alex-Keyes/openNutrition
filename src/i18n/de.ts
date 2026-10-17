@@ -622,6 +622,7 @@ const de: Record<MessageKey, string> = {
   'recipe.ingredients': 'Zutaten',
   'recipe.fromLink': "Aus einem Link oder einer Liste",
   'recipe.linkOrList': "Ein Link oder die Zutatenliste einfügen",
+  'recipe.match': "Zuordnen",
   'recipe.fetch': 'Holen',
   'recipe.fromLinkHint': 'Klappt mit den meisten Rezeptseiten. Wir ordnen jede Zutat einem Lebensmittel zu; prüf die Mengen vor dem Speichern.',
   'recipe.imported': '{n} von {of} Zutaten zugeordnet. Kurz prüfen, dann speichern.',

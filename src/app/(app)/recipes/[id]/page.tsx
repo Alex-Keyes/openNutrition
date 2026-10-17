@@ -155,7 +155,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
           <label className="lbl" htmlFor="r-link">{t('recipe.fromLink')}</label>
           <div className="flex gap-2">
             <textarea id="r-link" className="field on2 flex-1 min-w-0" rows={link.includes('\n') ? 5 : 1} placeholder={t('recipe.linkOrList')} value={link} onChange={(e) => setLink(e.target.value)} />
-            <button className="btn tinted !w-auto px-4" disabled={busy || link.trim().length < 2} onClick={() => void importLink()}>{busy ? '…' : t('recipe.fetch')}</button>
+            <button className="btn tinted !w-auto px-4" disabled={busy || link.trim().length < 2} onClick={() => void importLink()}>{busy ? '…' : /^https?:\/\//i.test(link.trim()) || !link.trim() ? t('recipe.fetch') : t('recipe.match')}</button>
           </div>
           <p className="small muted mt-2">{t('recipe.fromLinkHint')}</p>
         </section>
