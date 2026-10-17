@@ -346,7 +346,18 @@ export const recipeIngredients = pgTable(
 
 // --------------------------------------------------------------------- diary --
 
-export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal' | 'drink'
+export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal' | 'drink' | 'import'
+
+/** One file (or a few) a person imported from another app; deleting what it added is one tap. */
+export const userImports = pgTable('user_imports', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  app: text('app').notNull(),
+  fileNames: jsonb('file_names').$type<string[]>().notNull().default([]),
+  stats: jsonb('stats').$type<{ entries: number; weights: number; days: number; skipped: number; duplicates: number; from: string | null; to: string | null }>().notNull(),
+  createdAt: createdAt(),
+  undoneAt: ts('undone_at'),
+})
 
 export const diaryEntries = pgTable(
   'diary_entries',
@@ -373,6 +384,8 @@ export const diaryEntries = pgTable(
     estimated: boolean('estimated').notNull().default(false),
     aiAnalysisId: uuid('ai_analysis_id'),
     note: text('note'),
+    /** set on entries that came from another app's export, so that import can be undone */
+    importId: uuid('import_id').references(() => userImports.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -545,6 +558,7 @@ export const bodyWeights = pgTable(
     note: text('note'),
     /** 'opengym' rows are kept in step with the linked openGym account; manual rows win */
     source: text('source', { enum: ['manual', 'opengym'] }).notNull().default('manual'),
+    importId: uuid('import_id').references(() => userImports.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
