@@ -17,6 +17,8 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('0,5 kg Kartoffeln')).toMatchObject({ amount: 500, unit: 'g', food: 'Kartoffeln' })
     expect(parseIngredientLine('2 EL Olivenöl')).toMatchObject({ amount: 2, unit: 'tbsp', food: 'Olivenöl' })
     expect(parseIngredientLine('200ml milk')).toMatchObject({ amount: 200, unit: 'ml', food: 'milk' })
+    expect(parseIngredientLine('a banana')).toMatchObject({ amount: 1, unit: null, food: 'banana' })
+    expect(parseIngredientLine('zwei Eier')).toMatchObject({ amount: 2, unit: null, food: 'Eier' })
     expect(parseIngredientLine('Salt and pepper to taste')).toMatchObject({ amount: null, unit: null, food: 'Salt and pepper' })
   })
 })

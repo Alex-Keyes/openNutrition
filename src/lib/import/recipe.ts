@@ -76,6 +76,12 @@ const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|fine
 export function parseIngredientLine(line: string): ParsedLine {
   let s = line.replace(/\([^)]*\)/g, ' ').replace(/,(\s.*)?$/, '').trim() // "0,5 kg" keeps its decimal comma
   for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
+  // "a banana", "two eggs", "zwei Eier": number words count too
+  const words = /^(a|an|one|ein|eine|einen|two|zwei|three|drei|four|vier|five|fünf|half|halbe?n?)\s+/i.exec(s)
+  if (words) {
+    const n: Record<string, number> = { a: 1, an: 1, one: 1, ein: 1, eine: 1, einen: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4, five: 5, fünf: 5, half: 0.5, halb: 0.5, halbe: 0.5, halben: 0.5 }
+    s = `${n[words[1].toLowerCase()] ?? 1} ${s.slice(words[0].length)}`
+  }
   let amount: number | null = null
   const m = /^(\d+(?:[.,]\d+)?)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?(?:\s+(\d+)\/(\d+))?|^(\d+)\/(\d+)/.exec(s)
   if (m) {
