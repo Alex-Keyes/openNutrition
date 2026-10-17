@@ -37,6 +37,10 @@ describe('CSV export (B12)', () => {
     expect(lines[2]).toMatch(/^2026-10-15,breakfast,"'=HYPERLINK\(""x""\)",/)
     expect(lines[2].endsWith(',100,')).toBe(true)
   })
+  it('the JSON export includes check-ins, imports and passkeys (without keys)', async () => {
+    const r = await call(exportMe, 'GET', '/api/v1/me/export', { cookie: alice.cookie })
+    expect(r.json).toMatchObject({ checkIns: [], imports: [], passkeys: [] })
+  })
   it('exports weigh-ins and rejects unknown kinds', async () => {
     const w = await call(exportMe, 'GET', '/api/v1/me/export?format=csv&kind=weights', { cookie: alice.cookie })
     expect((w.json as string).replace(/^﻿/, '')).toBe('date,weight_kg,source,note\r\n2026-10-15,82.4,manual,\r\n')
