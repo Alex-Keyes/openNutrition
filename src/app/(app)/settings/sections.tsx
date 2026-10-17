@@ -690,6 +690,7 @@ function DataPage() {
         <Row icon="download" tint="var(--green)" title={t('settings.exportCsvIntakes')} href="/api/v1/me/export?format=csv&kind=intakes" />
         <Row icon="shield" tint="var(--teal)" title={t('settings.privacy')} chevron href="/privacy" />
       </Section>
+      <CoachShare />
       <Section title={t('settings.tokens')} footer={t('settings.tokensHint')}>
         {tokens.data?.items.map((k) => (
           <div key={k.id} className="lrow">
@@ -794,6 +795,46 @@ function OpenGymSection() {
       </div>
       <div className="sect-f">{t('og.footer')}</div>
     </section>
+  )
+}
+
+/** A read-only link for a coach: their own token (revocable below), the view at /share#token. */
+function CoachShare() {
+  const { t } = useApp()
+  const [link, setLink] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function create() {
+    setBusy(true)
+    try {
+      const r = await api<{ token: string }>('/api/v1/me/tokens', { body: { name: t('share.tokenName'), scopes: ['coach:read'] } })
+      setLink(`${window.location.origin}/share#${r.token}`)
+      invalidate('/api/v1/me/tokens')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function copy() {
+    if (!link) return
+    try {
+      await navigator.clipboard.writeText(link)
+      toast(t('share.copied'))
+    } catch {
+      toast(link)
+    }
+  }
+  return (
+    <Section title={t('share.settingsTitle')} footer={t('share.settingsHint')}>
+      {link ? (
+        <div className="lrow !flex-wrap gap-2">
+          <input className="field on2 flex-1 min-w-0 num text-[13px]" readOnly value={link} aria-label={t('share.settingsTitle')} onFocus={(e) => e.target.select()} />
+          <button className="btn tinted xs" onClick={() => void copy()}>{t('share.copy')}</button>
+        </div>
+      ) : (
+        <Row icon="person" tint="var(--teal)" title={<span className="text-acc">{t('share.create')}</span>} onClick={busy ? undefined : () => void create()} />
+      )}
+    </Section>
   )
 }
 

@@ -2,7 +2,7 @@
 // cookie exists; every API route verifies the session itself.
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PUBLIC = ['/login', '/register', '/privacy', '/about', '/offline']
+const PUBLIC = ['/login', '/register', '/privacy', '/about', '/offline', '/share']
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl

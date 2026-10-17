@@ -2,16 +2,17 @@
 // access token with explicit scopes, created by the user in Settings. Tokens are shown once
 // and stored hashed. See docs/integration-opengym.md for the contract.
 
-import { and, desc, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { apiTokens } from '@/db/schema'
+import { apiTokens, checkIns, diaryEntries } from '@/db/schema'
 import { notFound } from '@/server/http'
 import { newToken, sha256, type User } from '@/server/session'
 import { history } from '../analytics/service'
 
 export const SCOPES = {
   'summary:read': 'Daily nutrition totals and body weight (no individual foods, no photos)',
+  'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, body weight and check-ins (no photos, nothing can be changed)',
 } as const
 export type Scope = keyof typeof SCOPES
 
@@ -66,5 +67,40 @@ export async function summaryV1(db: Db, user: User, from: string, to: string) {
         targets: d.targets ? { energy: d.targets.energy ?? null, protein: d.targets.protein ?? null } : null,
       })),
     bodyWeights: h.bodyWeights,
+  }
+}
+
+/**
+ * What a coach sees through a share link (scope coach:read): the person's first name, each day's
+ * totals against that day's targets, the foods (name, meal, energy, protein), weigh-ins and the
+ * last check-ins. Read-only by construction: the token cannot reach any write route.
+ */
+export async function coachView(db: Db, user: User, from: string, to: string) {
+  const h = await history(db, user, from, to)
+  const entries = await db
+    .select({ date: diaryEntries.date, meal: diaryEntries.mealSlot, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
+    .orderBy(diaryEntries.date, diaryEntries.position)
+  const meals = new Map(user.settings.mealSlots.map((m) => [m.id, m.name]))
+  const recentCheckIns = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(8)
+  return {
+    schema: 'opennutrition.coach.v1',
+    name: user.displayName.split(' ')[0],
+    range: { from, to },
+    days: h.days.map((d) => ({
+      date: d.date,
+      logged: d.logged,
+      energy: d.food.energy ?? null,
+      protein: d.food.protein ?? null,
+      carbohydrate: d.food.carbohydrate ?? null,
+      fat: d.food.fat ?? null,
+      targets: d.targets ? { energy: d.targets.energy ?? null, protein: d.targets.protein ?? null } : null,
+      foods: entries
+        .filter((e) => e.date === d.date)
+        .map((e) => ({ meal: meals.get(e.meal) ?? (e.meal === 'drinks' ? 'Drinks' : e.meal), name: e.name, energy: e.nutrients.energy ?? null, protein: e.nutrients.protein ?? null })),
+    })),
+    weights: h.bodyWeights.map((w) => ({ date: w.date, kg: w.weightKg })),
+    checkIns: recentCheckIns.map((c) => ({ date: c.date, tdee: c.tdee, status: c.status, energy: c.applied?.energy ?? null })),
   }
 }
