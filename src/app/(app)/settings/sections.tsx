@@ -368,6 +368,20 @@ function DrinksPage() {
       setBusy(false)
     }
   }
+  async function logReminder(on: boolean) {
+    const time = user.settings.logReminder?.time ?? '20:00'
+    if (!on) return patch({ settings: { logReminder: { enabled: false, time } } })
+    setBusy(true)
+    try {
+      await ensurePush(t)
+      await patch({ settings: { logReminder: { enabled: true, time } } })
+      invalidate('/api/v1/push')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function weekly(on: boolean) {
     if (!on) return patch({ settings: { weeklySummary: false } })
     setBusy(true)
@@ -416,6 +430,17 @@ function DrinksPage() {
             <span className="lrow-m"><span className="lrow-t">{t('push.week.setting')}</span><span className="lrow-s">{t('push.week.settingHint')}</span></span>
             <Switch checked={!!user.settings.weeklySummary} onChange={weekly} label={t('push.week.setting')} disabled={busy} />
           </div>
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="bell" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('push.log.setting')}</span><span className="lrow-s">{t('push.log.settingHint')}</span></span>
+            <Switch checked={!!user.settings.logReminder?.enabled} onChange={logReminder} label={t('push.log.setting')} disabled={busy} />
+          </div>
+          {user.settings.logReminder?.enabled && (
+            <div className="lrow">
+              <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>
+              <input type="time" className="timef" value={user.settings.logReminder.time} onChange={(e) => e.target.value && patch({ settings: { logReminder: { enabled: true, time: e.target.value } } })} aria-label={t('push.log.time')} />
+            </div>
+          )}
           <div className="lrow">
             <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="moon" /></span>
             <span className="lrow-m"><span className="lrow-t">{t('fast.setting')}</span><span className="lrow-s">{t('fast.settingHint')}</span></span>

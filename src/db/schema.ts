@@ -52,6 +52,8 @@ export interface UserSettings {
   dayTargets?: import('@/lib/dayTargets').DayTargetsConf
   /** intermittent fasting: the goal, the running fast and the last few */
   fasting?: { enabled: boolean; goalHours: number; startedAt: string | null; past: { start: string; end: string }[] }
+  /** an evening push at `time` when nothing was logged that day */
+  logReminder?: { enabled: boolean; time: string }
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
   /** goal line on the body-weight chart */

@@ -3,7 +3,8 @@ import { and, eq } from 'drizzle-orm'
 import { call, freshDb, signUp } from '../helpers'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { idempotencyKeys } from '@/db/schema'
-import { fastingTick, weeklyTick, weekSummary } from '@/modules/push/service'
+import { fastingTick, logReminderTick, weeklyTick, weekSummary } from '@/modules/push/service'
+import { POST as addEntry } from '@/app/api/v1/diary/entries/route'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -42,5 +43,17 @@ describe('weekly summary', () => {
     await fastingTick(h.db, new Date('2026-10-18T12:05:00Z')) // 16 h
     await fastingTick(h.db, new Date('2026-10-18T12:10:00Z'))
     expect(await claimed()).toBe(1)
+  })
+  it('evening reminder: only on a day with nothing logged, at the chosen time, once', async () => {
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { logReminder: { enabled: true, time: '20:00' } } } })
+    const claimed = async (d: string) => (await h.db.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.userId, alice.id), eq(idempotencyKeys.key, `push:log:${d}`)))).length
+    await logReminderTick(h.db, new Date('2026-10-19T17:00:00Z')) // 19:00 in Zurich: too early
+    expect(await claimed('2026-10-19')).toBe(0)
+    await logReminderTick(h.db, new Date('2026-10-19T18:05:00Z'))
+    await logReminderTick(h.db, new Date('2026-10-19T18:10:00Z'))
+    expect(await claimed('2026-10-19')).toBe(1)
+    await call(addEntry, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-20', mealSlot: 'lunch', custom: { name: 'x', nutrients: { energy: 100 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+    await logReminderTick(h.db, new Date('2026-10-20T18:05:00Z'))
+    expect(await claimed('2026-10-20')).toBe(0)
   })
 })

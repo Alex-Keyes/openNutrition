@@ -289,3 +289,24 @@ export async function fastingTick(db: Db, now = new Date()): Promise<number> {
   }
   return sent
 }
+
+/** An evening nudge at the person's chosen time when nothing at all was logged that day. Once a day. */
+export async function logReminderTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db.select({ id: users.id, locale: users.locale, settings: users.settings }).from(users).where(sql`(${users.settings} -> 'logReminder' ->> 'enabled')::boolean is true`)
+  let sent = 0
+  for (const u of rows) {
+    const r = u.settings.logReminder
+    if (!r?.enabled) continue
+    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
+    const local = localNow(now, tz)
+    const at = toMin(r.time)
+    if (local.minutes < at || local.minutes >= at + 30) continue
+    const [any] = await db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date))).limit(1)
+    if (any) continue
+    const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:log:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
+    if (!claimed) continue
+    const t = translator(u.locale)
+    if (await sendTo(db, u.id, { title: t('push.log.title'), body: t('push.log.body'), tag: `log-${local.date}`, url: '/add' })) sent++
+  }
+  return sent
+}
