@@ -516,9 +516,13 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
   const [vals, setVals] = useState<Record<string, number | null>>({ energy: null, protein: null, carbohydrate: null, fat: null })
   const [busy, setBusy] = useState(false)
   const kj = user.energyUnit === 'kj'
+  // 4 kcal per g protein and carbs, 9 per g fat, when the energy was left empty
+  const fromMacros = vals.energy === null && (vals.protein ?? vals.carbohydrate ?? vals.fat) !== null ? Math.round((vals.protein ?? 0) * 4 + (vals.carbohydrate ?? 0) * 4 + (vals.fat ?? 0) * 9) : null
   async function save() {
     const nutrients: Record<string, number> = {}
     for (const [k, v] of Object.entries(vals)) if (v !== null) nutrients[k] = k === 'energy' && kj ? v / 4.184 : v
+    // only macros off a label or a menu: the energy follows from them
+    if (nutrients.energy === undefined && fromMacros !== null) nutrients.energy = fromMacros
     setBusy(true)
     try {
       // no name needed: "Quick entry" is a fine label for a number off a menu
@@ -551,6 +555,7 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
         {field('carbohydrate', t('nutrient.carbohydrate'))}
         {field('fat', t('nutrient.fat'))}
       </div>
+      {fromMacros !== null && <p className="small muted mb-1">{t('add.fromMacros', { kcal: kj ? `${Math.round(fromMacros * 4.184)} kJ` : `${fromMacros} kcal` })}</p>}
       <div className="sheet-foot">
         <button className="btn primary" disabled={busy || Object.values(vals).every((v) => v === null)} onClick={save}>{t('food.log')}</button>
       </div>

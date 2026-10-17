@@ -187,6 +187,7 @@ const fr: Record<MessageKey, string> = {
   'add.noMeals': "Enregistre un repas depuis l'écran Aujourd'hui pour le réutiliser.",
   'add.logMeal': 'Enregistrer le repas',
   'add.quickTitle': 'Saisie rapide',
+  'add.fromMacros': "≈ {kcal} d’après les macros, noté comme énergie",
   'add.quickName': 'Nom (facultatif)',
   'add.quickHint': 'Pour un repas introuvable. Indique ce que tu sais ; laisse le reste vide, il reste « inconnu », pas zéro.',
   'add.filters': 'Filtres',

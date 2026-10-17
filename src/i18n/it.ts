@@ -187,6 +187,7 @@ const it: Record<MessageKey, string> = {
   'add.noMeals': 'Salva un pasto dalla schermata Oggi per riusarlo.',
   'add.logMeal': 'Registra pasto',
   'add.quickTitle': 'Inserimento veloce',
+  'add.fromMacros': "≈ {kcal} dai macro, registrato come energia",
   'add.quickName': 'Nome (facoltativo)',
   'add.quickHint': 'Per un pasto che non trovi. Inserisci quello che sai; il resto lascialo vuoto, resta «sconosciuto», non zero.',
   'add.filters': 'Filtri',
