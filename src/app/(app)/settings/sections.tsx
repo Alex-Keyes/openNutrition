@@ -415,6 +415,19 @@ function DrinksPage() {
             <span className="lrow-m"><span className="lrow-t">{t('push.week.setting')}</span><span className="lrow-s">{t('push.week.settingHint')}</span></span>
             <Switch checked={!!user.settings.weeklySummary} onChange={weekly} label={t('push.week.setting')} disabled={busy} />
           </div>
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="moon" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('fast.setting')}</span><span className="lrow-s">{t('fast.settingHint')}</span></span>
+            <Switch checked={!!user.settings.fasting?.enabled} onChange={(v) => patch({ settings: { fasting: { goalHours: 16, startedAt: null, past: [], ...user.settings.fasting, enabled: v } } })} label={t('fast.setting')} />
+          </div>
+          {user.settings.fasting?.enabled && (
+            <div className="lrow !flex-wrap">
+              <span className="lrow-m"><span className="lrow-t">{t('fast.goal')}</span></span>
+              <div style={{ width: 230 }}>
+                <Segmented value={String(user.settings.fasting.goalHours)} onChange={(v) => patch({ settings: { fasting: { ...user.settings.fasting!, goalHours: Number(v) } } })} options={['12', '14', '16', '18', '20'].map((h) => ({ value: h, label: <span className="text-[13px]">{h} h</span> }))} />
+              </div>
+            </div>
+          )}
           {r.enabled && (
             <>
               <div className="lrow">

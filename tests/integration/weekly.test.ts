@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm'
 import { call, freshDb, signUp } from '../helpers'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { idempotencyKeys } from '@/db/schema'
-import { weeklyTick, weekSummary } from '@/modules/push/service'
+import { fastingTick, weeklyTick, weekSummary } from '@/modules/push/service'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -31,6 +31,16 @@ describe('weekly summary', () => {
     expect(await claimed()).toBe(0)
     await weeklyTick(h.db, new Date('2026-10-18T17:30:00Z')) // Sunday 19:30
     await weeklyTick(h.db, new Date('2026-10-18T17:45:00Z'))
+    expect(await claimed()).toBe(1)
+  })
+  it('fasting: one claim when the goal is reached, none before', async () => {
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { fasting: { enabled: true, goalHours: 16, startedAt: '2026-10-17T20:00:00.000Z', past: [] } } } })
+    const key = 'push:fast:2026-10-17T20:00:00.000Z'
+    const claimed = async () => (await h.db.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.userId, alice.id), eq(idempotencyKeys.key, key)))).length
+    await fastingTick(h.db, new Date('2026-10-18T10:00:00Z')) // 14 h
+    expect(await claimed()).toBe(0)
+    await fastingTick(h.db, new Date('2026-10-18T12:05:00Z')) // 16 h
+    await fastingTick(h.db, new Date('2026-10-18T12:10:00Z'))
     expect(await claimed()).toBe(1)
   })
 })

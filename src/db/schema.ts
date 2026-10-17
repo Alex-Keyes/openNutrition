@@ -50,6 +50,8 @@ export interface UserSettings {
   supplementReminders?: boolean
   /** more food on training days, less on rest days, same weekly total */
   dayTargets?: import('@/lib/dayTargets').DayTargetsConf
+  /** intermittent fasting: the goal, the running fast and the last few */
+  fasting?: { enabled: boolean; goalHours: number; startedAt: string | null; past: { start: string; end: string }[] }
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
   /** goal line on the body-weight chart */

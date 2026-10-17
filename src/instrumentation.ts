@@ -6,7 +6,7 @@ export async function register() {
   if (g.__onReminders) return
   g.__onReminders = true
   const { getDb } = await import('./db')
-  const { supplementTick, waterTick, weeklyTick } = await import('./modules/push/service')
+  const { fastingTick, supplementTick, waterTick, weeklyTick } = await import('./modules/push/service')
   const run = async () => {
     try {
       await waterTick(await getDb())
@@ -17,6 +17,11 @@ export async function register() {
       await weeklyTick(await getDb())
     } catch (e) {
       console.error('weekly summary:', (e as Error).message)
+    }
+    try {
+      await fastingTick(await getDb())
+    } catch (e) {
+      console.error('fasting:', (e as Error).message)
     }
   }
   // doses are due at a minute, so this one looks every minute (cheap: only opted-in users)
