@@ -258,21 +258,22 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   }
   // the same food from three USDA datasets ("Broccoli, raw" x3) shows once, the best-ranked copy.
   // Done in SQL so page 2 continues where page 1 stopped instead of repeating hidden copies.
-  const ranking = sql.join(order, sql`, `)
+  // a final tiebreak keeps equally good results in the same order on every page
+  const ranking = sql.join([...order, sql`${foods.id}`], sql`, `)
   const ranked = db
-    .select({
-      ...getTableColumns(foods),
-      copy: sql<number>`row_number() over (partition by ${foods.searchText} order by ${ranking})`.as('copy'),
-      pos: sql<number>`row_number() over (order by ${ranking})`.as('pos'),
-    })
+    .select({ ...getTableColumns(foods), pos: sql<number>`row_number() over (order by ${ranking})`.as('pos') })
     .from(foods)
     .where(and(...where))
     .as('ranked')
+  const copies = db
+    .select({ ...Object.fromEntries(Object.keys(getTableColumns(foods)).map((k) => [k, ranked[k as keyof typeof ranked]])), pos: ranked.pos, copy: sql<number>`row_number() over (partition by ${ranked.searchText} order by ${ranked.pos})`.as('copy') })
+    .from(ranked)
+    .as('copies')
   const rows = await db
     .select()
-    .from(ranked)
-    .where(sql`${ranked.copy} = 1`)
-    .orderBy(ranked.pos)
+    .from(copies)
+    .where(sql`${copies.copy} = 1`)
+    .orderBy(copies.pos)
     .limit(input.pageSize + 1)
     .offset((input.page - 1) * input.pageSize)
   const items = rows.map(({ copy: _c, pos: _p, ...f }) => f as Food)
