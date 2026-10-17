@@ -60,7 +60,9 @@ export function findPatterns(days: PatternDay[], entries: PatternEntry[], firstS
   const ranked = [...over.entries()].sort((a, b) => b[1] - a[1])
   if (ranked.length && ranked[0][1] >= 3) {
     const rest = [0, 1, 2, 3, 4, 5, 6].filter((w) => w !== ranked[0][0]).map((w) => over.get(w) ?? 0)
-    if (ranked[0][1] >= 2 * Math.max(1, avg(rest))) out.push({ id: 'overDay', weekday: ranked[0][0], times: ranked[0][1] })
+    // a Saturday or Sunday is already said by the weekend line
+    const weekendSaid = out.some((p) => p.id === 'weekend') && [0, 6].includes(ranked[0][0])
+    if (!weekendSaid && ranked[0][1] >= 2 * Math.max(1, avg(rest))) out.push({ id: 'overDay', weekday: ranked[0][0], times: ranked[0][1] })
   }
 
   // a few foods carrying a big share of the calories (good to know which portion to weigh carefully)

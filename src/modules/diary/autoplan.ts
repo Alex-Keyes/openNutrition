@@ -124,7 +124,9 @@ export async function planDay(db: Db, user: User, date: string, variant: number,
     carbohydrate: a.carbohydrate + (i.nutrients.carbohydrate ?? 0),
     fat: a.fat + (i.nutrients.fat ?? 0),
   }), { energy: 0, protein: 0, carbohydrate: 0, fat: 0 })
-  return { plan: { meals, totals, scale: Math.round(pick.scale * 100) / 100, variants: good.length }, left, reason: null }
+  // what the portions really changed by after rounding (a "1 serving" stays one serving)
+  const before = pick.picks.reduce((a, m) => a + (m?.energy ?? 0), 0)
+  return { plan: { meals, totals, scale: Math.round((totals.energy / before) * 100) / 100, variants: good.length }, left, reason: null }
 }
 
 /** What the client sees: no snapshots, just what will be logged. */

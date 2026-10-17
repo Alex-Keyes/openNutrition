@@ -49,7 +49,7 @@ export function PlanDaySheet({ open, onClose, date }: { open: boolean; onClose: 
         <>
           <p className="small muted mb-3">
             {t('autoplan.intro', { kcal: `${fmt.energyNum(r.data!.left.energy)} ${fmt.energyUnit}` })}
-            {p.scale !== 1 && ` ${t(p.scale > 1 ? 'autoplan.bigger' : 'autoplan.smaller', { pct: Math.round(Math.abs(p.scale - 1) * 100) })}`}
+            {Math.abs(p.scale - 1) >= 0.05 && ` ${t(p.scale > 1 ? 'autoplan.bigger' : 'autoplan.smaller', { pct: Math.round(Math.abs(p.scale - 1) * 100) })}`}
           </p>
           {p.meals.map((m) => (
             <section key={m.slot} className="sect">
@@ -73,9 +73,9 @@ export function PlanDaySheet({ open, onClose, date }: { open: boolean; onClose: 
               <span className="lrow-v num">{fmt.energyNum(p.totals.energy)} <small className="dim">{fmt.energyUnit}</small></span>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className={p.variants > 1 ? 'grid grid-cols-2 gap-2' : ''}>
             {p.variants > 1 && <button className="btn" onClick={() => setVariant((v) => v + 1)}><Icon name="arrowsCycle" /> {t('autoplan.shuffle')}</button>}
-            <button className="btn primary flex-1" disabled={busy} onClick={log}>{t('autoplan.log')}</button>
+            <button className="btn primary" disabled={busy} onClick={log}>{t('autoplan.log')}</button>
           </div>
         </>
       )}

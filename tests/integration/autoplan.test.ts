@@ -53,7 +53,7 @@ describe('plan this day for me', () => {
     expect(p.meals.flatMap((m: { items: { name: string }[] }) => m.items.map((i) => i.name))).not.toContain('Mystery stew')
     expect(Math.abs(p.totals.energy - 2000)).toBeLessThan(100)
     expect(p.scale).toBeGreaterThan(1)
-    expect(p.scale).toBeLessThanOrEqual(1.25)
+    expect(p.scale).toBeLessThanOrEqual(1.27) // a quarter, plus rounding to 5 g
     // amounts you can weigh
     for (const i of p.meals.flatMap((m: { items: { amount: number }[] }) => m.items)) expect(i.amount % 5).toBe(0)
   })

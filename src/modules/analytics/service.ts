@@ -1,7 +1,7 @@
 // Historical insights from logged data only. Averages are taken over days that have at least
 // one entry (and say so); a day whose energy total is a lower bound is marked incomplete.
 
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
+import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import { MEASURE_KINDS } from '@/lib/measurements'
 import { findPatterns } from '@/lib/patterns'
 import { z } from 'zod'
@@ -358,6 +358,8 @@ const EVERYDAY = sql`(
   (${foods.source} = 'usda' and coalesce(${foods.category}, '') = '')
   or (${foods.source} = 'swiss' and ${foods.category} ~ '^(Gemüse|Früchte/Früchte (frisch|gekocht)|Fleisch und Innereien|Fisch|Eier|Milch und Milchprodukte|Nüsse|Getreideprodukte, Hülsenfrüchte und Kartoffeln/(Hülsenfrüchte|Kartoffeln|Teigwaren|Sonstige)|Pflanzliche Proteinlieferanten und Alternativen zu tierischen Produkten/Pflanzliche Proteinlieferanten|Brote, Flocken und Frühstückscerealien/Flocken)')
 )`
+// a smaller catalogue (the bundled USDA Foundation foods) has no survey foods: then plain food groups
+const WHOLE_FOOD_GROUPS = sql`(${foods.source} = 'usda' and ${foods.category} ~ '^(Vegetables|Fruits|Beef|Lamb|Poultry|Pork|Dairy and Egg|Legumes|Finfish|Cereal Grains|Nut and Seed)')`
 const NOT_A_SOURCE = '\\m(dried|dehydrated|dry|powder|powdered|juice|baby|toddler|infant|formula|fortified|enriched|cereals?|bars?|shake|smoothie|supplement|extract|isolate|concentrate|bran|germ|spread|sweetened|flour|meal|oil|sauce|seasoning|nfs|ns as to|cookies?|cakes?|chips?|candy|chocolate|coffee|tea|instant|molasses|syrup|sandwich|ingredient|dressing|stew|stewed|style|pie|pizza|burger|jerky|sticks?|snacks?|crackers?|caviar|bear|beaver|escargot|yeast|soup|basil|parsley|cilantro)\\M|pulver|getrocknet|gedorrt|mehl|kleie|saft|thymian|minze|petersilie|basilikum|texturiert'
 
 type SourceRow = { id: string; name: string; names: Partial<Record<string, string>>; source: string; basisUnit: string; amount: number; energy: number }
@@ -398,7 +400,8 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
   const v = sql`(${foods.nutrients} ->> ${code})::float`
   const kcal = sql`(${foods.nutrients} ->> 'energy')::float`
   const score = per === '100kcal' ? sql`${v} / ${kcal} * 100` : v
-  const ranked = db
+  const rankedIn = (groups: SQL) =>
+    db
     .select({
       id: foods.id,
       name: foods.name,
@@ -415,19 +418,24 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
       and(
         eq(foods.status, 'active'),
         sql`${foods.duplicateOf} is null`,
-        EVERYDAY,
+        groups,
         sql`${foods.nutrients} ? ${code}`,
         sql`${kcal} >= 15`,
         sql`${v} > 0`,
         sql`${foods.searchText} !~ ${NOT_A_SOURCE}`,
       ),
     )
-    .as('ranked')
+      .as('ranked')
   // the same for everyone and slow-ish (every food with this nutrient), so kept for an hour
   const key = `${code}:${per}`
   let catalogue = sourcesCache.get(key)
   if (!catalogue || catalogue.at < Date.now() - 3_600_000) {
-    const rows = (await db.select().from(ranked).where(sql`${ranked.pick} = 1`).orderBy(sql`${ranked.score} desc`).limit(12)).map(({ pick: _p, score: _s, ...f }) => f)
+    const top = async (groups: SQL) => {
+      const ranked = rankedIn(groups)
+      return (await db.select().from(ranked).where(sql`${ranked.pick} = 1`).orderBy(sql`${ranked.score} desc`).limit(12)).map(({ pick: _p, score: _s, ...f }) => f)
+    }
+    let rows = await top(EVERYDAY)
+    if (rows.length < 5) rows = await top(sql`(${EVERYDAY} or ${WHOLE_FOOD_GROUPS})`)
     catalogue = { at: Date.now(), rows }
     sourcesCache.set(key, catalogue)
   }

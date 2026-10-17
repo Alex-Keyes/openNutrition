@@ -64,6 +64,7 @@ export default function NutrientSourcesPage() {
               ))}
             </Section>
           )}
+          {r.data.catalogue.length > 0 && (<>
           <div className="seg-range mb-2">
             <Segmented value={per} onChange={setPer} options={[{ value: '100g', label: t('nutr.per100g') }, { value: '100kcal', label: t('nutr.per100kcal') }]} />
           </div>
@@ -84,6 +85,7 @@ export default function NutrientSourcesPage() {
               )
             })}
           </Section>
+          </>)}
         </>
       )}
       <FoodSheet open={!!food} onClose={() => setFood(null)} food={food} date={localISO()} meal={defaultMeal(user.settings.mealSlots)} sourceKind="search" />
