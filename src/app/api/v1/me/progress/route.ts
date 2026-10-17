@@ -18,7 +18,7 @@ export const GET = route(async (req) => {
     loggedDays: e.days,
     weighedIn: w.n > 0,
     passkey: p.n > 0,
-    reminder: !!(s.waterReminders?.enabled || s.supplementReminders || s.logReminder?.enabled || s.weeklySummary),
+    reminder: !!(s.waterReminders?.enabled || s.supplementReminders || s.logReminder?.enabled || s.weeklySummary || s.weighInReminder?.enabled || s.proteinNudge?.enabled),
     imported: i.n > 0,
   })
 })
