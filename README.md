@@ -63,7 +63,9 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   per nutrient, and "not enough data" instead of a fake "low" when your foods do not state a value.
 - **Trend weight** line over the scale weigh-ins, goal ETA, streaks that survive an empty morning, heatmap,
   1W/1M/3M/1Y charts with today drawn as a dashed "so far".
-- **Fasting timer** (opt-in), **weekly summary** push on Sunday evening.
+- **Plan ahead**: log up to a week ahead (marked as planned) and get a **shopping list** summed from those days.
+- **Fasting timer**, **weekly summary** on Sunday evening and an **evening reminder** on days with nothing
+  logged, all opt-in. Protein targets also shown in g per kg of body weight.
 
 ### The rest
 
@@ -77,6 +79,9 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **openGym link**: weigh-ins, goal weight, workouts and the plan come over; openGym is only read.
 - **Works offline**: queued writes, cached screens, duplicates dropped by idempotency key.
 - **Private by default**: no ads, no tracking. Export everything as JSON or CSV, delete your account.
+- **Food names in your language** where the source has them: the Swiss database comes in German, French,
+  Italian and English (`npm run import:swiss-names`).
+- A **getting started** card walks a new account through the first meal, weigh-in, passkey and reminders.
 - PWA, system/dark/light theme, **English, German, French, Italian, Spanish and Portuguese**, metric/imperial,
   kcal/kJ.
 
@@ -105,7 +110,8 @@ The seed is small on purpose (363 USDA Foundation foods, 14 supplement labels). 
 docker compose --profile tools run --rm -v "$PWD/imports:/imports" tools sh -c '
   npm run import:usda -- /imports/FoodData_Central_sr_legacy_food_json_2018-04.json &&
   npm run import:usda -- /imports/surveyDownload.json &&
-  npm run import:swiss -- /imports/Schweizer_Nahrwertdatenbank.xlsx'
+  npm run import:swiss -- /imports/Schweizer_Nahrwertdatenbank.xlsx &&
+  npm run import:swiss-names -- /imports/fr.xlsx /imports/it.xlsx /imports/en.xlsx'
 ```
 
 That adds about 14,000 foods. Packaged products come from Open Food Facts live on the first scan, or import a
