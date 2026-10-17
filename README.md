@@ -30,6 +30,9 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | Vitamins and minerals report | partial | yes | yes (paid) | **yes, and says when data is missing** |
 | AI meal photo | paid, cloud | paid, cloud | paid, cloud | **on your own server (Ollama)** |
 | Import from other apps | | | | **MyFitnessPal, Cronometer, Lose It!, any CSV, with undo** |
+| Plan a day from your own meals | paid (Premium+) | no | no | **yes, scaled to your target** |
+| "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
+| Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
 | Supplements with schedules | no | via custom foods | no | **first-class** |
 | Ads, tracking, subscription | yes | ads/paid | paid | **none, self-hosted, AGPL** |
 
@@ -63,6 +66,13 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   per nutrient, and "not enough data" instead of a fake "low" when your foods do not state a value.
 - **Trend weight** line over the scale weigh-ins, goal ETA, streaks that survive an empty morning, heatmap,
   1W/1M/3M/1Y charts with today drawn as a dashed "so far".
+- **Plan it for me**: one tap builds a day from meals you really ate in the last two months, picked for the
+  energy left and enough protein, portions scaled at most a quarter and rounded to what you can weigh.
+  Shuffle for another, then it lands in the diary as planned.
+- **Good sources**: tap a vitamin or mineral that runs low and see what your usual portions already bring,
+  then plain foods rich in it per 100 g or per 100 kcal (no spice jars, powders or fortified cereal).
+- **Body measurements**: waist, hips, chest, neck, arm, thigh and body fat, with the change over time,
+  waist-to-height ratio and a tape estimate of body fat (Navy method) when nothing measured it.
 - **Plan ahead**: log up to a week ahead (marked as planned) and get a **shopping list** summed from those days.
 - **Fasting timer**, **weekly summary** on Sunday evening and an **evening reminder** on days with nothing
   logged, all opt-in. Protein targets also shown in g per kg of body weight.

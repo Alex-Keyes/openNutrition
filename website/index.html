@@ -123,6 +123,7 @@ section { padding: var(--sec) 0 0; }
 
 /* honest numbers demo */
 .honest { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 8px; }
+.honest.four { grid-template-columns: repeat(2, 1fr); }
 @media (max-width: 720px) { .honest { grid-template-columns: 1fr; } }
 .num { background: var(--surface); border: 1px solid var(--hair-soft); border-radius: var(--r-m); padding: 22px; }
 .num .v { font-size: 40px; font-weight: 700; letter-spacing: -.04em; line-height: 1; }
@@ -230,11 +231,11 @@ footer a { color: var(--fg-2); }
         <div class="card rv"><div class="ico" style="background:var(--teal)"><svg viewBox="0 0 24 24"><path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/></svg></div>
           <h3>Supplements done properly</h3><p>Schedules, a reminder with a "Taken" button, and real label maths: 500 mg magnesium citrate is not 500 mg magnesium. No dosing advice, just facts.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--blue)"><svg viewBox="0 0 24 24"><path d="M7 3h10l-1 18H8z"/><path d="M7.5 9h9"/></svg></div>
-          <h3>Plan the week</h3><p>Log meals up to a week ahead and get a shopping list added up from them. Water goal, coffee and beer with their sugar and alcohol too. Spoiler: wine does not count as water.</p></div>
+          <h3>Plan the week, or let it</h3><p>Log meals up to a week ahead and get a shopping list added up from them. Or tap "Plan it for me": a day made of meals you really eat, sized onto your target. Spoiler: wine still does not count as water.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--red)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></div>
           <h3>Rings and a calendar</h3><p>Energy, protein, carbs, fat, fibre, water or supplements: pick up to four rings and see them on every day of the week, month or year.</p></div>
         <div class="card rv"><div class="ico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div>
-          <h3>Vitamins, honestly</h3><p>Your vitamins and minerals against the reference for your age and sex, food plus supplements. When your foods don't say, it says "not enough data" instead of a fake "low".</p></div>
+          <h3>Vitamins, honestly</h3><p>Your vitamins and minerals against the reference for your age and sex, food plus supplements. Low on iron? See what your usual meals already bring and which plain foods are rich in it. Unknown says "not enough data", never a fake "low".</p></div>
         <div class="card rv"><div class="ico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2-1.4M12 20h.01"/></svg></div>
           <h3>Switching takes a minute</h3><p>Bring your history from MyFitnessPal, Cronometer or Lose It!. Preview first, and if it was not what you wanted, one tap undoes the whole import.</p></div>
         <div class="card rv"><div class="ico" style="background:#30d158"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
@@ -250,10 +251,11 @@ footer a { color: var(--fg-2); }
         <h2>Your targets follow what you really burn.</h2>
         <p class="lead">Formulas guess. Your food log and your weigh-ins know. Every week openNutrition works out your real expenditure, shows its working and suggests new targets. You decide.</p>
       </div>
-      <div class="honest">
+      <div class="honest four">
         <div class="num rv"><div class="v">2,393<small> kcal a day</small></div><p>You ate 1,838 on average and your trend dropped half a kilo a week. So that is what you burn, not what a formula guessed.</p></div>
         <div class="num rv"><div class="v">+200<small> on leg day</small></div><p>Training days get more carbs, rest days a little less, the week adds up the same. From fixed days or straight from your openGym plan.</p></div>
         <div class="num rv"><div class="v">106<small> g protein to go</small></div><p>"What fits now" picks three foods you actually eat that close the gap. One tap each.</p></div>
+        <div class="num rv"><div class="v">−3<small> cm waist</small></div><p>Scale stuck, jeans looser? Measurements with waist-to-height and a tape estimate of body fat show the recomposition the scale hides.</p></div>
       </div>
     </div>
   </section>
@@ -349,7 +351,7 @@ docker compose --profile ai up -d</pre>
       </div>
       <div class="road">
         <div class="card rv"><h3><span class="chip" style="background:var(--acc-soft);color:var(--acc)">Done</span>Just shipped</h3>
-          <ul><li>Weekly check-in with adaptive expenditure</li><li>Training-day targets, from openGym too</li><li>Import from MyFitnessPal, Cronometer, Lose It!</li><li>Label scanner, recipe links, describe your meal</li><li>Six languages</li></ul></div>
+          <ul><li>Weekly check-in with adaptive expenditure</li><li>Training-day targets, from openGym too</li><li>Import from MyFitnessPal, Cronometer, Lose It!</li><li>Label scanner, recipe links, describe your meal</li><li>Plan a day from your own meals</li><li>Good sources for low vitamins, body measurements</li><li>Six languages</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(255,159,10,.14);color:var(--orange)">Then</span>Closer to openGym</h3>
           <ul><li>A safe, read-only link between the two apps</li><li>Calories and protein on openGym's home screen</li><li>A protein nudge after a workout</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(191,90,242,.16);color:var(--purple)">Later</span>Native and connected</h3>
