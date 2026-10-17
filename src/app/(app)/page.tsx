@@ -47,7 +47,7 @@ async function logAgain(e: Entry) {
 }
 
 export default function TodayPage() {
-  const { t, fmt } = useApp()
+  const { t, fmt, user } = useApp()
   const params = useSearchParams()
   const today = localISO()
   // the past, today and up to a week of planning; anything further in the URL lands on today
@@ -85,6 +85,9 @@ export default function TodayPage() {
   const relative = date === today || date === addDays(today, -1) || date === addDays(today, 1)
   const planned = date > today
   const [planOpen, setPlanOpen] = useState(false)
+  // with a meal split, each meal shows its share of the day's energy
+  const split = user.settings.mealSplit
+  const mealGoal = (id: string) => (split?.enabled && split.pct[id] && tg?.energy ? Math.round((tg.energy * split.pct[id]) / 100) : null)
   // a day still (nearly) empty, today or ahead: offer a day from your own meals. One meal already in
   // (the breakfast you prepped) is fine; once the planner has filled the day, the offer goes away.
   const filledMeals = day.data?.meals.filter((m) => m.entries.length).length ?? 0
@@ -252,7 +255,11 @@ export default function TodayPage() {
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-[17px]">{m.name}</div>
               <div className="small muted num">
-                {m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : t('meal.empty')}
+                {mealGoal(m.id) !== null
+                  ? m.entries.length
+                    ? t('meal.ofGoal', { v: m.subtotal.totals.energy !== undefined ? fmt.energyNum(m.subtotal.totals.energy) : '?', goal: fmt.energy(mealGoal(m.id)!) })
+                    : t('meal.budget', { goal: fmt.energy(mealGoal(m.id)!) })
+                  : m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : t('meal.empty')}
                 {isPartial(m.subtotal, 'energy') && <span className="miss"> · ≥</span>}
                 {m.entries.length > 0 && m.subtotal.totals.protein !== undefined && ` · ${fmt.num(m.subtotal.totals.protein, 0)} g ${t('nutrient.protein')}`}
               </div>

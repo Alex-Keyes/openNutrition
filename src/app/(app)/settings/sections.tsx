@@ -83,6 +83,7 @@ function TargetsPage() {
     <>
       {r.data ? <TargetsForm key={JSON.stringify(r.data.base ?? r.data.current)} current={r.data.base ?? r.data.current} kj={user.energyUnit === 'kj'} /> : <div className="sect-b skeleton mb-5" style={{ height: 330 }} />}
       {r.data && <DayTargetsSection base={r.data.base ?? r.data.current} />}
+      {r.data && <MealSplitSection base={r.data.base ?? r.data.current} />}
       <Section>
         <Row icon="sparkles" tint="var(--green)" title={t('settings.recalc')} subtitle={t('settings.recalcHint')} chevron href="/welcome?step=goal&from=settings" />
       </Section>
@@ -150,6 +151,45 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
       <div className="sect-f">
         {!base?.energy ? t('dayT.needEnergy') : c.enabled ? t('dayT.summary', { plus: fmt.num(c.extraKcal), minus: fmt.num(restLess), n: perWeek }) : t('dayT.off')}
       </div>
+    </section>
+  )
+}
+
+/** The usual way people spread a day, by slot id; other slots share what is left. */
+const SPLIT_DEFAULT: Record<string, number> = { breakfast: 25, lunch: 35, dinner: 30, snacks: 10 }
+
+/** A share of the day's energy per meal, so lunch shows "520 of 600 kcal". */
+function MealSplitSection({ base }: { base: Targets | null }) {
+  const { t, fmt, user } = useApp()
+  const patch = usePatchMe()
+  const slots = user.settings.mealSlots
+  const fallback = () => {
+    const known = slots.filter((s) => SPLIT_DEFAULT[s.id] !== undefined)
+    if (known.length === slots.length) return Object.fromEntries(slots.map((s) => [s.id, SPLIT_DEFAULT[s.id]]))
+    const each = Math.floor(100 / slots.length / 5) * 5
+    return Object.fromEntries(slots.map((s, i) => [s.id, i === 0 ? 100 - each * (slots.length - 1) : each]))
+  }
+  const c = user.settings.mealSplit ?? { enabled: false, pct: fallback() }
+  const set = (next: Partial<typeof c>) => patch({ settings: { mealSplit: { ...c, ...next } } })
+  const sum = slots.reduce((a, s) => a + (c.pct[s.id] ?? 0), 0)
+  return (
+    <section className="sect">
+      <span className="sect-t">{t('split.title')}</span>
+      <div className="sect-b">
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="utensils" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('split.enable')}</span><span className="lrow-s">{t('split.enableHint')}</span></span>
+          <Switch checked={c.enabled} onChange={(v) => void set({ enabled: v, pct: Object.keys(c.pct).length ? c.pct : fallback() })} label={t('split.enable')} disabled={!base?.energy} />
+        </div>
+        {c.enabled &&
+          slots.map((s) => (
+            <div key={s.id} className="lrow">
+              <span className="lrow-m"><span className="lrow-t">{s.name}</span>{base?.energy ? <span className="lrow-s num">{fmt.energy(Math.round((base.energy * (c.pct[s.id] ?? 0)) / 100))}</span> : null}</span>
+              <div style={{ width: 150 }}><Stepper value={c.pct[s.id] ?? 0} onChange={(v) => void set({ pct: { ...c.pct, [s.id]: Math.max(0, Math.min(100, Math.round(v ?? 0))) } })} step={5} min={0} max={100} unit="%" ariaLabel={s.name} /></div>
+            </div>
+          ))}
+      </div>
+      <div className="sect-f">{!base?.energy ? t('dayT.needEnergy') : c.enabled ? (sum === 100 ? t('split.ok') : t('split.sum', { pct: sum })) : t('split.off')}</div>
     </section>
   )
 }

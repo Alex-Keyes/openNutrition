@@ -19,6 +19,7 @@ export interface User {
     onboarded?: boolean
     targetWeightKg?: number | null
     nutrientRefs?: Partial<Record<string, number>>
+    mealSplit?: { enabled: boolean; pct: Record<string, number> }
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean

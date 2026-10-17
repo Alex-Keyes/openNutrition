@@ -144,6 +144,7 @@ export const updateMeSchema = z.object({
       checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional() }).optional(),
       /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
+      mealSplit: z.object({ enabled: z.boolean(), pct: z.record(z.string().max(32), z.number().int().min(0).max(100)) }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z

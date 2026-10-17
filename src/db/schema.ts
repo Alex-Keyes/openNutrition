@@ -58,6 +58,8 @@ export interface UserSettings {
   gettingStartedDone?: boolean
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
+  /** share of the day's energy per meal slot, in percent */
+  mealSplit?: { enabled: boolean; pct: Record<string, number> }
   /** own references for vitamins and minerals, by nutrient code */
   nutrientRefs?: Partial<Record<string, number>>
   /** goal line on the body-weight chart */
