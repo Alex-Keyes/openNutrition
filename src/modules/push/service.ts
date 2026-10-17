@@ -217,3 +217,57 @@ export async function sendTest(db: Db, user: User) {
   if (!n) throw new HttpError(404, 'no_device', 'No device is set up for notifications')
   return n
 }
+
+// ------------------------------------------------------------ weekly summary --
+
+export interface WeekDay {
+  date: string
+  kcal: number | null
+  protein: number | null
+  proteinTarget: number | null
+}
+
+/** The week in three numbers: days logged, average energy on those days, days protein was (nearly) hit. */
+export function weekSummary(days: WeekDay[]) {
+  const logged = days.filter((d) => d.kcal !== null && d.kcal > 0)
+  const avg = logged.length ? Math.round(logged.reduce((a, d) => a + d.kcal!, 0) / logged.length) : null
+  const withTarget = logged.filter((d) => d.proteinTarget)
+  const proteinHit = withTarget.filter((d) => (d.protein ?? 0) >= 0.9 * d.proteinTarget!).length
+  return { logged: logged.length, of: days.length, avgKcal: avg, proteinHit, proteinDays: withTarget.length }
+}
+
+/** Sunday 19:00 to 20:00 local time: one summary push per user and week, if they asked for it. */
+export async function weeklyTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db.select({ id: users.id, locale: users.locale, settings: users.settings }).from(users).where(sql`(${users.settings} ->> 'weeklySummary')::boolean is true`)
+  let sent = 0
+  for (const u of rows) {
+    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
+    const local = localNow(now, tz)
+    const weekday = new Date(local.date + 'T12:00:00Z').getUTCDay()
+    if (weekday !== 0 || local.minutes < 19 * 60 || local.minutes >= 20 * 60) continue
+    const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:week:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
+    if (!claimed) continue
+    const from = new Date(Date.parse(local.date + 'T12:00:00Z') - 6 * 86_400_000).toISOString().slice(0, 10)
+    const totals = (await db
+      .select({ date: diaryEntries.date, kcal: sql<number>`sum((${diaryEntries.nutrients}->>'energy')::float)`, protein: sql<number>`sum((${diaryEntries.nutrients}->>'protein')::float)` })
+      .from(diaryEntries)
+      .where(and(eq(diaryEntries.userId, u.id), sql`${diaryEntries.date} between ${from} and ${local.date}`))
+      .groupBy(diaryEntries.date)) as { date: string; kcal: number | null; protein: number | null }[]
+    const targets = await targetHistory(db, u.id)
+    const by = new Map(totals.map((x) => [x.date, x]))
+    const days: WeekDay[] = []
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(Date.parse(local.date + 'T12:00:00Z') - i * 86_400_000).toISOString().slice(0, 10)
+      const d = by.get(date)
+      days.push({ date, kcal: d?.kcal != null ? Number(d.kcal) : null, protein: d?.protein != null ? Number(d.protein) : null, proteinTarget: targetsOn(targets, date)?.protein ?? null })
+    }
+    const s = weekSummary(days)
+    const t = translator(u.locale)
+    const parts = [t('push.week.logged', { n: s.logged, of: s.of })]
+    if (s.avgKcal !== null) parts.push(t('push.week.avg', { kcal: s.avgKcal.toLocaleString(u.locale === 'de' ? 'de-CH' : 'en-US') }))
+    if (s.proteinDays) parts.push(t('push.week.protein', { n: s.proteinHit }))
+    const n = await sendTo(db, u.id, { title: s.logged >= 5 ? t('push.week.titleGood') : t('push.week.title'), body: parts.join(' · '), tag: `week-${local.date}`, url: '/stats' })
+    if (n) sent++
+  }
+  return sent
+}

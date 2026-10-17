@@ -308,6 +308,19 @@ function DrinksPage() {
       setBusy(false)
     }
   }
+  async function weekly(on: boolean) {
+    if (!on) return patch({ settings: { weeklySummary: false } })
+    setBusy(true)
+    try {
+      await ensurePush(t)
+      await patch({ settings: { weeklySummary: true } })
+      invalidate('/api/v1/push')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function test() {
     try {
       await api('/api/v1/push/test', { method: 'POST' })
@@ -337,6 +350,11 @@ function DrinksPage() {
             <span className="lrow-i" style={{ '--tint': 'var(--red)' } as React.CSSProperties}><Icon name="bell" /></span>
             <span className="lrow-m"><span className="lrow-t">{t('drinks.push.enable')}</span><span className="lrow-s">{t('drinks.push.enableHint')}</span></span>
             <Switch checked={r.enabled} onChange={enable} label={t('drinks.push.enable')} disabled={busy} />
+          </div>
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="calendar" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('push.week.setting')}</span><span className="lrow-s">{t('push.week.settingHint')}</span></span>
+            <Switch checked={!!user.settings.weeklySummary} onChange={weekly} label={t('push.week.setting')} disabled={busy} />
           </div>
           {r.enabled && (
             <>
