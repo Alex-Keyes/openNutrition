@@ -5,6 +5,7 @@ import { POST as createToken } from '@/app/api/v1/me/tokens/route'
 import { DELETE as revoke } from '@/app/api/v1/me/tokens/[id]/route'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
 import { GET as me, PATCH as patchMe } from '@/app/api/v1/me/route'
+import { POST as measure } from '@/app/api/v1/measurements/route'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -13,6 +14,7 @@ beforeAll(async () => {
   alice = await signUp('alice')
   await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { displayName: 'Alice Example' } })
   await call(add, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-15', mealSlot: 'lunch', custom: { name: 'Chicken rice', nutrients: { energy: 650, protein: 48 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+  await call(measure, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-15', kind: 'waist', value: 80 } })
 })
 afterAll(() => h.close())
 
@@ -25,6 +27,7 @@ describe('coach share link', () => {
     expect(r.json.name).toBe('Alice')
     expect(r.json.days).toHaveLength(3)
     expect(r.json.days[1]).toMatchObject({ date: '2026-10-15', logged: true, energy: 650, foods: [{ name: 'Chicken rice', meal: 'Lunch', protein: 48 }] })
+    expect(r.json.measurements).toEqual([{ date: '2026-10-15', kind: 'waist', value: 80 }])
     // the link cannot write, and cannot read the account itself
     expect((await call(add, 'POST', '/x', { headers: auth, body: { date: '2026-10-16', mealSlot: 'lunch', custom: { name: 'x', nutrients: { energy: 1 } }, amount: 1, unit: 'serving' } })).status).toBe(403)
     expect((await call(me, 'GET', '/x', { headers: auth })).status).toBe(403)

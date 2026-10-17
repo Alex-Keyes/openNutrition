@@ -8,7 +8,7 @@ import type { Db } from '@/db'
 import { apiTokens, checkIns, diaryEntries } from '@/db/schema'
 import { notFound } from '@/server/http'
 import { newToken, sha256, type User } from '@/server/session'
-import { history } from '../analytics/service'
+import { history, listMeasurements } from '../analytics/service'
 
 export const SCOPES = {
   'summary:read': 'Daily nutrition totals and body weight (no individual foods, no photos)',
@@ -101,6 +101,7 @@ export async function coachView(db: Db, user: User, from: string, to: string) {
         .map((e) => ({ meal: meals.get(e.meal) ?? (e.meal === 'drinks' ? 'Drinks' : e.meal), name: e.name, energy: e.nutrients.energy ?? null, protein: e.nutrients.protein ?? null })),
     })),
     weights: h.bodyWeights.map((w) => ({ date: w.date, kg: w.weightKg })),
+    measurements: (await listMeasurements(db, user.id, from, to)).map(({ id: _i, ...m }) => m),
     checkIns: recentCheckIns.map((c) => ({ date: c.date, tdee: c.tdee, status: c.status, energy: c.applied?.energy ?? null })),
   }
 }

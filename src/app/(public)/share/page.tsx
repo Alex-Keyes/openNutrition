@@ -6,11 +6,13 @@ import Icon from '@/components/Icon'
 import { LineChart } from '@/components/LineChart'
 import { PublicShell, useBrowserT } from '../PublicShell'
 import { browserLocale, intlLocale } from '@/i18n/locales'
+import { MEASURE_KINDS } from '@/lib/measurements'
 
 interface CoachView {
   name: string
   days: { date: string; logged: boolean; energy: number | null; protein: number | null; carbohydrate: number | null; fat: number | null; targets: { energy: number | null; protein: number | null } | null; foods: { meal: string; name: string; energy: number | null; protein: number | null }[] }[]
   weights: { date: string; kg: number }[]
+  measurements?: { date: string; kind: string; value: number }[]
   checkIns: { date: string; tdee: number; status: string; energy: number | null }[]
 }
 
@@ -52,6 +54,23 @@ export default function SharePage() {
             <section className="card">
               <h2 className="h-ic"><Icon name="scale" />{t('insights.weight')}</h2>
               <LineChart points={data.weights.map((w) => ({ t: Date.parse(w.date + 'T12:00:00Z'), y: w.kg, d: w.date }))} h={140} unit="kg" formatValue={(v) => v.toFixed(1)} formatDate={day} monthName={(m) => new Date(Date.UTC(2026, m, 15)).toLocaleDateString(lang, { month: 'short', timeZone: 'UTC' })} empty="" label={t('insights.weight')} />
+            </section>
+          )}
+          {!!data.measurements?.length && (
+            <section className="sect">
+              <span className="sect-t">{t('measure.title')}</span>
+              <div className="sect-b">
+                {MEASURE_KINDS.filter((k) => data.measurements!.some((m) => m.kind === k)).map((k) => {
+                  const rows = data.measurements!.filter((m) => m.kind === k)
+                  const unit = k === 'bodyFat' ? '%' : 'cm'
+                  return (
+                    <div key={k} className="lrow">
+                      <span className="lrow-m"><span className="lrow-t">{t(`measure.${k}` as 'measure.waist')}</span><span className="lrow-s">{day(rows[0].date)}{rows.length > 1 ? ` → ${day(rows[rows.length - 1].date)}` : ''}</span></span>
+                      <span className="lrow-v num">{rows.length > 1 ? `${rows[0].value} → ` : ''}{rows[rows.length - 1].value} {unit}</span>
+                    </div>
+                  )
+                })}
+              </div>
             </section>
           )}
           {data.checkIns.length > 0 && (
