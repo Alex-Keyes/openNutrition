@@ -61,6 +61,8 @@ export interface UserSettings {
   gettingStartedDone?: boolean
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
+  /** morning push to step on the scale */
+  weighInReminder?: { enabled: boolean; time: string }
   /** evening push when protein is well short */
   proteinNudge?: { enabled: boolean; time: string }
   /** the last "What's new" card dismissed */

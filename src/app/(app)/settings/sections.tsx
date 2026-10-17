@@ -436,6 +436,20 @@ function DrinksPage() {
       setBusy(false)
     }
   }
+  async function weighIn(on: boolean) {
+    const time = user.settings.weighInReminder?.time ?? '07:00'
+    if (!on) return patch({ settings: { weighInReminder: { enabled: false, time } } })
+    setBusy(true)
+    try {
+      await ensurePush(t)
+      await patch({ settings: { weighInReminder: { enabled: true, time } } })
+      invalidate('/api/v1/push')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function proteinNudge(on: boolean) {
     const time = user.settings.proteinNudge?.time ?? '19:00'
     if (!on) return patch({ settings: { proteinNudge: { enabled: false, time } } })
@@ -517,6 +531,17 @@ function DrinksPage() {
             <span className="lrow-m"><span className="lrow-t">{t('push.log.setting')}</span><span className="lrow-s">{t('push.log.settingHint')}</span></span>
             <Switch checked={!!user.settings.logReminder?.enabled} onChange={logReminder} label={t('push.log.setting')} disabled={busy} />
           </div>
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="scale" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('push.weigh.setting')}</span><span className="lrow-s">{t('push.weigh.settingHint')}</span></span>
+            <Switch checked={!!user.settings.weighInReminder?.enabled} onChange={weighIn} label={t('push.weigh.setting')} disabled={busy} />
+          </div>
+          {user.settings.weighInReminder?.enabled && (
+            <div className="lrow">
+              <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>
+              <input type="time" className="timef" value={user.settings.weighInReminder.time} onChange={(e) => e.target.value && patch({ settings: { weighInReminder: { enabled: true, time: e.target.value } } })} aria-label={t('push.weigh.setting')} />
+            </div>
+          )}
           <div className="lrow">
             <span className="lrow-i" style={{ '--tint': 'var(--protein)' } as React.CSSProperties}><Icon name="drumstick" /></span>
             <span className="lrow-m"><span className="lrow-t">{t('push.protein.setting')}</span><span className="lrow-s">{t('push.protein.settingHint')}</span></span>

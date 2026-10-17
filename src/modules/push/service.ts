@@ -6,7 +6,7 @@ import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import webpush from 'web-push'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { appConfig, diaryEntries, idempotencyKeys, pushSubscriptions, users } from '@/db/schema'
+import { appConfig, bodyWeights, diaryEntries, idempotencyKeys, pushSubscriptions, users } from '@/db/schema'
 import { translator } from '@/i18n'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
@@ -337,6 +337,27 @@ export async function proteinNudgeTick(db: Db, now = new Date()): Promise<number
     if (!claimed) continue
     const t = translator(u.locale)
     if (await sendTo(db, u.id, { title: t('push.protein.title'), body: t('push.protein.body', { g: gap }), tag: `protein-${local.date}`, url: '/' })) sent++
+  }
+  return sent
+}
+
+/** Morning weigh-in reminder (opt-in): the check-in needs weigh-ins, the scale is right there. Once a day, only if none yet. */
+export async function weighInTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db.select({ id: users.id, locale: users.locale, settings: users.settings }).from(users).where(sql`(${users.settings} -> 'weighInReminder' ->> 'enabled')::boolean is true`)
+  let sent = 0
+  for (const u of rows) {
+    const r = u.settings.weighInReminder
+    if (!r?.enabled) continue
+    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
+    const local = localNow(now, tz)
+    const at = toMin(r.time)
+    if (local.minutes < at || local.minutes >= at + 30) continue
+    const [w] = await db.select({ id: bodyWeights.id }).from(bodyWeights).where(and(eq(bodyWeights.userId, u.id), eq(bodyWeights.date, local.date))).limit(1)
+    if (w) continue
+    const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:weigh:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
+    if (!claimed) continue
+    const t = translator(u.locale)
+    if (await sendTo(db, u.id, { title: t('push.weigh.title'), body: t('push.weigh.body'), tag: `weigh-${local.date}`, url: '/stats' })) sent++
   }
   return sent
 }

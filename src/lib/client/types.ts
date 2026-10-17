@@ -23,6 +23,7 @@ export interface User {
     allergens?: string[]
     seenNews?: string
     proteinNudge?: { enabled: boolean; time: string }
+    weighInReminder?: { enabled: boolean; time: string }
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean
