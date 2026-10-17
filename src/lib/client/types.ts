@@ -21,6 +21,7 @@ export interface User {
     nutrientRefs?: Partial<Record<string, number>>
     mealSplit?: { enabled: boolean; pct: Record<string, number> }
     allergens?: string[]
+    seenNews?: string
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean

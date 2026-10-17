@@ -13,3 +13,17 @@ test('write a note about the day', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('button', { name: /Dinner out with the team/ })).toBeVisible()
 })
+
+test("what's new shows once", async ({ page }) => {
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `news-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'News' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true, gettingStartedDone: true } } })
+  await page.goto('/')
+  const card = page.locator('section', { has: page.getByRole('heading', { name: "What's new" }) })
+  await expect(card.getByRole('link', { name: /Patterns/ })).toBeVisible()
+  await card.getByRole('button', { name: 'Got it' }).click()
+  await expect(page.getByRole('heading', { name: "What's new" })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: "What's new" })).toHaveCount(0)
+})

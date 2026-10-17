@@ -146,6 +146,7 @@ export const updateMeSchema = z.object({
       /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
       allergens: z.array(z.enum(ALLERGENS)).max(14).optional(),
+      seenNews: z.string().max(20).optional(),
       mealSplit: z.object({ enabled: z.boolean(), pct: z.record(z.string().max(32), z.number().int().min(0).max(100)).refine((p) => Object.keys(p).length <= 12, 'At most 12 meals') }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),

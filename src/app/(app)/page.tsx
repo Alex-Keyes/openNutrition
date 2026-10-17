@@ -15,6 +15,7 @@ import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { PlanDaySheet } from '@/components/PlanDaySheet'
 import { DayNote } from '@/components/DayNote'
+import { WhatsNew } from '@/components/WhatsNew'
 import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
 import { SwipeRow } from '@/components/SwipeRow'
@@ -228,6 +229,7 @@ export default function TodayPage() {
       </section>
 
       {date === today && <GettingStarted />}
+      {date === today && <WhatsNew />}
       {date === today && totals && tg && <WhatFits totals={totals} targets={tg} date={date} />}
       <WaterCard day={day.data} goal={tg?.water} date={date} />
       {date === today && <FastingCard />}
