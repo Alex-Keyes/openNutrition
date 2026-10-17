@@ -10,7 +10,7 @@ import { MEASURE_KINDS } from '@/lib/measurements'
 
 interface CoachView {
   name: string
-  days: { date: string; logged: boolean; energy: number | null; protein: number | null; carbohydrate: number | null; fat: number | null; targets: { energy: number | null; protein: number | null } | null; foods: { meal: string; name: string; energy: number | null; protein: number | null }[] }[]
+  days: { date: string; logged: boolean; note?: string | null; energy: number | null; protein: number | null; carbohydrate: number | null; fat: number | null; targets: { energy: number | null; protein: number | null } | null; foods: { meal: string; name: string; energy: number | null; protein: number | null }[] }[]
   weights: { date: string; kg: number }[]
   measurements?: { date: string; kind: string; value: number }[]
   checkIns: { date: string; tdee: number; status: string; energy: number | null }[]
@@ -89,7 +89,7 @@ export default function SharePage() {
               {[...data.days].reverse().map((d) => (
                 <div key={d.date}>
                   <button className="lrow tap w-full" disabled={!d.foods.length} aria-expanded={open === d.date} onClick={() => setOpen(open === d.date ? null : d.date)}>
-                    <span className="lrow-m"><span className="lrow-t">{day(d.date)}</span><span className="lrow-s">{d.logged ? `${n(d.protein)} g ${t('nutrient.protein')}${d.targets?.protein ? ` / ${n(d.targets.protein)}` : ''}` : t('share.notLogged')}</span></span>
+                    <span className="lrow-m"><span className="lrow-t">{day(d.date)}</span><span className="lrow-s">{d.logged ? `${n(d.protein)} g ${t('nutrient.protein')}${d.targets?.protein ? ` / ${n(d.targets.protein)}` : ''}` : t('share.notLogged')}</span>{d.note && <span className="lrow-s italic">“{d.note}”</span>}</span>
                     <span className="lrow-v num">{d.logged ? `${n(d.energy)}${d.targets?.energy ? ` / ${n(d.targets.energy)}` : ''}` : ''}</span>
                   </button>
                   {open === d.date && (

@@ -14,6 +14,7 @@ import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { PlanDaySheet } from '@/components/PlanDaySheet'
+import { DayNote } from '@/components/DayNote'
 import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
 import { SwipeRow } from '@/components/SwipeRow'
@@ -84,9 +85,10 @@ export default function TodayPage() {
   const relative = date === today || date === addDays(today, -1) || date === addDays(today, 1)
   const planned = date > today
   const [planOpen, setPlanOpen] = useState(false)
-  // a future day with an empty meal, or today before anything is logged: offer a day from your own meals
-  const openMeals = day.data?.meals.filter((m) => !m.entries.length).length ?? 0
-  const canPlan = !!targets.data?.current?.energy && openMeals > 0 && (planned || (date === today && openMeals === day.data?.meals.length))
+  // a day still (nearly) empty, today or ahead: offer a day from your own meals. One meal already in
+  // (the breakfast you prepped) is fine; once the planner has filled the day, the offer goes away.
+  const filledMeals = day.data?.meals.filter((m) => m.entries.length).length ?? 0
+  const canPlan = !!targets.data?.current?.energy && !!day.data && (planned ? filledMeals <= 1 : date === today && filledMeals === 0)
   // "Heute" over the full date; an older day shows its weekday over the date, not the date twice
   const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : date === addDays(today, 1) ? t('common.tomorrow') : fmt.date(date, { weekday: 'long' })
   const tg = targets.data?.current ?? null
@@ -298,6 +300,7 @@ export default function TodayPage() {
 
       {/* supplements due */}
       <SupplementsToday items={stack.data?.items} date={date} />
+      {day.data && <DayNote key={date} date={date} note={day.data.note} />}
 
       <p className="small dim mt-4 flex flex-wrap gap-x-4 gap-y-1">
         <span><span className="est">●</span> {t('dash.legend.estimated')}</span>

@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
-import { diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
+import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
@@ -244,6 +244,7 @@ export async function getDay(db: Db, user: User, date: string) {
     .where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.date, date)))
     .orderBy(asc(diaryEntries.position), asc(diaryEntries.createdAt))
   const intakes = await db.select().from(supplementIntakes).where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.date, date))).orderBy(asc(supplementIntakes.takenAt))
+  const [note] = await db.select({ text: dayNotes.text }).from(dayNotes).where(and(eq(dayNotes.userId, user.id), eq(dayNotes.date, date)))
 
   const slots = [...user.settings.mealSlots]
   // entries in a slot that was since removed from settings still show up
@@ -281,6 +282,7 @@ export async function getDay(db: Db, user: User, date: string) {
     supplementIntakes: intakes.map(({ userId: _u, ...i }) => i),
     totals: { food, supplements, combined },
     possibleDoubleCount,
+    note: note?.text ?? null,
   }
 }
 
@@ -376,4 +378,19 @@ export async function logSavedMeal(db: Db, user: User, id: string, date: string,
     out.push(row)
   }
   return out
+}
+
+export const noteSchema = z.object({ text: z.string().trim().max(1000) })
+
+/** One note per day; an empty one removes it. */
+export async function setNote(db: Db, userId: string, date: string, text: string) {
+  if (!text) {
+    await db.delete(dayNotes).where(and(eq(dayNotes.userId, userId), eq(dayNotes.date, date)))
+    return null
+  }
+  await db
+    .insert(dayNotes)
+    .values({ userId, date, text })
+    .onConflictDoUpdate({ target: [dayNotes.userId, dayNotes.date], set: { text, updatedAt: sql`now()` } })
+  return text
 }

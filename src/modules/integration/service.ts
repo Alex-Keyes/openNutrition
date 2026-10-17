@@ -5,7 +5,7 @@
 import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { apiTokens, checkIns, diaryEntries } from '@/db/schema'
+import { apiTokens, checkIns, dayNotes, diaryEntries } from '@/db/schema'
 import { notFound } from '@/server/http'
 import { newToken, sha256, type User } from '@/server/session'
 import { history, listMeasurements } from '../analytics/service'
@@ -83,6 +83,7 @@ export async function coachView(db: Db, user: User, from: string, to: string) {
     .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
     .orderBy(diaryEntries.date, diaryEntries.position)
   const meals = new Map(user.settings.mealSlots.map((m) => [m.id, m.name]))
+  const notes = new Map((await db.select().from(dayNotes).where(and(eq(dayNotes.userId, user.id), gte(dayNotes.date, from), lte(dayNotes.date, to)))).map((n) => [n.date, n.text]))
   const recentCheckIns = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(8)
   return {
     schema: 'opennutrition.coach.v1',
@@ -91,6 +92,7 @@ export async function coachView(db: Db, user: User, from: string, to: string) {
     days: h.days.map((d) => ({
       date: d.date,
       logged: d.logged,
+      note: notes.get(d.date) ?? null,
       energy: d.food.energy ?? null,
       protein: d.food.protein ?? null,
       carbohydrate: d.food.carbohydrate ?? null,

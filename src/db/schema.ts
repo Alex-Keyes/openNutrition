@@ -578,6 +578,18 @@ export const bodyWeights = pgTable(
   (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
 )
 
+/** A line about the day ("dinner out", "felt flat at training"): for you, your coach and the check-in. */
+export const dayNotes = pgTable(
+  'day_notes',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    text: text('text').notNull(),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.date] })],
+)
+
 /** Tape measurements and body fat: one value per kind and day, centimetres (or percent for body fat). */
 export const bodyMeasurements = pgTable(
   'body_measurements',

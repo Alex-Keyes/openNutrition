@@ -128,6 +128,7 @@ export interface Day {
   supplementIntakes: Intake[]
   totals: { food: Totals; supplements: Totals; combined: Totals }
   possibleDoubleCount: string[]
+  note?: string | null
 }
 
 export interface SupplementIngredient {
