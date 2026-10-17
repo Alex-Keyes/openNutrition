@@ -139,7 +139,6 @@ export default function StatsPage() {
     <>
       <Header
         title={t('insights.title')}
-        sub={t('insights.sub')}
         right={
           <Link href="/calendar" className="iconbtn" aria-label={t('cal.title')}>
             <Icon name="calendar" />

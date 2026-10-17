@@ -11,7 +11,7 @@ export default function FoodsPage() {
   const { t, user } = useApp()
   return (
     <>
-      <Header title={t('foods.title')} sub={t('foods.sub')} />
+      <Header title={t('foods.title')} />
       <FoodBrowser mode="browse" date={localISO()} meal={defaultMeal(user.settings.mealSlots)} />
     </>
   )
