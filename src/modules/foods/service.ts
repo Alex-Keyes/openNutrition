@@ -1,6 +1,6 @@
 // The local food catalogue: storage, search, barcode lookup, duplicates and contributions.
 
-import { and, desc, eq, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { foodBarcodes, foods, recentSearches } from '@/db/schema'
@@ -105,7 +105,9 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
         language: excluded('language'),
         completeness: excluded('completeness'),
         qualityFlags: excluded('quality_flags'),
-        searchText: excluded('search_text'),
+        // words added later (French/Italian/English names of Swiss foods) survive a re-import of the
+        // same record; a renamed record starts over and the names import adds them back
+        searchText: sql`case when left(${foods.searchText}, length(excluded.search_text) + 1) = excluded.search_text || ' ' then ${foods.searchText} else excluded.search_text end`,
         importRunId: excluded('import_run_id'),
         importedAt: excluded('imported_at'),
         sourceUpdatedAt: excluded('source_updated_at'),
@@ -244,17 +246,37 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   } else {
     order = [desc(foods.completeness), sql`${foods.name}`]
   }
-  const rows = await db
-    .select()
+  if (!key) {
+    const rows = await db
+      .select()
+      .from(foods)
+      .where(and(...where))
+      .orderBy(...order)
+      .limit(input.pageSize + 1)
+      .offset((input.page - 1) * input.pageSize)
+    return { items: rows.slice(0, input.pageSize), hasMore: rows.length > input.pageSize }
+  }
+  // the same food from three USDA datasets ("Broccoli, raw" x3) shows once, the best-ranked copy.
+  // Done in SQL so page 2 continues where page 1 stopped instead of repeating hidden copies.
+  const ranking = sql.join(order, sql`, `)
+  const ranked = db
+    .select({
+      ...getTableColumns(foods),
+      copy: sql<number>`row_number() over (partition by ${foods.searchText} order by ${ranking})`.as('copy'),
+      pos: sql<number>`row_number() over (order by ${ranking})`.as('pos'),
+    })
     .from(foods)
     .where(and(...where))
-    .orderBy(...order)
-    .limit(input.pageSize * 2 + 1)
+    .as('ranked')
+  const rows = await db
+    .select()
+    .from(ranked)
+    .where(sql`${ranked.copy} = 1`)
+    .orderBy(ranked.pos)
+    .limit(input.pageSize + 1)
     .offset((input.page - 1) * input.pageSize)
-  // the same food from three USDA datasets ("Broccoli, raw" x3) shows once, the best-ranked copy
-  const seen = new Set<string>()
-  const unique = key ? rows.filter((f) => (seen.has(f.searchText) ? false : (seen.add(f.searchText), true))) : rows
-  return { items: unique.slice(0, input.pageSize), hasMore: unique.length > input.pageSize }
+  const items = rows.map(({ copy: _c, pos: _p, ...f }) => f as Food)
+  return { items: items.slice(0, input.pageSize), hasMore: items.length > input.pageSize }
 }
 
 export async function rememberSearch(db: Db, userId: string, q: string) {

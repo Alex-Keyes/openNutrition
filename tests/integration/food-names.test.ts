@@ -40,3 +40,19 @@ describe('names in the diary', () => {
     expect(fr.items[0].name).toBe('Apfel, roh')
   })
 })
+
+describe('re-importing the Swiss catalogue', () => {
+  it('keeps the words added by the names import', async () => {
+    const [before] = await h.db.select().from(foods).where(eq(foods.id, id))
+    await h.db.update(foods).set({ searchText: `${before.searchText} poulet blanc cru` }).where(eq(foods.id, id))
+    const again = { source: 'swiss', sourceId: '100', name: 'Pouletbrust, roh', brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g', nutrients: { energy: 111, protein: 23 }, nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'FSVO', attribution: 'FSVO', sourceUrl: null, language: 'de', qualityFlags: [], sourceUpdatedAt: null } as NormalizedFood
+    await upsertFoods(h.db, [again])
+    let [f] = await h.db.select().from(foods).where(eq(foods.id, id))
+    expect(f.searchText).toContain('poulet blanc cru')
+    expect(f.nutrients.energy).toBe(111)
+    // a renamed record starts from its new name
+    await upsertFoods(h.db, [{ ...again, name: 'Huhn, Brust, roh' }])
+    ;[f] = await h.db.select().from(foods).where(eq(foods.id, id))
+    expect(f.searchText).toBe('huhn, brust, roh')
+  })
+})
