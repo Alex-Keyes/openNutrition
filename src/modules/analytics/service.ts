@@ -317,7 +317,9 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
   const age = p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30
   const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
   const items = DRI_CODES.map((code) => {
-    const ref = referenceFor(code, sex, age)!
+    const base = referenceFor(code, sex, age)!
+    const own = user.settings.nutrientRefs?.[code]
+    const ref = own ? { ...base, value: own } : base
     let food = 0
     let known = 0
     const bySource = new Map<string, number>()
@@ -343,7 +345,7 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     let status = driStatus(avg, ref, coverage)
     if (status === 'unknown' && !ref.limit && avgSupp >= ref.value && (ref.ul === null || avg <= ref.ul)) status = 'good'
     const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
-    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
+    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, standard: base.value, own: !!own, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
   })
   return { from, to, days, sex, age, items }
 }
@@ -367,7 +369,9 @@ const sourcesCache = new Map<string, { at: number; rows: SourceRow[] }>()
  */
 export async function nutrientSources(db: Db, user: User, code: NutrientCode, per: '100g' | '100kcal', today: string) {
   const p = user.settings.profile
-  const ref = referenceFor(code, p?.sex ?? 'other', p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30)
+  const base = referenceFor(code, p?.sex ?? 'other', p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30)
+  const own = user.settings.nutrientRefs?.[code]
+  const ref = base && own ? { ...base, value: own } : base
   if (!ref || ref.limit) throw new HttpError(400, 'invalid_nutrient', 'No sources list for this nutrient')
   const since = new Date(Date.parse(today + 'T12:00:00Z') - 120 * 86_400_000).toISOString().slice(0, 10)
   const entries = await db

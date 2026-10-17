@@ -2,6 +2,8 @@ import { rm } from 'node:fs/promises'
 import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
+import { DRI_CODES } from '@/lib/nutrients/dri'
+import type { NutrientCode } from '@/lib/nutrients/registry'
 import type { Db } from '@/db'
 import {
   aiAnalyses,
@@ -140,6 +142,8 @@ export const updateMeSchema = z.object({
       fasting: z.object({ enabled: z.boolean(), goalHours: z.number().min(8).max(72), startedAt: z.iso.datetime().nullable(), past: z.array(z.object({ start: z.iso.datetime(), end: z.iso.datetime() })).max(14) }).optional(),
       dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'opengym']), weekdays: z.array(z.number().int().min(0).max(6)).max(7).transform((w) => [...new Set(w)]), extraKcal: z.number().int().min(50).max(1000) }).optional(),
       checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional() }).optional(),
+      /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
+      nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z

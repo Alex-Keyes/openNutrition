@@ -58,6 +58,8 @@ export interface UserSettings {
   gettingStartedDone?: boolean
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
+  /** own references for vitamins and minerals, by nutrient code */
+  nutrientRefs?: Partial<Record<string, number>>
   /** goal line on the body-weight chart */
   targetWeightKg?: number | null
   /** 'opengym' while the goal comes from the linked openGym account */

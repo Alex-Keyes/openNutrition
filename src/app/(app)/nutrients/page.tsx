@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation'
 import { Fragment, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { Bar, ErrorBox, Header, Section, Segmented, Skeleton } from '@/components/ui'
-import { useApi } from '@/lib/client/api'
+import { Bar, ErrorBox, Header, NumberInput, Section, Segmented, Skeleton, errorText, toast } from '@/components/ui'
+import { api, useApi } from '@/lib/client/api'
+import type { User } from '@/lib/client/types'
 import { addDays, goBack, localISO } from '@/lib/client/format'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
@@ -20,6 +21,8 @@ interface Item {
   avgFood: number
   avgSupp: number
   reference: number
+  standard: number
+  own: boolean
   ul: number | null
   limit: boolean
   pct: number
@@ -70,6 +73,7 @@ export default function NutrientsPage() {
                     {open === i.code && (
                       <span className="lrow-s nutr-more">
                         {i.limit ? t('nutr.limit', { ref: amount(i.reference, i.unit) }) : t('nutr.ref', { ref: amount(i.reference, i.unit) })}
+                        {i.own && ` (${t('nutr.ownShort')})`}
                         {i.ul !== null && ` · ${t('nutr.ul', { ul: amount(i.ul, i.unit) })}`}
                         {i.avgSupp > 0 && ` · ${t('nutr.fromSupp', { v: amount(i.avgSupp, i.unit) })}`}
                         {i.sources.length > 0 && <><br />{t('nutr.sources')}: {i.sources.map((s) => `${s.name} ${Math.round(s.share * 100)} %`).join(', ')}</>}
@@ -81,6 +85,7 @@ export default function NutrientsPage() {
                     <span className="block small dim">{g.s === 'unknown' ? '' : `${i.pct} %`}</span>
                   </span>
                 </button>
+                {open === i.code && <OwnReference key={`${i.code}-${i.reference}`} item={i} amount={amount} onSaved={r.reload} />}
                 {open === i.code && !i.limit && (g.s === 'low' || g.s === 'close' || g.s === 'unknown') && (
                   <Link href={`/nutrients/${i.code}`} className="lrow tap text-acc">
                     <span className="lrow-m"><span className="lrow-t">{t('nutr.findSources', { name: t(`nutrient.${i.code}` as MessageKey) })}</span></span>
@@ -95,5 +100,41 @@ export default function NutrientsPage() {
         </>
       )}
     </>
+  )
+}
+
+/** Your own number for one nutrient (from a doctor or a dietitian), or back to the reference. */
+function OwnReference({ item, amount, onSaved }: { item: Item; amount: (v: number, unit: string) => string; onSaved: () => void }) {
+  const { t, user, setUser } = useApp()
+  const [v, setV] = useState<number | null>(item.own ? item.reference : null)
+  async function save(value: number | null) {
+    const next = { ...(user.settings.nutrientRefs ?? {}) }
+    if (value) next[item.code] = value
+    else delete next[item.code]
+    try {
+      const r = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body: { settings: { nutrientRefs: next } } })
+      setUser(r.user)
+      onSaved()
+      toast(t('common.saved'))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
+  return (
+    <div className="lrow">
+      <span className="lrow-m">
+        <span className="lrow-t">{item.limit ? t('nutr.ownLimit') : t('nutr.own')}</span>
+        <span className="lrow-s">{t('nutr.ownHint', { ref: amount(item.standard, item.unit) })}</span>
+      </span>
+      <span className="flex items-center gap-2">
+        <NumberInput className="field on2 !w-20 text-right" value={v} onChange={setV} placeholder={amount(item.standard, item.unit).split(' ')[0]} ariaLabel={item.limit ? t('nutr.ownLimit') : t('nutr.own')} />
+        <span className="small dim">{item.unit}</span>
+        {item.own && v === item.reference ? (
+          <button className="btn sm" onClick={() => save(null)}>{t('nutr.ownReset')}</button>
+        ) : (
+          <button className="btn sm tinted" disabled={!v || v === item.reference} onClick={() => save(v)}>{t('common.save')}</button>
+        )}
+      </span>
+    </div>
   )
 }

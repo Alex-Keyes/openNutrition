@@ -18,6 +18,7 @@ export interface User {
     showMicronutrients: string[]
     onboarded?: boolean
     targetWeightKg?: number | null
+    nutrientRefs?: Partial<Record<string, number>>
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean
