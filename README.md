@@ -207,7 +207,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 316 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+- `npm test` runs 319 unit and integration tests: adaptive expenditure on simulated people, the check-in,
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
