@@ -200,8 +200,13 @@ export default function WelcomePage() {
             </div>
             <h1 className="wz-h">{t('welcome.hello', { name: user.displayName.split(' ')[0] })}</h1>
             <p className="wz-p">{t('welcome.intro')}</p>
-            <div className="mt-6 mx-auto" style={{ maxWidth: 240 }}>
-              <Segmented label={t('settings.language')} value={user.locale} onChange={(v) => patchMe({ locale: v }).catch(() => {})} options={LOCALES.map((l) => ({ value: l.id, label: l.name }))} />
+            {/* six languages do not fit a segmented control: chips that wrap */}
+            <div className="mt-6 mx-auto chips !flex-wrap justify-center" style={{ maxWidth: 340 }} role="radiogroup" aria-label={t('settings.language')}>
+              {LOCALES.map((l) => (
+                <button key={l.id} role="radio" aria-checked={user.locale === l.id} className={'chip' + (user.locale === l.id ? ' on' : '')} onClick={() => patchMe({ locale: l.id }).catch(() => {})}>
+                  {l.name}
+                </button>
+              ))}
             </div>
           </div>
         )}

@@ -820,7 +820,7 @@ const es: Record<MessageKey, string> = {
   'welcome.result.how': 'En reposo {bmr}, con actividad unos {tdee}.',
   'welcome.result.adj': 'Objetivo {v} al día.',
   'welcome.result.floored': 'Mantenido en un mínimo seguro.',
-  'welcome.result.disclaimer': 'Una estimación (Mifflin-St Jeor), no un consejo médico. Observa tu peso dos semanas y ajusta.',
+  'welcome.result.disclaimer': "Una estimación (Mifflin-St Jeor), no un consejo médico. Registra dos semanas y el repaso semanal la corrige con tus números reales.",
   'welcome.meals.q': '¿Cómo comes?',
   'welcome.meals.sub': 'Elige las comidas de tu diario. Puedes renombrarlas luego en Ajustes.',
   'welcome.meal.breakfast': 'Desayuno',

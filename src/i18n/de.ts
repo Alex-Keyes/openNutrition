@@ -820,7 +820,7 @@ const de: Record<MessageKey, string> = {
   'welcome.result.how': 'Grundumsatz {bmr}, mit Aktivität etwa {tdee}.',
   'welcome.result.adj': 'Ziel {v} pro Tag.',
   'welcome.result.floored': 'Auf einem sicheren Minimum gehalten.',
-  'welcome.result.disclaimer': 'Eine Schätzung (Mifflin-St Jeor), keine medizinische Beratung. Beobachte dein Gewicht zwei Wochen und pass dann an.',
+  'welcome.result.disclaimer': "Eine Schätzung (Mifflin-St Jeor), keine medizinische Beratung. Erfasse zwei Wochen lang, dann korrigiert der Wochen-Check sie mit deinen echten Zahlen.",
   'welcome.meals.q': 'Wie isst du?',
   'welcome.meals.sub': 'Wähl die Mahlzeiten für dein Tagebuch. Umbenennen geht später in den Einstellungen.',
   'welcome.meal.breakfast': 'Frühstück',

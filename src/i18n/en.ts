@@ -819,7 +819,7 @@ const en = {
   'welcome.result.how': 'Resting {bmr}, with activity about {tdee}.',
   'welcome.result.adj': 'Goal {v} per day.',
   'welcome.result.floored': 'Kept at a safe minimum.',
-  'welcome.result.disclaimer': 'An estimate (Mifflin-St Jeor), not medical advice. Watch your weight for two weeks and adjust.',
+  'welcome.result.disclaimer': "An estimate (Mifflin-St Jeor), not medical advice. Log for two weeks and the weekly check-in corrects it from your real numbers.",
   'welcome.meals.q': 'How do you eat?',
   'welcome.meals.sub': 'Pick the meals you want in your diary. Rename them later in Settings.',
   'welcome.meal.breakfast': 'Breakfast',
