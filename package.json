@@ -19,6 +19,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "demo": "tsx scripts/demo.ts",
     "import:usda": "tsx scripts/import/usda.ts",
     "import:off": "tsx scripts/import/off.ts",
     "import:swiss": "tsx scripts/import/swiss.ts",

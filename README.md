@@ -191,6 +191,7 @@ After pulling a new migration, restart the dev server (PGlite migrates on start)
 | `npm run db:generate` | create a migration after editing `src/db/schema.ts` |
 | `npm run db:migrate` | apply migrations (also done on start with `AUTO_MIGRATE=true`) |
 | `npm run db:seed` | import the bundled seed data (safe to rerun) |
+| `npm run demo -- <url>` | a demo account with three weeks of meals, weigh-ins and measurements, through the API |
 | `npm run import:usda -- <file>` | USDA FoodData Central JSON download |
 | `npm run import:off -- <file> --country=switzerland` | Open Food Facts JSONL export |
 | `npm run import:swiss -- <file.xlsx>` | Swiss Food Composition Database workbook |
