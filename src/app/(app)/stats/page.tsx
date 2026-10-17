@@ -274,6 +274,13 @@ export default function StatsPage() {
       )}
 
       <ExpenditureCard />
+      <section className="sect">
+        <Link href="/nutrients" className="lrow tap">
+          <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="leaf" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('nutr.statsRow')}</span><span className="lrow-s">{t('nutr.statsSub')}</span></span>
+          <span className="lrow-c"><Icon name="chevronRight" /></span>
+        </Link>
+      </section>
       {data && <WeightCard key={String(data.weightGoal?.kg)} weights={weights} goalInfo={data.weightGoal} user={user} short={short} monthName={monthName} />}
     </>
   )

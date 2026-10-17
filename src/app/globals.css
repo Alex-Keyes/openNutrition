@@ -686,3 +686,8 @@ body:has(.multi-bar) .app { padding-bottom: calc(170px + var(--sab)); }
 .ci-pill { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--orange) 14%, var(--surface)); color: var(--label); font-weight: 600; }
 .ci-pill .icn { color: var(--orange); font-size: 20px; }
 .ci-pill .chev { margin-inline-start: auto; color: var(--label-3); }
+
+/* nutrient report */
+.nutr-row { align-items: flex-start; text-align: start; }
+.nutr-row .bar { margin-top: 7px; }
+.nutr-more { display: block; margin-top: 6px; }
