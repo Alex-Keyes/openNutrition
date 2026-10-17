@@ -206,7 +206,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 269 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+- `npm test` runs 316 unit and integration tests: adaptive expenditure on simulated people, the check-in,
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
@@ -214,7 +214,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
   AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations.
-- `npm run test:e2e` runs 39 flows on a production build in mobile Chromium: passkey sign-up and sign-in
+- `npm run test:e2e` runs 47 flows on a production build in mobile Chromium: passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
   supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
