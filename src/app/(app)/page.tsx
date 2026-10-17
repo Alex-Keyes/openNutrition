@@ -343,6 +343,7 @@ export default function TodayPage() {
       <MealMenu
         mealId={mealMenu}
         day={day.data}
+        date={date}
         onClose={() => setMealMenu(null)}
         onCopyYesterday={(id) => copyFrom(addDays(date, -1), id, id)}
       />
@@ -618,9 +619,14 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
   )
 }
 
-function MealMenu({ mealId, day, onClose, onCopyYesterday }: { mealId: string | null; day?: Day; onClose: () => void; onCopyYesterday: (id: string) => void }) {
-  const { t } = useApp()
+function MealMenu({ mealId, day, date, onClose, onCopyYesterday }: { mealId: string | null; day?: Day; date: string; onClose: () => void; onCopyYesterday: (id: string) => void }) {
+  const { t, fmt } = useApp()
   const [name, setName] = useState('')
+  const [targets, setTargets] = useState<string[]>([])
+  const [copying, setCopying] = useState(false)
+  // meal prep: the same meal on the next days (up to the end of the planning window)
+  const lastDay = addDays(localISO(), PLAN_DAYS)
+  const nextDays = Array.from({ length: 7 }, (_, i) => addDays(date, i + 1)).filter((d) => d <= lastDay)
   const meal = day?.meals.find((m) => m.id === mealId)
   if (!meal) return null
   async function save() {
@@ -641,6 +647,38 @@ function MealMenu({ mealId, day, onClose, onCopyYesterday }: { mealId: string | 
       <button className="btn mb-2" onClick={() => { onCopyYesterday(meal.id); onClose() }}>
         <Icon name="copy" /> {t('meal.copyFromYesterday')}
       </button>
+      {meal.entries.length > 0 && nextDays.length > 0 && (
+        <div className="mt-3">
+          <span className="lbl">{t('meal.copyTo')}</span>
+          <div className="chips !flex-wrap">
+            {nextDays.map((d) => (
+              <button key={d} className={'chip' + (targets.includes(d) ? ' on' : '')} aria-pressed={targets.includes(d)} onClick={() => setTargets((s) => (s.includes(d) ? s.filter((x) => x !== d) : [...s, d]))}>
+                {fmt.date(d, { weekday: 'short', day: 'numeric' })}
+              </button>
+            ))}
+          </div>
+          <button
+            className="btn tinted mt-2"
+            disabled={!targets.length || copying}
+            onClick={async () => {
+              setCopying(true)
+              try {
+                for (const d of targets) await api('/api/v1/diary/copy', { body: { fromDate: date, toDate: d, fromMeal: meal.id, toMeal: meal.id } })
+                invalidate('/api/v1/diary/', '/api/v1/analytics/')
+                toast(t('meal.copiedTo', { n: targets.length }))
+                setTargets([])
+                onClose()
+              } catch (e) {
+                toast(errorText(e, t), true)
+              } finally {
+                setCopying(false)
+              }
+            }}
+          >
+            <Icon name="calendar" /> {t('meal.copyToGo', { n: targets.length })}
+          </button>
+        </div>
+      )}
       {meal.entries.length > 0 && (
         <div className="mt-3">
           <label className="lbl" htmlFor="meal-name">{t('meal.saveName')}</label>

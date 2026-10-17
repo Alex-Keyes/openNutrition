@@ -158,6 +158,9 @@ const en = {
   'meal.empty': 'Empty',
   'meal.repeatYesterday': 'Repeat yesterday',
   'meal.copied': 'Copied {n} entries',
+  'meal.copyTo': 'Same meal on other days',
+  'meal.copyToGo': 'Copy to {n} days',
+  'meal.copiedTo': 'Copied to {n} days. Meal prep sorted.',
 
   'add.title': 'Add food',
   'add.to': 'to {meal}',

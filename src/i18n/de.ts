@@ -159,6 +159,9 @@ const de: Record<MessageKey, string> = {
   'meal.empty': 'Leer',
   'meal.repeatYesterday': 'Gestern wiederholen',
   'meal.copied': '{n} Einträge kopiert',
+  'meal.copyTo': 'Gleiche Mahlzeit an anderen Tagen',
+  'meal.copyToGo': 'Auf {n} Tage kopieren',
+  'meal.copiedTo': 'Auf {n} Tage kopiert. Meal Prep erledigt.',
 
   'add.title': 'Essen hinzufügen',
   'add.to': 'zu {meal}',

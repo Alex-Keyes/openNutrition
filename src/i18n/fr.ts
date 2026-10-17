@@ -159,6 +159,9 @@ const fr: Record<MessageKey, string> = {
   'meal.empty': 'Vide',
   'meal.repeatYesterday': 'Répéter hier',
   'meal.copied': '{n} entrées copiées',
+  'meal.copyTo': 'Le même repas d’autres jours',
+  'meal.copyToGo': 'Copier sur {n} jours',
+  'meal.copiedTo': 'Copié sur {n} jours. Le batch cooking est réglé.',
 
   'add.title': 'Ajouter un aliment',
   'add.to': 'à {meal}',
