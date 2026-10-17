@@ -71,7 +71,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
   async function importLink() {
     setBusy(true)
     try {
-      const r = await api<{ name: string; servings: number | null; url: string | null; ingredients: { line: string; query: string; food: Food | null; amount: number | null; unit: string }[] }>('/api/v1/recipes/import', { body: { url: link } })
+      const r = await api<{ name: string; servings: number | null; url: string | null; ingredients: { line: string; query: string; food: Food | null; amount: number | null; unit: string }[] }>('/api/v1/recipes/import', { body: /^https?:\/\//i.test(link.trim()) ? { url: link.trim() } : { text: link } })
       if (!name.trim()) setName(r.name)
       if (r.servings) setServings(r.servings)
       setSource(r.url)
@@ -154,8 +154,8 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
         <section className="card">
           <label className="lbl" htmlFor="r-link">{t('recipe.fromLink')}</label>
           <div className="flex gap-2">
-            <input id="r-link" className="field on2 flex-1 min-w-0" type="url" inputMode="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
-            <button className="btn tinted !w-auto px-4" disabled={busy || link.trim().length < 8} onClick={() => void importLink()}>{busy ? '…' : t('recipe.fetch')}</button>
+            <textarea id="r-link" className="field on2 flex-1 min-w-0" rows={link.includes('\n') ? 5 : 1} placeholder={t('recipe.linkOrList')} value={link} onChange={(e) => setLink(e.target.value)} />
+            <button className="btn tinted !w-auto px-4" disabled={busy || link.trim().length < 2} onClick={() => void importLink()}>{busy ? '…' : t('recipe.fetch')}</button>
           </div>
           <p className="small muted mt-2">{t('recipe.fromLinkHint')}</p>
         </section>

@@ -52,6 +52,14 @@ describe('recipe import from a link', () => {
     expect(milk).toMatchObject({ food: { name: 'Milk, whole' }, amount: 300, unit: 'ml' })
     expect(dust).toMatchObject({ food: null, line: '1 pinch of unicorn dust' })
   })
+  it('takes a pasted list too: bullets, numbers and headings fall away', async () => {
+    const text = 'For the oats:\n- 160 g rolled oats\n2) 2 eggs\n• 300 ml milk\n\n'
+    const r = await call(importRecipe, 'POST', '/x', { cookie: alice.cookie, body: { text } })
+    expect(r.status).toBe(200)
+    expect(r.json.ingredients.map((i: { food: { name: string } | null }) => i.food?.name)).toEqual(['Oats, rolled', 'Egg, whole, raw', 'Milk, whole'])
+    expect(r.json.ingredients[1]).toMatchObject({ amount: 2, unit: 'serving:p1' })
+    expect((await call(importRecipe, 'POST', '/x', { cookie: alice.cookie, body: { text: 'Sauce:' } })).status).toBe(422)
+  })
   it('never fetches into private networks', async () => {
     for (const url of ['http://127.0.0.1/x', 'http://192.168.1.159/', 'https://evil.example/r', 'file:///etc/passwd']) {
       const r = await call(importRecipe, 'POST', '/x', { cookie: alice.cookie, body: { url } })

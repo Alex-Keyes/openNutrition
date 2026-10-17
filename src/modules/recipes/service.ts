@@ -141,3 +141,21 @@ export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
   for (const line of draft.ingredients) ingredients.push(await matchLine(db, userId, line))
   return { name: draft.name, servings: draft.servings, url: draft.url, ingredients }
 }
+
+/** Lines out of a pasted list: bullets, numbering and headings like "For the sauce:" dropped. */
+export function pastedLines(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((l) => l.replace(/^\s*(?:[-–•*·▢□☐]|\d+[.)])\s+/, '').trim())
+    .filter((l) => l.length > 1 && l.length <= 200 && !/:$/.test(l))
+    .slice(0, 60)
+}
+
+/** A pasted ingredient list in, the same draft as from a link (no name, no servings). */
+export async function importRecipeFromText(db: Db, userId: string, text: string) {
+  const lines = pastedLines(text)
+  if (!lines.length) throw new HttpError(422, 'no_recipe', 'No ingredients in that text')
+  const ingredients = []
+  for (const line of lines) ingredients.push(await matchLine(db, userId, line))
+  return { name: '', servings: null, url: null, ingredients }
+}
