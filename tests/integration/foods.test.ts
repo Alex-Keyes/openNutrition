@@ -95,6 +95,25 @@ describe('catalogue search', () => {
     expect((await items('chicken', bob.cookie))[0].name).toBe('Chicken, wing, raw')
     expect((await items('chicken'))[0].name).toBe('Chicken, breast, skinless, raw')
   })
+  it('matches whole words at the start, prefers the plain form and shows duplicates once (big catalogue)', async () => {
+    await upsertFoods(h.db, [
+      base({ sourceId: 'w1', name: 'Salmonberries, raw (Alaska Native)' }),
+      base({ sourceId: 'w2', name: 'Fish, salmon, Atlantic, farmed, raw' }),
+      base({ sourceId: 'w3', name: 'Butterbur, (fuki), raw' }),
+      base({ sourceId: 'w4', name: 'Butter, salted' }),
+      base({ sourceId: 'w5', name: 'Chicken breast, fried, coated, from raw' }),
+      base({ sourceId: 'w6', name: 'Einkorn, grain, dry, raw' }),
+      base({ sourceId: 'w7', name: 'Broccoli, raw' }),
+      base({ source: 'swiss', sourceId: 'w8', name: 'Broccoli, raw', license: 'FSVO', attribution: 'FSVO' }),
+      base({ sourceId: 'w9', name: 'Egg, white, raw, fresh' }),
+    ])
+    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    expect((await names('salmon'))[0]).toBe('Fish, salmon, Atlantic, farmed, raw')
+    expect((await names('butter'))[0]).toBe('Butter, salted')
+    expect((await names('chicken breast'))[0]).toBe('Chicken, breast, skinless, raw')
+    expect((await names('Hähnchenbrust'))[0]).toBe('Chicken, breast, skinless, raw')
+    expect((await names('broccoli')).filter((n: string) => n === 'Broccoli, raw')).toHaveLength(1)
+  })
   it('paginates', async () => {
     const p1 = await call(search, 'GET', '/api/v1/foods?pageSize=2', { cookie: alice.cookie })
     expect(p1.json.items).toHaveLength(2)

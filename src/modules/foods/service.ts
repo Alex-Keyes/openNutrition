@@ -179,9 +179,13 @@ export async function foodCategories(db: Db, userId: string) {
 }
 
 // Forms nobody means unless they type them: sorted after the plain food.
-const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chips', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained']
-// Words that mark the everyday version of a food; more of them ranks higher.
-const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 'skinless', 'boneless']
+// Whole words (plural and -d forms too), so "pie" never hits "pieces".
+const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
+// Words that mark the everyday version of a food; more of them ranks higher (English and Swiss German).
+const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 'skinless', 'boneless', 'brewed', 'roh', 'nature', 'naturell']
+// a few foods have an everyday kind that is not a general word: rice is usually white, an egg a whole one
+const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], egg: ['whole'], eggs: ['whole'], ei: ['whole'] }
+const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 export async function searchFoods(db: Db, userId: string, input: SearchInput): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
@@ -210,17 +214,21 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
     where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
     const first = englishFor(tokens[0])[0] ?? tokens[0]
     const unusual = UNUSUAL.filter((w) => !key.includes(w.slice(0, 5)))
-    const staple = STAPLE.filter((w) => !key.includes(w))
+    const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w))
+    // names compared without commas, word by word: "chicken breast" is the start of "Chicken, breast, raw",
+    // and "salmon" is not the start of "Salmonberries"
+    const plain = sql`regexp_replace(${foods.searchText}, ',', '', 'g')`
+    const startsWith = (w: string) => sql`${plain} ~ ${'^' + reEscape(w) + '(s|es)?\\M'}`
     order = [
-      // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats"
-      sql`(case when ${foods.searchText} like ${escapeLike(key) + '%'} then 2 when ${foods.searchText} like ${escapeLike(en) + '%'} then 1 else 0 end) desc`,
       sql`(case when ${allTokens} then 1 else 0 end) desc`,
       // what this person actually eats beats any catalogue guess
       sql`(select count(*) from diary_entries de where de.user_id = ${userId} and de.food_id = ${foods.id} and de.date > current_date - 120) desc`,
-      // the plain food first: "egg whole" means a fresh egg, not egg powder, unless asked for
-      ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')'} then 1 else 0 end) asc`] : []),
+      // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
+      ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`] : []),
+      // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats"
+      sql`(case when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
-      sql`(case when ${foods.searchText} like ${escapeLike(tokens[0]) + '%'} or ${foods.searchText} like ${escapeLike(first) + '%'} then 1 else 0 end) desc`,
+      sql`(case when ${startsWith(tokens[0])} or ${startsWith(first)} then 1 else 0 end) desc`,
       // the everyday form: "chicken" means a raw breast, "oats" rolled, "banana" ripe, not overripe
       ...(staple.length ? [sql`regexp_count(${foods.searchText}, ${'\\m(' + staple.join('|') + ')\\M'}) desc`] : []),
       sql`greatest(word_similarity(${key}, ${foods.searchText}), word_similarity(${en}, ${foods.searchText})) desc`,
@@ -235,9 +243,12 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
     .from(foods)
     .where(and(...where))
     .orderBy(...order)
-    .limit(input.pageSize + 1)
+    .limit(input.pageSize * 2 + 1)
     .offset((input.page - 1) * input.pageSize)
-  return { items: rows.slice(0, input.pageSize), hasMore: rows.length > input.pageSize }
+  // the same food from three USDA datasets ("Broccoli, raw" x3) shows once, the best-ranked copy
+  const seen = new Set<string>()
+  const unique = key ? rows.filter((f) => (seen.has(f.searchText) ? false : (seen.add(f.searchText), true))) : rows
+  return { items: unique.slice(0, input.pageSize), hasMore: unique.length > input.pageSize }
 }
 
 export async function rememberSearch(db: Db, userId: string, q: string) {
