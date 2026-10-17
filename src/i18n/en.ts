@@ -296,6 +296,8 @@ const en = {
   'allergen.molluscs': "molluscs",
   'meal.ofGoal': "{v} of {goal}",
   'meal.budget': "{goal} to spend",
+  'meal.usuallyWith': "usually with {name} · {amount}",
+  'meal.added': "{name} added",
   'plan.next3': 'Next 3 days',
   'plan.next7': 'Next 7 days',
   'plan.empty': 'Nothing planned yet',

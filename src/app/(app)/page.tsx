@@ -85,6 +85,18 @@ export default function TodayPage() {
   const relative = date === today || date === addDays(today, -1) || date === addDays(today, 1)
   const planned = date > today
   const [planOpen, setPlanOpen] = useState(false)
+  // "usually with": the coffee that always comes with the toast, one tap away
+  const hasFood = !!day.data?.meals.some((m) => m.entries.some((e) => e.foodId))
+  const comp = useApi<{ meals: Record<string, { foodId: string; name: string; amount: number; unit: string; energy: number | null; with: string }[]> }>(hasFood ? `/api/v1/diary/companions?date=${date}` : null)
+  async function addCompanion(slot: string, c: { foodId: string; name: string; amount: number; unit: string }) {
+    try {
+      await api('/api/v1/diary/entries', { body: { date, mealSlot: slot, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' } })
+      invalidate('/api/v1/diary', '/api/v1/analytics/')
+      toast(t('meal.added', { name: c.name }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   // with a meal split, each meal shows its share of the day's energy
   const split = user.settings.mealSplit
   const mealGoal = (id: string) => (split?.enabled && split.pct[id] && tg?.energy ? Math.round((tg.energy * split.pct[id]) / 100) : null)
@@ -301,6 +313,16 @@ export default function TodayPage() {
               <span className="lrow-v num">{e.nutrients.energy !== undefined ? fmt.energyNum(e.nutrients.energy) : <span className="miss">?</span>}</span>
             </button>
             </SwipeRow>
+          ))}
+          {comp.data?.meals[m.id]?.map((c) => (
+            <button key={c.foodId} className="lrow tap meal-again" onClick={() => void addCompanion(m.id, c)}>
+              <span className="meal-again-i" aria-hidden="true"><Icon name="plus" /></span>
+              <span className="lrow-m">
+                <span className="lrow-t truncate">{c.name}</span>
+                <span className="lrow-s truncate">{t('meal.usuallyWith', { name: c.with.split(',')[0], amount: c.unit === 'g' || c.unit === 'ml' ? fmt.grams(c.amount, c.unit) : `${fmt.num(c.amount)} ×` })}</span>
+              </span>
+              {c.energy !== null && <span className="lrow-v num muted">{fmt.energy(c.energy)}</span>}
+            </button>
           ))}
         </section>
       ))}

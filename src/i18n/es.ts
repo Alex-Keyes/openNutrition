@@ -297,6 +297,8 @@ const es: Record<MessageKey, string> = {
   'allergen.molluscs': "moluscos",
   'meal.ofGoal': "{v} de {goal}",
   'meal.budget': "{goal} por gastar",
+  'meal.usuallyWith': "sueles tomarlo con {name} · {amount}",
+  'meal.added': "{name} añadido",
   'plan.next3': 'Próximos 3 días',
   'plan.next7': 'Próximos 7 días',
   'plan.empty': 'Nada planificado todavía',
