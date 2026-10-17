@@ -741,6 +741,7 @@ const es: Record<MessageKey, string> = {
   'welcome.when.none': 'Cuando sea',
   'welcome.done.title': 'Todo listo',
   'welcome.done.sub': 'Registra tu primera comida y mira cómo se llenan los anillos.',
+  'welcome.import': '¿Vienes de otra app? Importa tu historial',
   'welcome.done.targets': '{kcal} y {p} g de proteína al día',
   'welcome.done.meals': '{n} comidas en tu diario',
   'welcome.done.supps': '{n} suplementos en tu lista',

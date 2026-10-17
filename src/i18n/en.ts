@@ -740,6 +740,7 @@ const en = {
   'welcome.when.none': 'Any time',
   'welcome.done.title': 'You\'re all set',
   'welcome.done.sub': 'Log your first meal and watch the rings fill up.',
+  'welcome.import': 'Coming from another app? Import your history',
   'welcome.done.targets': '{kcal} and {p} g protein a day',
   'welcome.done.meals': '{n} meals in your diary',
   'welcome.done.supps': '{n} supplements in your stack',

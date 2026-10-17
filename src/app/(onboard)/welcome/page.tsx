@@ -408,7 +408,10 @@ export default function WelcomePage() {
 
       <div className="wz-foot">
         {step === 'done' ? (
-          <button className="btn primary" onClick={() => router.replace('/')}>{t('welcome.start')}</button>
+          <>
+            <button className="btn primary" onClick={() => router.replace('/')}>{t('welcome.start')}</button>
+            <button className="btn plain mt-1" onClick={() => router.replace('/settings/import')}>{t('welcome.import')}</button>
+          </>
         ) : step === 'supps' ? (
           <button className="btn primary" onClick={finish} disabled={busy}>{busy ? t('common.loading') : t('welcome.finish')}</button>
         ) : step === 'result' && steps === TARGETS_ONLY ? (

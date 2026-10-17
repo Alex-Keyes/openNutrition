@@ -741,6 +741,7 @@ const de: Record<MessageKey, string> = {
   'welcome.when.none': 'Egal wann',
   'welcome.done.title': 'Alles bereit',
   'welcome.done.sub': 'Erfass deine erste Mahlzeit und schau zu, wie sich die Ringe füllen.',
+  'welcome.import': 'Von einer anderen App? Verlauf importieren',
   'welcome.done.targets': '{kcal} und {p} g Protein pro Tag',
   'welcome.done.meals': '{n} Mahlzeiten im Tagebuch',
   'welcome.done.supps': '{n} Supplements im Stack',
