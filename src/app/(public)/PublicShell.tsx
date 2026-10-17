@@ -3,13 +3,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Icon from '@/components/Icon'
 import { goBack } from '@/lib/client/format'
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { translator, type T } from '@/i18n'
 import { Mark } from '@/components/Logo'
 
 export function useBrowserT(): T {
   const locale = useSyncExternalStore(() => () => {}, () => (navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en'), () => 'en')
-  return translator(locale)
+  // the same function for the same language, so effects that use it do not re-run every render
+  return useMemo(() => translator(locale), [locale])
 }
 
 export function PublicShell({ title, children }: { title: string; children: ReactNode }) {

@@ -13,9 +13,15 @@ test('share with a coach, read-only', async ({ page, browser }) => {
   const link = await page.getByLabel('Share with a coach').inputValue()
   expect(link).toMatch(/\/share#on_/)
   const coach = await browser.newPage()
+  let calls = 0
+  coach.on('request', (req) => {
+    if (req.url().includes('/api/v1/share')) calls++
+  })
   await coach.goto(link)
   await expect(coach.getByRole('heading', { name: "Lifter's progress" })).toBeVisible()
   await coach.locator('button.lrow', { hasText: /900/ }).click()
   await expect(coach.getByText('Steak and potatoes')).toBeVisible()
+  await coach.waitForTimeout(1500)
+  expect(calls).toBe(1) // loads once, no request loop
   await coach.close()
 })

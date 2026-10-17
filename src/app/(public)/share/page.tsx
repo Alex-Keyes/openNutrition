@@ -21,6 +21,7 @@ export default function SharePage() {
   const [data, setData] = useState<CoachView | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  // one load per link; `t` is stable per language (useBrowserT memoises it)
   useEffect(() => {
     if (!token) return
     const to = iso(new Date())
