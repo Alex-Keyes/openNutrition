@@ -21,6 +21,8 @@ beforeAll(async () => {
     base({ sourceId: 'e', name: 'Egg, whole, raw', nutrients: { energy: 143 }, servings: [{ id: 'p1', label: '1 large', quantity: 50, unit: 'g' }] }),
     base({ sourceId: 'b', name: 'Bananas, ripe and slightly ripe, raw', nutrients: { energy: 89 }, servings: [{ id: 'p2', label: '1 medium', quantity: 118, unit: 'g' }] }),
     base({ sourceId: 's', name: 'Yogurt, Greek, plain, nonfat', nutrients: { energy: 59 } }),
+    base({ sourceId: 'r1', name: 'Rice, white, long-grain, raw', nutrients: { energy: 365 } }),
+    base({ sourceId: 'r2', name: 'Rice, white, long-grain, cooked', nutrients: { energy: 130 } }),
   ])
 })
 afterAll(() => h.close())
@@ -38,5 +40,10 @@ describe('describe your meal', () => {
     expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
     expect(rock.food).toBeNull()
+  })
+  it('a described plate means cooked rice, unless it says raw', async () => {
+    const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '150 g rice, 80 g raw rice' } })
+    expect(r.json.items[0].food.name).toBe('Rice, white, long-grain, cooked')
+    expect(r.json.items[1].food.name).toBe('Rice, white, long-grain, raw')
   })
 })

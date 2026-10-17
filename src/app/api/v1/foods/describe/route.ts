@@ -8,6 +8,6 @@ export const POST = route(async (req) => {
   const { db, user } = await withUser(req)
   const { text } = await body(req, z.object({ text: z.string().trim().min(2).max(1000) }))
   const items = []
-  for (const line of splitMeal(text)) items.push(await matchLine(db, user.id, line))
+  for (const line of splitMeal(text)) items.push(await matchLine(db, user.id, line, { plate: true }))
   return json({ items })
 })
