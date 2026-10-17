@@ -20,7 +20,8 @@ export const DEFAULT_DAY_TARGETS: DayTargetsConf = { enabled: false, source: 'we
  */
 export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | undefined, training: boolean | null, perWeek: number): { targets: MacroTargets | null; delta: number } {
   if (!t || !conf?.enabled || training === null || t.energy === undefined || perWeek <= 0 || perWeek >= 7) return { targets: t, delta: 0 }
-  const delta = Math.round(training ? conf.extraKcal : -(conf.extraKcal * perWeek) / (7 - perWeek))
+  // rest days never drop below three quarters of the base target, however many training days there are
+  const delta = Math.round(training ? conf.extraKcal : -Math.min((conf.extraKcal * perWeek) / (7 - perWeek), t.energy * 0.25))
   const out: MacroTargets = { ...t, energy: t.energy + delta }
   if (t.carbohydrate !== undefined) out.carbohydrate = Math.max(0, Math.round(t.carbohydrate + delta / 4))
   return { targets: out, delta }
@@ -42,7 +43,7 @@ export function isTrainingDay(conf: DayTargetsConf, date: string, og?: { done: S
 
 /** How many training days a week the balancing assumes. */
 export function trainingPerWeek(conf: DayTargetsConf, og?: { plan: Record<string, string> } | null, fallback = 3): number {
-  if (conf.source === 'weekdays' || !og) return conf.weekdays.length
+  if (conf.source === 'weekdays' || !og) return new Set(conf.weekdays).size
   const planned = Object.values(og.plan)
   if (planned.length >= 7) return Math.round((planned.filter((p) => p !== 'rest').length / planned.length) * 7)
   return fallback

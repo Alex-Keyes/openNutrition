@@ -112,6 +112,9 @@ export function parseDate(v: string, dayFirst: boolean): string | null {
   else if ((r = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) [m, d, y] = dayFirst ? [+r[2], +r[1], +r[3]] : [+r[1], +r[2], +r[3]]
   else return null
   if (m < 1 || m > 12 || d < 1 || d > 31 || y < 1990 || y > 2100) return null
+  // 31.02. does not exist: the date has to survive a round trip
+  const t = new Date(Date.UTC(y, m - 1, d))
+  if (t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null
   return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 }
 

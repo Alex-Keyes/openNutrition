@@ -5,10 +5,12 @@ import { POST as add } from '@/app/api/v1/diary/entries/route'
 import { POST as weigh } from '@/app/api/v1/body-weights/route'
 import { GET as getTargets, PUT as putTargets } from '@/app/api/v1/me/targets/route'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
+import { eq } from 'drizzle-orm'
+import { checkIns } from '@/db/schema'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
-const TODAY = '2026-10-17'
+const TODAY = new Date().toISOString().slice(0, 10)
 const day = (n: number) => new Date(Date.parse(TODAY + 'T12:00:00Z') - n * 86_400_000).toISOString().slice(0, 10)
 
 beforeAll(async () => {
@@ -23,7 +25,7 @@ describe('weekly check-in', () => {
   it('waits for data and says what is missing', async () => {
     const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
     expect(r.status).toBe(200)
-    expect(r.json).toMatchObject({ ready: false, due: false, proposal: null, missing: { completeDays: 7, weighIns: 2 } })
+    expect(r.json).toMatchObject({ ready: false, due: false, proposal: null, missing: { completeDays: 7, weighIns: 3 } })
   })
 
   it('finds a higher burn than the guess when eating 2000 kcal still loses 0.7 kg a week, and proposes more food', async () => {
@@ -54,19 +56,25 @@ describe('weekly check-in', () => {
     const after = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
     expect(after.json.due).toBe(false)
     expect(after.json.history).toHaveLength(1)
-    expect((await call(state, 'GET', `/x?date=${day(-7)}`, { cookie: alice.cookie })).json.due).toBe(true)
+    // accepting twice on the same day would move the targets again on the same data
+    expect((await call(decide, 'POST', '/x', { cookie: alice.cookie, body: { action: 'accept', date: TODAY } })).status).toBe(409)
+    // a week later it is due again
+    await h.db.update(checkIns).set({ date: day(7) }).where(eq(checkIns.userId, alice.id))
+    expect((await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })).json.due).toBe(true)
   })
 
-  it('skip records the week without touching targets; edit needs numbers', async () => {
+  it('skip records the week without touching targets; edit needs numbers; far-off dates are not trusted', async () => {
     const t0 = (await call(getTargets, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })).json.current
-    expect((await call(decide, 'POST', '/x', { cookie: alice.cookie, body: { action: 'skip', date: day(-7) } })).json.checkIn.status).toBe('skipped')
+    expect((await call(decide, 'POST', '/x', { cookie: alice.cookie, body: { action: 'skip', date: TODAY } })).json.checkIn.status).toBe('skipped')
     expect((await call(getTargets, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })).json.current).toEqual(t0)
-    expect((await call(decide, 'POST', '/x', { cookie: alice.cookie, body: { action: 'edit', date: day(-14) } })).status).toBe(400)
+    expect((await call(decide, 'POST', '/x', { cookie: alice.cookie, body: { action: 'edit', date: TODAY } })).status).toBe(400)
+    const far = await call(decide, 'POST', '/x', { cookie: alice.cookie, body: { action: 'skip', date: '2099-01-01' } })
+    expect(far.json.checkIn.date).toBe(TODAY)
   })
 
   it('aims to hold the goal weight once the trend reaches it', async () => {
     await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { targetWeightKg: 88 } } })
-    const r = await call(state, 'GET', `/x?date=${day(-14)}`, { cookie: alice.cookie })
+    const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
     expect(r.json.pace).toEqual({ kgPerWeek: 0, reached: true })
   })
 })

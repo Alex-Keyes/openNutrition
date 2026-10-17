@@ -136,7 +136,7 @@ export const updateMeSchema = z.object({
       gettingStartedDone: z.boolean().optional(),
       logReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
       fasting: z.object({ enabled: z.boolean(), goalHours: z.number().min(8).max(72), startedAt: z.iso.datetime().nullable(), past: z.array(z.object({ start: z.iso.datetime(), end: z.iso.datetime() })).max(14) }).optional(),
-      dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'opengym']), weekdays: z.array(z.number().int().min(0).max(6)).max(7), extraKcal: z.number().int().min(50).max(1000) }).optional(),
+      dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'opengym']), weekdays: z.array(z.number().int().min(0).max(6)).max(7).transform((w) => [...new Set(w)]), extraKcal: z.number().int().min(50).max(1000) }).optional(),
       checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional() }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),

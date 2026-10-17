@@ -81,3 +81,11 @@ describe('meal mapping', () => {
     expect(mapMeal(null, [{ id: 'm1', name: 'Morgen' }, { id: 'm2', name: 'Abend' }])).toBe('m2')
   })
 })
+
+describe('impossible dates', () => {
+  it('are rejected instead of reaching the database', () => {
+    expect(parseDate('31.02.2026', false)).toBeNull()
+    expect(parseDate('2026-04-31', false)).toBeNull()
+    expect(parseDate('29.02.2028', false)).toBe('2028-02-29')
+  })
+})

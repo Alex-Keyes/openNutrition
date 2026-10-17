@@ -29,3 +29,11 @@ describe('training-day targets', () => {
     expect(trainingPerWeek(c, { plan: { a: 'Legs', b: 'rest', c: 'Push', d: 'rest', e: 'Pull', f: 'rest', g: 'rest' } })).toBe(3)
   })
 })
+
+describe('training-day targets: limits', () => {
+  it('rest days never drop below three quarters of the base, and repeated weekdays count once', () => {
+    const r = adjustForDay({ energy: 2000, carbohydrate: 200 }, { enabled: true, source: 'weekdays', weekdays: [1, 2, 3, 4, 5, 6], extraKcal: 1000 }, false, 6)
+    expect(r.targets!.energy).toBe(1500)
+    expect(trainingPerWeek({ enabled: true, source: 'weekdays', weekdays: [1, 1, 1], extraKcal: 200 })).toBe(1)
+  })
+})

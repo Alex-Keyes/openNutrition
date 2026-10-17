@@ -88,24 +88,28 @@ export async function runImport(db: Db, user: User, files: ImportFile[]) {
     duplicates: foods.length - newFoods.length + weights.length - newWeights.length,
     ...range([...newFoods.map((f) => f.date), ...newWeights.map((w) => w.date)]),
   }
-  const [run] = await db.insert(userImports).values({ userId: user.id, app, fileNames: parsed.map((p) => p.file.slice(0, 120)), stats }).returning()
-  const attribution = `Imported from ${appName(app)}`
-  for (let i = 0; i < newFoods.length; i += 500) {
-    const chunk = newFoods.slice(i, i + 500)
-    await db.insert(diaryEntries).values(
-      chunk.map((f) => {
-        const snapshot: FoodSnapshot = {
-          foodId: null, recipeId: null, source: `import:${app}`, sourceId: null, name: f.name, brand: null, basisUnit: 'serving', nutrients: f.nutrients, flags: {}, density: null,
-          servings: [{ id: 'entry', label: f.amount ?? 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry', packageQuantity: null, license: null, attribution, capturedFrom: null,
-        }
-        return { userId: user.id, date: f.date, mealSlot: mapMeal(f.meal, user.settings.mealSlots), sourceKind: 'import' as const, name: f.name, amount: 1, unit: 'serving:entry', nutrients: f.nutrients, nutrientFlags: {}, snapshot, note: f.amount, importId: run.id }
-      }),
-    )
-  }
-  for (let i = 0; i < newWeights.length; i += 500) {
-    await db.insert(bodyWeights).values(newWeights.slice(i, i + 500).map((w) => ({ userId: user.id, date: w.date, weightKg: w.kg, importId: run.id })))
-  }
-  return run
+  // all or nothing: a file that fails half way leaves no partial import behind
+  return db.transaction(async (txRaw) => {
+    const tx = txRaw as unknown as Db
+    const [run] = await tx.insert(userImports).values({ userId: user.id, app, fileNames: parsed.map((p) => p.file.slice(0, 120)), stats }).returning()
+    const attribution = `Imported from ${appName(app)}`
+    for (let i = 0; i < newFoods.length; i += 500) {
+      const chunk = newFoods.slice(i, i + 500)
+      await tx.insert(diaryEntries).values(
+        chunk.map((f) => {
+          const snapshot: FoodSnapshot = {
+            foodId: null, recipeId: null, source: `import:${app}`, sourceId: null, name: f.name, brand: null, basisUnit: 'serving', nutrients: f.nutrients, flags: {}, density: null,
+            servings: [{ id: 'entry', label: f.amount ?? 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry', packageQuantity: null, license: null, attribution, capturedFrom: null,
+          }
+          return { userId: user.id, date: f.date, mealSlot: mapMeal(f.meal, user.settings.mealSlots), sourceKind: 'import' as const, name: f.name, amount: 1, unit: 'serving:entry', nutrients: f.nutrients, nutrientFlags: {}, snapshot, note: f.amount, importId: run.id }
+        }),
+      )
+    }
+    for (let i = 0; i < newWeights.length; i += 500) {
+      await tx.insert(bodyWeights).values(newWeights.slice(i, i + 500).map((w) => ({ userId: user.id, date: w.date, weightKg: w.kg, importId: run.id })))
+    }
+    return run
+  })
 }
 
 export async function listImports(db: Db, userId: string) {

@@ -1,4 +1,4 @@
-import { filesFromForm, listImports, previewImport, runImport } from '@/modules/imports/service'
+import { filesFromForm, listImports, MAX_FILE_BYTES, MAX_FILES, previewImport, runImport } from '@/modules/imports/service'
 import { withUser } from '@/server/api'
 import { HttpError, json, limit, route } from '@/server/http'
 import { LIMITS } from '@/server/ratelimit'
@@ -12,6 +12,8 @@ export const GET = route(async (req) => {
 export const POST = route(async (req) => {
   const { db, user } = await withUser(req)
   limit('import', user.id, LIMITS.upload)
+  // refuse oversized bodies before anything is buffered
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_FILES * MAX_FILE_BYTES + 1024 * 1024) throw new HttpError(413, 'too_large', 'The upload is too large')
   let form: FormData
   try {
     form = await req.formData()

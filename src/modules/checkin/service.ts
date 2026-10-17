@@ -86,7 +86,7 @@ export async function checkInState(db: Db, user: User, today: string) {
   const proposal = ready ? proposeTargets({ tdee: est.tdee, trendKg: trendKg!, kgPerWeek: pace.kgPerWeek, current, floor: floorFor(user) }) : null
   // what is still missing before the first estimate, in plain numbers
   const recent = days.slice(-21)
-  const missing = ready ? null : { completeDays: Math.max(0, 7 - recent.filter((d) => d.intake !== undefined).length), weighIns: Math.max(0, 2 - recent.filter((d) => d.weightKg !== undefined).length) }
+  const missing = ready ? null : { completeDays: Math.max(0, 7 - recent.filter((d) => d.intake !== undefined).length), weighIns: Math.max(0, 3 - recent.filter((d) => d.weightKg !== undefined).length) }
   return {
     today,
     ready,
@@ -115,6 +115,8 @@ export async function decideCheckIn(db: Db, user: User, today: string, input: z.
   const state = await checkInState(db, user, today)
   if (!state.ready || !state.proposal) throw new HttpError(409, 'not_ready', 'Not enough data for a check-in yet')
   if (input.action === 'edit' && !input.targets) throw new HttpError(400, 'targets_required', 'Send the edited targets')
+  // once a day: accepting twice would move the targets halfway again on the same data
+  if (input.action !== 'skip' && state.last?.date === today && state.last.status !== 'skipped') throw new HttpError(409, 'already_checked_in', 'You already checked in today')
   const { energy, protein, carbohydrate, fat } = state.proposal
   const proposed: MacroTargets = { energy, protein, carbohydrate, fat }
   const applied: MacroTargets | null = input.action === 'accept' ? proposed : input.action === 'edit' ? input.targets! : null

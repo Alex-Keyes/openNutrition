@@ -9,6 +9,7 @@ export const POST = route(async (req) => {
   const { db, user } = await withUser(req)
   limit('ai-analyze', user.id, LIMITS.aiAnalyze)
   const max = config().MAX_UPLOAD_MB * 1048576
+  if (Number(req.headers.get('content-length') ?? 0) > max + 64 * 1024) throw new HttpError(413, 'too_large', `The photo is larger than ${config().MAX_UPLOAD_MB} MB`)
   let form: FormData
   try {
     form = await req.formData()

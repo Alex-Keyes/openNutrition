@@ -4,7 +4,12 @@ import { withUser } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 // the client says which day it is where the person lives; the server only checks the format
-const day = (req: Request, fallback?: string) => z.iso.date().catch(new Date().toISOString().slice(0, 10)).parse(new URL(req.url).searchParams.get('date') ?? fallback)
+// the client says which day it is where the person lives; within a day of the server's date
+const day = (req: Request, fallback?: string) => {
+  const server = new Date().toISOString().slice(0, 10)
+  const d = z.iso.date().catch(server).parse(new URL(req.url).searchParams.get('date') ?? fallback)
+  return Math.abs(Date.parse(d) - Date.parse(server)) <= 86_400_000 * 1.5 ? d : server
+}
 
 /** The expenditure estimate, the proposal for this week and past check-ins. */
 export const GET = route(async (req) => {
