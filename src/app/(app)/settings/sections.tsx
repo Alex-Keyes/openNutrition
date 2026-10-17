@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
+import { ImportPage } from './ImportPage'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
@@ -27,6 +28,7 @@ export const PAGES = {
   look: { title: 'settings.theme', icon: 'moon', tint: 'var(--indigo)' },
   photos: { title: 'settings.ai', icon: 'sparkles', tint: 'var(--purple)' },
   data: { title: 'settings.data', icon: 'lock', tint: 'var(--blue)' },
+  import: { title: 'import.title', icon: 'download', tint: 'var(--indigo)' },
   account: { title: 'settings.account', icon: 'person', tint: 'var(--grey)' },
 } as const satisfies Record<string, { title: MessageKey; icon: string; tint: string }>
 export type PageId = keyof typeof PAGES
@@ -61,6 +63,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <PhotosPage />
     case 'data':
       return <DataPage />
+    case 'import':
+      return <ImportPage />
     case 'account':
       return <AccountPage />
   }

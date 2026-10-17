@@ -61,6 +61,7 @@ export default function SettingsPage() {
       </Section>
       <Section>
         <SettingsLink id="data" value={og.data?.linked ? 'openGym' : undefined} />
+        <SettingsLink id="import" value="MyFitnessPal · Cronometer" />
         <Row icon="sparkles" tint="var(--pink, #ff375f)" title={t('settings.rerunSetup')} chevron href="/welcome?from=settings" />
         <Row icon="info" tint="var(--grey)" title={t('settings.about')} chevron href="/about" />
         {user.role === 'admin' && <Row icon="checkCircle" tint="var(--orange)" title={t('settings.moderation')} chevron href="/admin" />}
