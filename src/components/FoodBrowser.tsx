@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import { useApp } from './AppProvider'
 import { SwipeRow } from './SwipeRow'
 import { FoodRow } from './FoodRow'
+import { DescribeSheet } from './DescribeSheet'
 import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import Icon from './Icon'
 import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText, Tip } from './ui'
@@ -44,6 +45,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   const [view, setView] = useState<View>(mode === 'browse' ? 'categories' : 'recent')
   const [selected, setSelected] = useState<{ food: SheetFood; kind: string } | null>(null)
   const [quick, setQuick] = useState(false)
+  const [describing, setDescribing] = useState(false)
   // several foods at once: tap to tick, then one Log button
   const [multi, setMulti] = useState(false)
   const [picked, setPicked] = useState<Food[]>([])
@@ -102,6 +104,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
           {mode === 'log' ? (
             <>
               <Link href={`/photo${qs}`} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="camera" /></span>{t('dash.quick.photo')}</Link>
+              <button onClick={() => setDescribing(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--pink, #ff375f)' } as React.CSSProperties}><Icon name="mic" /></span>{t('describe.short')}</button>
               <button onClick={() => setQuick(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bolt" /></span>{t('add.tab.quick')}</button>
             </>
           ) : (
@@ -156,6 +159,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
         favourite={selected?.food.foodId ? favIds.has(selected.food.foodId) : false}
       />
       <QuickSheet open={quick} onClose={() => setQuick(false)} date={date} meal={meal} />
+      <DescribeSheet open={describing} onClose={() => setDescribing(false)} date={date} meal={meal} />
       {multi && picked.length > 0 && <MultiBar picked={picked} date={date} meal={meal} onDone={() => { setPicked([]); setMulti(false) }} />}
     </>
   )

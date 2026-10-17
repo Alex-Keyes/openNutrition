@@ -540,7 +540,7 @@ button.hm-c { cursor: pointer; }
 .fb-search-i { position: absolute; inset-inline-start: 18px; top: 50%; transform: translateY(-50%); color: var(--label-2); font-size: 18px; pointer-events: none; }
 .fb-clear { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); color: var(--label); display: flex; align-items: center; justify-content: center; font-size: 13px; cursor: pointer; }
 .fb-search input::-webkit-search-cancel-button { display: none; }
-.fb-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.fb-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 14px; }
 .fb-action { display: flex; flex-direction: column; align-items: center; gap: 7px; background: var(--surface); border-radius: var(--r-card); padding: 12px 6px; font-size: 13px; text-align: center; cursor: pointer; transition: transform var(--fast) var(--ease); }
 .fb-action:active { transform: scale(0.97); }
 .fb-action .qa-i { width: 36px; height: 36px; font-size: 19px; border-radius: 10px; }
@@ -691,3 +691,12 @@ body:has(.multi-bar) .app { padding-bottom: calc(170px + var(--sab)); }
 .nutr-row { align-items: flex-start; text-align: start; }
 .nutr-row .bar { margin-top: 7px; }
 .nutr-more { display: block; margin-top: 6px; }
+
+/* describe your meal */
+.desc-in { width: 100%; min-height: 84px; resize: vertical; }
+.desc-row { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; padding: 10px 14px; border-bottom: 0.5px solid var(--sep-op); }
+.desc-row:last-child { border-bottom: 0; }
+.desc-amt { grid-column: 2; display: flex; gap: 8px; align-items: center; }
+.desc-amt .field { padding-block: 6px; }
+.mic-on { color: var(--red); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
