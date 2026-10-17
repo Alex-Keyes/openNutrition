@@ -206,6 +206,10 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const macroSum = macroKcal.protein + macroKcal.carbohydrate + macroKcal.fat
   const share = (k: keyof typeof macroKcal) => (kcal && vals[k] ? Math.round((macroKcal[k] / kcal) * 100) : null)
   const off = kcal && vals.protein && vals.carbohydrate && vals.fat ? Math.round(macroSum - kcal) : null
+  // lifters think in grams of protein per kg of body weight: show it next to the grams
+  const recentW = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(today, -60)}&to=${today}`)
+  const lastKg = recentW.data?.items.length ? recentW.data.items[recentW.data.items.length - 1].weightKg : null
+  const perKg = lastKg && vals.protein ? vals.protein / lastKg : null
   const fromLabel = from === today ? t('common.today') : from === addDays(today, -1) ? t('common.yesterday') : fmt.date(from, { day: 'numeric', month: 'short', year: 'numeric' })
   return (
     <>
@@ -221,6 +225,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
             </label>
           ))}
         </div>
+        {perKg !== null && <div className="sect-f">{t('settings.proteinPerKg', { v: fmt.num(perKg, 1) })}</div>}
         {off !== null && (
           <div className={'sect-f' + (Math.abs(off) > (kcal ?? 0) * 0.08 ? ' !text-[var(--orange)]' : '')}>
             {Math.abs(off) <= (kcal ?? 0) * 0.08 ? t('settings.macrosFit', { kcal: fmt.num(Math.round(macroSum)) }) : t(off > 0 ? 'settings.macrosOver' : 'settings.macrosUnder', { kcal: fmt.num(Math.abs(off)) })}

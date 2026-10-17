@@ -463,6 +463,7 @@ const pt: Record<MessageKey, string> = {
   'dayT.pillRest': 'Dia de descanso: menos {kcal} kcal. A massa pode esperar.',
   'settings.targetsHint': 'Os teus objetivos, a tua decisão. As sugestões do questionário são um ponto de partida, não um conselho médico.',
   'settings.macrosFit': 'Os macros somam {kcal} kcal e batem certo com o objetivo de energia.',
+  'settings.proteinPerKg': 'Proteína: {v} g por kg de peso. Entre 1,6 e 2,2 serve à maioria de quem treina com pesos.',
   'settings.macrosOver': 'Os macros somam mais {kcal} kcal do que o objetivo de energia. Ajustas algum?',
   'settings.macrosUnder': 'Os macros somam menos {kcal} kcal do que o objetivo de energia. Ajustas algum?',
   'settings.targetsFrom': 'Válido a partir de',

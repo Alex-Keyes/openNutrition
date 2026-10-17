@@ -462,6 +462,7 @@ const en = {
   'dayT.pillRest': 'Rest day: {kcal} kcal less. The pasta can wait.',
   'settings.targetsHint': 'Your targets, your call. Suggestions from the setup are a starting point, not medical advice.',
   'settings.macrosFit': 'The macros add up to {kcal} kcal and match the energy goal.',
+  'settings.proteinPerKg': 'Protein: {v} g per kg of body weight. Around 1.6 to 2.2 suits most people who lift.',
   'settings.macrosOver': 'The macros add up to {kcal} kcal more than the energy goal. Adjust one of them?',
   'settings.macrosUnder': 'The macros add up to {kcal} kcal less than the energy goal. Adjust one of them?',
   'settings.targetsFrom': 'Valid from',

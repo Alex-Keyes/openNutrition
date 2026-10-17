@@ -463,6 +463,7 @@ const de: Record<MessageKey, string> = {
   'dayT.pillRest': 'Ruhetag: {kcal} kcal weniger. Die Pasta kann warten.',
   'settings.targetsHint': 'Deine Ziele, deine Entscheidung. Vorschläge aus der Einrichtung sind ein Startpunkt, keine medizinische Beratung.',
   'settings.macrosFit': 'Die Makros ergeben {kcal} kcal und passen zum Energieziel.',
+  'settings.proteinPerKg': 'Protein: {v} g pro kg Körpergewicht. Etwa 1,6 bis 2,2 passt für die meisten, die Gewichte heben.',
   'settings.macrosOver': 'Die Makros ergeben {kcal} kcal mehr als das Energieziel. Eins von beiden anpassen?',
   'settings.macrosUnder': 'Die Makros ergeben {kcal} kcal weniger als das Energieziel. Eins von beiden anpassen?',
   'settings.targetsFrom': 'Gültig ab',
