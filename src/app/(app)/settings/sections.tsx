@@ -130,7 +130,7 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
             {(c.source === 'weekdays' || !og.data?.linked) && (
               <div className="lrow !flex-wrap gap-y-2">
                 <span className="lrow-m"><span className="lrow-t">{t('dayT.days')}</span></span>
-                <div className="chips">
+                <div className="chips !flex-wrap w-full">
                   {WEEKDAYS.map((d) => (
                     <button key={d} className={'chip' + (c.weekdays.includes(d) ? ' on' : '')} aria-pressed={c.weekdays.includes(d)} onClick={() => void set({ weekdays: c.weekdays.includes(d) ? c.weekdays.filter((x) => x !== d) : [...c.weekdays, d] })}>
                       {dayName(d)}
