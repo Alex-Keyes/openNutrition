@@ -199,6 +199,8 @@ body {
 .btn.sm .icn { font-size: 16px; }
 .btn.xs { padding: 5px 10px; width: auto; font-size: 13px; border-radius: 7px; gap: 4px; }
 .btn:disabled { opacity: 0.32; pointer-events: none; }
+/* a faded green button reads as "still loading": disabled primary goes plain grey instead */
+.btn.primary:disabled { opacity: 1; background: var(--surface-3); color: var(--label-3); }
 
 .iconbtn { width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--surface); color: var(--label); display: flex; align-items: center; justify-content: center; font-size: 18px; transition: background var(--fast), transform var(--fast); position: relative; cursor: pointer; }
 .iconbtn::before { content: ''; position: absolute; inset: -6px; }
@@ -476,9 +478,9 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .hm-grid { display: flex; gap: 3px; }
 .hm-col { display: flex; flex-direction: column; gap: 3px; }
 .hm-c { width: 11px; height: 11px; border-radius: 3px; background: var(--surface-2); flex: none; padding: 0; }
-.hm-c.l1 { background: color-mix(in srgb, var(--acc) 30%, var(--surface-2)); }
-.hm-c.l2 { background: color-mix(in srgb, var(--acc) 55%, var(--surface-2)); }
-.hm-c.l3 { background: color-mix(in srgb, var(--acc) 78%, var(--surface-2)); }
+.hm-c.l1 { background: color-mix(in srgb, var(--acc) 38%, var(--surface-2)); }
+.hm-c.l2 { background: color-mix(in srgb, var(--acc) 62%, var(--surface-2)); }
+.hm-c.l3 { background: color-mix(in srgb, var(--acc) 82%, var(--surface-2)); }
 .hm-c.l4 { background: var(--acc); }
 .hm-c.over { background: var(--orange); }
 .hm-c.today { box-shadow: 0 0 0 1.5px var(--acc); }
