@@ -6,6 +6,7 @@ import type { Db } from '@/db'
 import {
   aiAnalyses,
   apiTokens,
+  bodyMeasurements,
   bodyWeights,
   diaryEntries,
   favouriteFoods,
@@ -271,6 +272,7 @@ export async function exportUserData(db: Db, user: User) {
     supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),
     supplementIntakes: await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(supplementIntakes.date),
     bodyWeights: await db.select().from(bodyWeights).where(eq(bodyWeights.userId, uid)).orderBy(bodyWeights.date),
+    bodyMeasurements: await db.select().from(bodyMeasurements).where(eq(bodyMeasurements.userId, uid)).orderBy(bodyMeasurements.date),
     aiAnalyses: (await db.select().from(aiAnalyses).where(eq(aiAnalyses.userId, uid))).map(({ imagePath: _p, ...a }) => a),
     recentSearches: await db.select().from(recentSearches).where(eq(recentSearches.userId, uid)),
     apiTokens: (await db.select().from(apiTokens).where(eq(apiTokens.userId, uid))).map(({ tokenHash: _h, ...t }) => t),

@@ -2,9 +2,10 @@
 // one entry (and say so); a day whose energy total is a lower bound is marked incomplete.
 
 import { and, asc, eq, gte, lte } from 'drizzle-orm'
+import { MEASURE_KINDS } from '@/lib/measurements'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { bodyWeights, diaryEntries, supplementIntakes, userSupplements } from '@/db/schema'
+import { bodyMeasurements, bodyWeights, diaryEntries, supplementIntakes, userSupplements } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
@@ -261,6 +262,33 @@ export async function deleteWeight(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('weight')
   const r = await db.delete(bodyWeights).where(and(eq(bodyWeights.id, id), eq(bodyWeights.userId, userId))).returning({ id: bodyWeights.id })
   if (!r.length) throw notFound('weight')
+}
+
+export const measurementSchema = z
+  .object({ date: z.iso.date(), kind: z.enum(MEASURE_KINDS), value: z.number().positive().max(400) })
+  .refine((m) => m.kind !== 'bodyFat' || m.value <= 75, { message: 'Body fat is a percentage', path: ['value'] })
+
+export async function upsertMeasurement(db: Db, userId: string, input: z.infer<typeof measurementSchema>) {
+  const [row] = await db
+    .insert(bodyMeasurements)
+    .values({ userId, ...input })
+    .onConflictDoUpdate({ target: [bodyMeasurements.userId, bodyMeasurements.date, bodyMeasurements.kind], set: { value: input.value } })
+    .returning({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
+  return row
+}
+
+export async function listMeasurements(db: Db, userId: string, from: string, to: string) {
+  return db
+    .select({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
+    .from(bodyMeasurements)
+    .where(and(eq(bodyMeasurements.userId, userId), gte(bodyMeasurements.date, from), lte(bodyMeasurements.date, to)))
+    .orderBy(asc(bodyMeasurements.date), asc(bodyMeasurements.kind))
+}
+
+export async function deleteMeasurement(db: Db, userId: string, id: string) {
+  if (!z.uuid().safeParse(id).success) throw notFound('measurement')
+  const r = await db.delete(bodyMeasurements).where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId))).returning({ id: bodyMeasurements.id })
+  if (!r.length) throw notFound('measurement')
 }
 
 export function parseRange(params: URLSearchParams) {

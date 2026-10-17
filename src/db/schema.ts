@@ -578,6 +578,20 @@ export const bodyWeights = pgTable(
   (t) => [uniqueIndex('body_weights_user_date_uq').on(t.userId, t.date)],
 )
 
+/** Tape measurements and body fat: one value per kind and day, centimetres (or percent for body fat). */
+export const bodyMeasurements = pgTable(
+  'body_measurements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    kind: text('kind', { enum: ['waist', 'hips', 'chest', 'neck', 'arm', 'thigh', 'bodyFat'] }).notNull(),
+    value: real('value').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('body_measurements_user_date_kind_uq').on(t.userId, t.date, t.kind)],
+)
+
 /** A linked openGym account: its server and the session token its pairing code was redeemed for. */
 export const opengymLinks = pgTable('opengym_links', {
   userId: uuid('user_id')
