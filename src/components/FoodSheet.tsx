@@ -28,6 +28,7 @@ export interface SheetFood {
   imageUrl?: string | null
   imageLicense?: string | null
   qualityFlags?: string[]
+  scores?: { nutriscore?: string; nova?: number }
   status?: string
   completeness?: number
   ingredientsText?: string | null
@@ -56,6 +57,7 @@ export function sheetFoodFromFood(f: Food): SheetFood {
     imageUrl: f.imageUrl,
     imageLicense: f.imageLicense,
     qualityFlags: f.qualityFlags,
+    scores: f.scores,
     status: f.status,
     completeness: f.completeness,
     ingredientsText: f.ingredientsText,
@@ -269,6 +271,12 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         <div className="min-w-0 flex-1">
           <h3 className="!mb-0.5 leading-tight">{food.name}</h3>
           <div className="small muted truncate">{[food.brand, t(`source.${food.source}` as MessageKey) ?? food.source].filter(Boolean).join(' · ')}</div>
+          {(food.scores?.nutriscore || food.scores?.nova) && (
+            <div className="flex gap-1.5 mt-1.5">
+              {food.scores.nutriscore && <span className={`score-badge ns-${food.scores.nutriscore}`} title={t('scores.nutriscoreHint')}>Nutri-Score {food.scores.nutriscore.toUpperCase()}</span>}
+              {food.scores.nova && <span className={`score-badge nova-${food.scores.nova}`} title={t('scores.novaHint')}>NOVA {food.scores.nova} · {t(`scores.nova.${food.scores.nova}` as MessageKey)}</span>}
+            </div>
+          )}
         </div>
         {food.foodId && (
           <button className="iconbtn !bg-surface" onClick={toggleFav} aria-pressed={fav} aria-label={fav ? t('food.unfavourite') : t('food.favourite')}>

@@ -225,6 +225,8 @@ export const foods = pgTable(
     sourceUrl: text('source_url'),
     language: text('language'),
     completeness: real('completeness').notNull().default(0),
+    /** Nutri-Score / NOVA from the source, when it has them */
+    scores: jsonb('scores').$type<{ nutriscore?: string; nova?: number }>().notNull().default({}),
     qualityFlags: jsonb('quality_flags').$type<string[]>().notNull().default([]),
     status: text('status', { enum: ['active', 'pending', 'rejected'] }).notNull().default('active'),
     /** Set for user contributions; pending records are visible to their author only. */

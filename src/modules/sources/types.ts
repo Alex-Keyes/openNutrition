@@ -41,6 +41,8 @@ export interface NormalizedFood {
   language: string | null
   qualityFlags: string[]
   synonyms?: string[]
+  /** label scores from the source (Open Food Facts) */
+  scores?: { nutriscore?: string; nova?: number }
   sourceUpdatedAt: Date | null
 }
 

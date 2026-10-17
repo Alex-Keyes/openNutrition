@@ -39,6 +39,7 @@ export interface Food {
   basisUnit: 'g' | 'ml' | 'serving'
   nutrients: NutrientMap
   nutrientFlags: NutrientFlags
+  scores?: { nutriscore?: string; nova?: number }
   density: number | null
   servings: Serving[]
   defaultServingId: string | null

@@ -9,6 +9,11 @@ import { normalizeDsldLabel } from '@/modules/sources/dsld'
 const fixture = (f: string) => JSON.parse(readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8'))
 
 describe('Open Food Facts normalisation', () => {
+  it('keeps Nutri-Score and NOVA when Open Food Facts has them, and only valid ones', () => {
+    const p = fixture('off-3017620422003.json').product
+    expect(normalizeOffProduct({ ...p, nutriscore_grade: 'E', nova_group: 4 })!.scores).toEqual({ nutriscore: 'e', nova: 4 })
+    expect(normalizeOffProduct({ ...p, nutriscore_grade: 'unknown', nova_group: '7' })!.scores).toEqual({})
+  })
   it('maps a solid product per 100 g with provenance and licence', () => {
     const f = normalizeOffProduct(fixture('off-3017620422003.json').product)!
     expect(f.source).toBe('off')

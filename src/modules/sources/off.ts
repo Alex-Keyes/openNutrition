@@ -56,6 +56,17 @@ const OFF_MAP: Record<string, [NutrientCode, number]> = {
   caffeine: ['caffeine', 1e3],
 }
 
+/** Nutri-Score (a to e) and NOVA processing group (1 to 4) as Open Food Facts computed them. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function offScores(p: any): { nutriscore?: string; nova?: number } {
+  const out: { nutriscore?: string; nova?: number } = {}
+  const g = typeof p.nutriscore_grade === 'string' ? p.nutriscore_grade.toLowerCase() : ''
+  if (/^[a-e]$/.test(g)) out.nutriscore = g
+  const n = Number(p.nova_group)
+  if (Number.isInteger(n) && n >= 1 && n <= 4) out.nova = n
+  return out
+}
+
 export const OFF_FIELDS = [
   'code',
   'product_name',
@@ -77,6 +88,8 @@ export const OFF_FIELDS = [
   'ingredients_text',
   'last_modified_t',
   'lang',
+  'nutriscore_grade',
+  'nova_group',
 ].join(',')
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -180,6 +193,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`,
     language: typeof p.lang === 'string' ? p.lang : null,
     qualityFlags: quality,
+    scores: offScores(p),
     sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null,
   }
 }
