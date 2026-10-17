@@ -618,6 +618,8 @@ const en = {
   'settings.exportCsvDiary': 'Food diary as CSV (spreadsheets love it)',
   'settings.exportCsvWeights': 'Weigh-ins as CSV',
   'settings.exportCsvIntakes': 'Supplement intakes as CSV',
+  'settings.exportCsvMeasurements': "Measurements as CSV",
+  'settings.exportCsvNotes': "Day notes as CSV",
   'settings.sessions': 'Signed-in devices',
   'settings.signOutOthers': 'Sign out other devices',
   'settings.password': 'Change password',

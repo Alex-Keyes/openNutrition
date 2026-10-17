@@ -863,6 +863,8 @@ function DataPage() {
         <Row icon="download" tint="var(--green)" title={t('settings.exportCsvDiary')} href="/api/v1/me/export?format=csv&kind=diary" />
         <Row icon="download" tint="var(--green)" title={t('settings.exportCsvWeights')} href="/api/v1/me/export?format=csv&kind=weights" />
         <Row icon="download" tint="var(--green)" title={t('settings.exportCsvIntakes')} href="/api/v1/me/export?format=csv&kind=intakes" />
+        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvMeasurements')} href="/api/v1/me/export?format=csv&kind=measurements" />
+        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvNotes')} href="/api/v1/me/export?format=csv&kind=notes" />
         <Row icon="shield" tint="var(--teal)" title={t('settings.privacy')} chevron href="/privacy" />
       </Section>
       <CoachShare />

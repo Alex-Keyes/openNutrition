@@ -619,6 +619,8 @@ const fr: Record<MessageKey, string> = {
   'settings.exportCsvDiary': 'Journal alimentaire en CSV (les tableurs adorent)',
   'settings.exportCsvWeights': 'Pesées en CSV',
   'settings.exportCsvIntakes': 'Prises de compléments en CSV',
+  'settings.exportCsvMeasurements': "Mensurations en CSV",
+  'settings.exportCsvNotes': "Notes du jour en CSV",
   'settings.sessions': 'Appareils connectés',
   'settings.signOutOthers': 'Déconnecter les autres appareils',
   'settings.password': 'Changer le mot de passe',

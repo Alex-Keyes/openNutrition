@@ -4,6 +4,8 @@ import { GET as exportMe } from '@/app/api/v1/me/export/route'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
 import { POST as weigh } from '@/app/api/v1/body-weights/route'
 import { csvCell } from '@/modules/account/csv'
+import { POST as measure } from '@/app/api/v1/measurements/route'
+import { PUT as putNote } from '@/app/api/v1/diary/[date]/note/route'
 import { resetRateLimits } from '@/server/ratelimit'
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -46,5 +48,14 @@ describe('CSV export (B12)', () => {
     expect((w.json as string).replace(/^﻿/, '')).toBe('date,weight_kg,source,note\r\n2026-10-15,82.4,manual,\r\n')
     const bad = await call(exportMe, 'GET', '/api/v1/me/export?format=csv&kind=passwords', { cookie: alice.cookie })
     expect(bad.status).toBe(400)
+  })
+
+  it('exports measurements and notes', async () => {
+    await call(measure, 'POST', '/x', { cookie: alice.cookie, body: { date: '2026-10-15', kind: 'waist', value: 81 } })
+    await call(putNote, 'PUT', '/x', { cookie: alice.cookie, params: { date: '2026-10-15' }, body: { text: 'Dinner out, "big" one' } })
+    const m = await call(exportMe, 'GET', '/api/v1/me/export?format=csv&kind=measurements', { cookie: alice.cookie })
+    expect((m.json as string).replace(/^\uFEFF/, '')).toBe('date,kind,value,unit\r\n2026-10-15,waist,81,cm\r\n')
+    const n = await call(exportMe, 'GET', '/api/v1/me/export?format=csv&kind=notes', { cookie: alice.cookie })
+    expect((n.json as string).replace(/^\uFEFF/, '')).toBe('date,note\r\n2026-10-15,"Dinner out, ""big"" one"\r\n')
   })
 })
