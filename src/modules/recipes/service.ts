@@ -5,8 +5,10 @@ import { z } from 'zod'
 import type { Db } from '@/db'
 import { recipeIngredients, recipes, type FoodSnapshot } from '@/db/schema'
 import { computeRecipe, nutrientsFor, type RecipeResult } from '@/lib/nutrients/calc'
-import { notFound } from '@/server/http'
-import { getFood } from '../foods/service'
+import { HttpError, notFound } from '@/server/http'
+import { fetchPublicText } from '@/server/publicFetch'
+import { parseIngredientLine, recipeFromHtml } from '@/lib/import/recipe'
+import { foodDto, getFood, searchFoods, type SearchInput } from '../foods/service'
 import { basisFromSnapshot, snapshotFromFood } from '../diary/snapshot'
 
 export type Recipe = typeof recipes.$inferSelect
@@ -121,4 +123,41 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
     attribution: 'Recipe calculated from its ingredients',
     capturedFrom: r.updatedAt.toISOString(),
   }
+}
+
+// ------------------------------------------------------------- import --
+
+/**
+ * A recipe page turned into a draft: each ingredient line matched to a food from the catalogue with
+ * an amount the food understands. Lines we cannot place stay in the list for the person to pick.
+ * Nothing is saved here; the editor shows the draft and saves it like any recipe.
+ */
+export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
+  const page = await fetchPublicText(url)
+  const draft = recipeFromHtml(page.text, page.url)
+  if (!draft) throw new HttpError(422, 'no_recipe', 'No recipe found on that page')
+  const ingredients = []
+  for (const line of draft.ingredients) {
+    const p = parseIngredientLine(line)
+    const hit = p.food.length >= 2 ? (await searchFoods(db, userId, { q: p.food, page: 1, pageSize: 1, complete: false } as SearchInput)).items[0] : undefined
+    let amount: number | null = null
+    let unit = 'g'
+    if (hit && p.amount !== null) {
+      const basis = basisFromSnapshot(snapshotFromFood(hit))
+      const fits = (u: string, a: number) => {
+        try {
+          nutrientsFor(basis, { amount: a, unit: u })
+          return true
+        } catch {
+          return false
+        }
+      }
+      // "3 eggs": a count means the food's own piece, if it has one that is not a generic portion
+      const piece = hit.servings.find((s) => !/reference serving/i.test(s.label))
+      if (p.unit && fits(p.unit, p.amount)) [amount, unit] = [p.amount, p.unit]
+      else if (!p.unit && piece && fits(`serving:${piece.id}`, p.amount)) [amount, unit] = [p.amount, `serving:${piece.id}`]
+    }
+    ingredients.push({ line, food: hit ? foodDto(hit) : null, query: p.food, amount, unit })
+  }
+  return { name: draft.name, servings: draft.servings, url: draft.url, ingredients }
 }

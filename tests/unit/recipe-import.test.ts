@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { parseIngredientLine, recipeFromHtml } from '@/lib/import/recipe'
+import { isPrivateAddress } from '@/server/publicFetch'
+
+const PAGE = `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage"},{"@type":["Recipe"],"name":"Chicken &amp; rice bowl","recipeYield":["4 servings"],"recipeIngredient":["500 g chicken breast, diced","2 cups rice","1 ½ tbsp olive oil","3 eggs","Salt and pepper to taste"]}]}</script></head><body></body></html>`
+
+describe('recipe pages', () => {
+  it('reads a schema.org Recipe out of the page, even inside @graph', () => {
+    expect(recipeFromHtml(PAGE, 'https://x.example/r')).toEqual({ name: 'Chicken & rice bowl', servings: 4, url: 'https://x.example/r', ingredients: ['500 g chicken breast, diced', '2 cups rice', '1 ½ tbsp olive oil', '3 eggs', 'Salt and pepper to taste'] })
+    expect(recipeFromHtml('<html>no recipe</html>')).toBeNull()
+  })
+  it('splits lines into amount, unit and food, in English and German', () => {
+    expect(parseIngredientLine('500 g chicken breast, diced')).toMatchObject({ amount: 500, unit: 'g', food: 'chicken breast' })
+    expect(parseIngredientLine('1 ½ tbsp olive oil')).toMatchObject({ amount: 1.5, unit: 'tbsp', food: 'olive oil' })
+    expect(parseIngredientLine('1 1/2 cups rolled oats')).toMatchObject({ amount: 1.5, unit: 'cup', food: 'rolled oats' })
+    expect(parseIngredientLine('3 eggs')).toMatchObject({ amount: 3, unit: null, food: 'eggs' })
+    expect(parseIngredientLine('0,5 kg Kartoffeln')).toMatchObject({ amount: 500, unit: 'g', food: 'Kartoffeln' })
+    expect(parseIngredientLine('2 EL Olivenöl')).toMatchObject({ amount: 2, unit: 'tbsp', food: 'Olivenöl' })
+    expect(parseIngredientLine('200ml milk')).toMatchObject({ amount: 200, unit: 'ml', food: 'milk' })
+    expect(parseIngredientLine('Salt and pepper to taste')).toMatchObject({ amount: null, unit: null, food: 'Salt and pepper' })
+  })
+})
+
+describe('public fetch guard', () => {
+  it('refuses private, loopback and link-local addresses', () => {
+    for (const ip of ['127.0.0.1', '10.1.2.3', '192.168.1.159', '172.20.0.5', '169.254.169.254', '100.64.0.1', '::1', 'fd12::1', 'fe80::1', '::ffff:192.168.0.1', '0.0.0.0']) expect(isPrivateAddress(ip)).toBe(true)
+    for (const ip of ['93.184.216.34', '1.1.1.1', '2606:4700::1111']) expect(isPrivateAddress(ip)).toBe(false)
+  })
+})
