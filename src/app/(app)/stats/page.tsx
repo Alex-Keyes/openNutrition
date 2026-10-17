@@ -13,6 +13,7 @@ import { weightTrend } from '@/lib/client/weightTrend'
 import { consecutiveDays, trendWeights } from '@/lib/expenditure'
 import { SwipeRow } from '@/components/SwipeRow'
 import { MeasurementsCard } from '@/components/MeasurementsCard'
+import { PatternsCard } from '@/components/PatternsCard'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
 import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -287,6 +288,7 @@ export default function StatsPage() {
         </>
       )}
 
+      {data && <PatternsCard />}
       {data && <WeightCard key={String(data.weightGoal?.kg)} weights={weights} goalInfo={data.weightGoal} user={user} short={short} monthName={monthName} />}
       {data && <MeasurementsCard short={short} monthName={monthName} />}
     </>
