@@ -92,6 +92,13 @@
       "when": 1792197397314,
       "tag": "0012_food_scores",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792200634657,
+      "tag": "0013_food_names",
+      "breakpoints": true
     }
   ]
 }

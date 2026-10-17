@@ -4,7 +4,7 @@ import type { MessageKey } from '@/i18n'
 import { useApp } from './AppProvider'
 import { lastPortion } from './FoodSheet'
 import Icon from './Icon'
-import { tidyName } from '@/lib/client/foodName'
+import { foodName } from '@/lib/client/foodName'
 
 /**
  * One food in a list. A recent food shows the portion eaten last time; with `onQuick` it gets a
@@ -19,7 +19,7 @@ export function FoodRow({ food, onClick, onQuick, checked }: { food: Food; onCli
     <button className={'lrow tap' + (checked ? ' picked' : '')} onClick={onClick} aria-pressed={checked === undefined ? undefined : checked}>
       {checked !== undefined && <span className={'pick-box' + (checked ? ' on' : '')} aria-hidden="true">{checked && <Icon name="check" />}</span>}
       <span className="lrow-m">
-        <span className="lrow-t truncate" title={food.name}>{food.source === 'usda' ? tidyName(food.name) : food.name}</span>
+        <span className="lrow-t truncate" title={food.name}>{foodName(food, user.locale)}</span>
         <span className="lrow-s truncate">
           {food.brand ? `${food.brand} · ` : ''}
           {t(`source.${food.source}` as MessageKey)}

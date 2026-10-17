@@ -141,3 +141,25 @@ export function normalizeSwissRow(row: Cell[], m: SwissColumnMap, sheet: 'generi
     sourceUpdatedAt: null,
   }
 }
+
+/**
+ * The French, Italian and English editions of the workbook use the same IDs: read one sheet's
+ * names (and synonyms) so they can be added to the records imported from the German edition.
+ * The language comes from the header ("Name" en, "Nom" fr, "Nome" it, "Name"+"Synonyme" de).
+ */
+export function swissNames(header: (string | null)[], rows: (string | number | null)[][]): { lang: 'en' | 'fr' | 'it' | 'de'; items: { id: string; name: string; synonyms: string[] }[] } | null {
+  const h = header.map((c) => (typeof c === 'string' ? c.trim() : ''))
+  const id = h.indexOf('ID')
+  const nameIdx = h.findIndex((c) => /^(Name|Nom|Nome)$/.test(c))
+  if (id < 0 || nameIdx < 0) return null
+  const syn = h.findIndex((c) => /^(Synonyms|Synonymes|Sinonimi|Synonyme)$/.test(c))
+  const lang = h[nameIdx] === 'Nom' ? 'fr' : h[nameIdx] === 'Nome' ? 'it' : h[syn] === 'Synonyme' ? 'de' : 'en'
+  const items = rows.flatMap((r) => {
+    const rid = r[id]
+    const name = r[nameIdx]
+    if (rid === null || rid === undefined || !name) return []
+    const synonyms = syn >= 0 && r[syn] ? String(r[syn]).split(/[;,]/).map((x) => x.trim()).filter(Boolean) : []
+    return [{ id: String(rid), name: String(name).trim().slice(0, 200), synonyms }]
+  })
+  return { lang, items }
+}

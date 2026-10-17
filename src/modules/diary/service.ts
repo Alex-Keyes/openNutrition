@@ -78,7 +78,13 @@ function assertSlot(user: User, slot: string) {
 }
 
 async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promise<FoodSnapshot> {
-  if (input.foodId) return withMyServings(snapshotFromFood(await getFood(db, user.id, input.foodId)), await listMyServings(db, user.id, input.foodId))
+  if (input.foodId) {
+    const food = await getFood(db, user.id, input.foodId)
+    const snap = withMyServings(snapshotFromFood(food), await listMyServings(db, user.id, input.foodId))
+    // the diary shows the food in the person's language when the source has that name
+    const local = food.names?.[user.locale]
+    return local ? { ...snap, name: local } : snap
+  }
   if (input.recipeId) {
     const r = await getOwnRecipe(db, user.id, input.recipeId)
     return snapshotFromRecipe(r.recipe, r.ingredients)

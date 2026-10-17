@@ -11,7 +11,7 @@ import { NumberInput, Sheet, toast, errorText } from './ui'
 import { defaultAmount, unitOptions } from './units'
 import { api, invalidate } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
-import { tidyName } from '@/lib/client/foodName'
+import { foodName } from '@/lib/client/foodName'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
 import { speechLocale } from '@/i18n/locales'
@@ -129,7 +129,7 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
                 <>
                   <input type="checkbox" checked={i.on} onChange={(e) => set(i.key, { on: e.target.checked })} aria-label={i.food.name} />
                   <span className="min-w-0">
-                    <span className="block truncate">{i.food.source === 'usda' ? tidyName(i.food.name) : i.food.name}</span>
+                    <span className="block truncate">{foodName(i.food, user.locale)}</span>
                     <span className="block small muted truncate">“{i.line}”</span>
                   </span>
                   <span className="desc-amt">

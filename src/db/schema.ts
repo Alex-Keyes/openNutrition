@@ -231,6 +231,8 @@ export const foods = pgTable(
     sourceUrl: text('source_url'),
     language: text('language'),
     completeness: real('completeness').notNull().default(0),
+    /** the name in other languages, where the source has them (Swiss database: de, fr, it, en) */
+    names: jsonb('names').$type<Partial<Record<string, string>>>().notNull().default({}),
     /** Nutri-Score / NOVA from the source, when it has them */
     scores: jsonb('scores').$type<{ nutriscore?: string; nova?: number }>().notNull().default({}),
     qualityFlags: jsonb('quality_flags').$type<string[]>().notNull().default([]),

@@ -13,6 +13,11 @@ const NOISE: RegExp[] = [
   /\bwithout salt\b/gi,
 ]
 
+/** The name to show: the person's language when the source has it, else a tidied USDA name or the name. */
+export function foodName(f: { name: string; source: string; names?: Partial<Record<string, string>> }, locale: string): string {
+  return f.names?.[locale] ?? (f.source === 'usda' ? tidyName(f.name) : f.name)
+}
+
 export function tidyName(name: string): string {
   let s = name
   for (const re of NOISE) s = s.replace(re, '')

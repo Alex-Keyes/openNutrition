@@ -43,6 +43,7 @@ export interface Food {
   nutrients: NutrientMap
   nutrientFlags: NutrientFlags
   scores?: { nutriscore?: string; nova?: number }
+  names?: Partial<Record<string, string>>
   density: number | null
   servings: Serving[]
   defaultServingId: string | null

@@ -29,6 +29,7 @@ export interface SheetFood {
   imageLicense?: string | null
   qualityFlags?: string[]
   scores?: { nutriscore?: string; nova?: number }
+  names?: Partial<Record<string, string>>
   status?: string
   completeness?: number
   ingredientsText?: string | null
@@ -58,6 +59,7 @@ export function sheetFoodFromFood(f: Food): SheetFood {
     imageLicense: f.imageLicense,
     qualityFlags: f.qualityFlags,
     scores: f.scores,
+    names: f.names,
     status: f.status,
     completeness: f.completeness,
     ingredientsText: f.ingredientsText,
@@ -229,7 +231,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         })
       }
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/analytics/')
-      toast(entry ? t('common.saved') : t('add.logged', { name: food.name }))
+      toast(entry ? t('common.saved') : t('add.logged', { name: food.names?.[user.locale] ?? food.name }))
       onLogged?.()
       onClose()
     } catch (e) {
@@ -269,7 +271,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
           <img src={food.imageUrl} alt="" width={52} height={52} className="rounded-[10px] object-cover bg-surface-2 flex-none" style={{ width: 52, height: 52 }} loading="lazy" referrerPolicy="no-referrer" />
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="!mb-0.5 leading-tight">{food.name}</h3>
+          <h3 className="!mb-0.5 leading-tight">{food.names?.[user.locale] ?? food.name}</h3>
           <div className="small muted truncate">{[food.brand, t(`source.${food.source}` as MessageKey) ?? food.source].filter(Boolean).join(' · ')}</div>
           {(food.scores?.nutriscore || food.scores?.nova) && (
             <div className="flex gap-1.5 mt-1.5">
