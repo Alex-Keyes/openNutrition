@@ -157,6 +157,18 @@ export default function StatsPage() {
         </div>
       )}
 
+      {/* the two deeper looks: what you burn (weekly check-in) and vitamins and minerals */}
+      <section className="sect">
+        <div className="sect-b">
+          <ExpenditureRow />
+          <Link href="/nutrients" className="lrow tap">
+            <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="leaf" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('nutr.statsRow')}</span><span className="lrow-s">{t('nutr.statsSub')}</span></span>
+            <span className="lrow-c"><Icon name="chevronRight" /></span>
+          </Link>
+        </div>
+      </section>
+
       <section className="card" aria-labelledby="hm-h">
         <h2 id="hm-h" className="h-ic"><Icon name="target" />{t('insights.heatmap')}</h2>
         {rings.length > 1 && (
@@ -274,27 +286,18 @@ export default function StatsPage() {
         </>
       )}
 
-      <ExpenditureCard />
-      <section className="sect">
-        <Link href="/nutrients" className="lrow tap">
-          <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="leaf" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('nutr.statsRow')}</span><span className="lrow-s">{t('nutr.statsSub')}</span></span>
-          <span className="lrow-c"><Icon name="chevronRight" /></span>
-        </Link>
-      </section>
       {data && <WeightCard key={String(data.weightGoal?.kg)} weights={weights} goalInfo={data.weightGoal} user={user} short={short} monthName={monthName} />}
     </>
   )
 }
 
 /** The adaptive expenditure in one line, with a way into the weekly check-in. */
-function ExpenditureCard() {
+function ExpenditureRow() {
   const { t, fmt } = useApp()
   const r = useApi<{ ready: boolean; due: boolean; estimate: { tdee: number }; missing: { completeDays: number; weighIns: number } | null }>(`/api/v1/checkin?date=${localISO()}`)
   if (!r.data) return null
   return (
-    <section className="sect">
-      <Link href="/checkin" className="lrow tap">
+    <Link href="/checkin" className="lrow tap">
         <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="flame" /></span>
         <span className="lrow-m">
           <span className="lrow-t">{r.data.due ? t('checkin.ready') : t('checkin.expenditure')}</span>
@@ -302,8 +305,7 @@ function ExpenditureCard() {
         </span>
         {r.data.ready && <span className="lrow-v num">{fmt.energyNum(r.data.estimate.tdee)} <small className="dim">{fmt.energyUnit}</small></span>}
         <span className="lrow-c"><Icon name="chevronRight" /></span>
-      </Link>
-    </section>
+    </Link>
   )
 }
 
