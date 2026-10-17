@@ -24,6 +24,6 @@ test("what's new shows once", async ({ page }) => {
   await card.getByRole('button', { name: 'Got it' }).click()
   await expect(page.getByRole('heading', { name: "What's new" })).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible()
+  await expect(page.locator('section[aria-label="Breakfast"]')).toBeVisible()
   await expect(page.getByRole('heading', { name: "What's new" })).toHaveCount(0)
 })
