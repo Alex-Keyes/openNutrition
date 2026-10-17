@@ -70,7 +70,7 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   per nutrient, and "not enough data" instead of a fake "low" when your foods do not state a value.
 - **Trend weight** line over the scale weigh-ins, goal ETA, streaks that survive an empty morning, heatmap,
   1W/1M/3M/1Y charts with today drawn as a dashed "so far".
-- **Plan it for me**: one tap builds a day from meals you really ate in the last two months, picked for the
+- **Plan it for me** (undo in one tap): one tap builds a day from meals you really ate in the last two months, picked for the
   energy left and enough protein, portions scaled at most a quarter and rounded to what you can weigh.
   Shuffle for another, then it lands in the diary as planned.
 - **Good sources**: tap a vitamin or mineral that runs low and see what your usual portions already bring,
@@ -84,8 +84,8 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Body measurements**: waist, hips, chest, neck, arm, thigh and body fat, with the change over time,
   waist-to-height ratio and a tape estimate of body fat (Navy method) when nothing measured it.
 - **Plan ahead**: log up to a week ahead (marked as planned) and get a **shopping list** summed from those days.
-- **Fasting timer**, **weekly summary** on Sunday evening and an **evening reminder** on days with nothing
-  logged, all opt-in. Protein targets also shown in g per kg of body weight.
+- **Fasting timer**, **weekly summary** on Sunday evening, an **evening reminder** on days with nothing
+  logged, a **morning weigh-in reminder** and an **evening protein check**, all opt-in. Protein targets also shown in g per kg of body weight.
 
 ### The rest
 
