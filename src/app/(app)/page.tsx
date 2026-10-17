@@ -6,7 +6,10 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
-import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
+import { FoodSheet, lastPortion, logLast, sheetFoodFromEntry, sheetFoodFromFood } from '@/components/FoodSheet'
+import { defaultMeal } from '@/components/AddSheet'
+import { whatFits } from '@/lib/client/suggest'
+import { nutrientsFor } from '@/lib/nutrients/calc'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
@@ -17,7 +20,7 @@ import { addDays, localISO } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { ringColor, ringSpecs, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
-import type { Day, Entry, StackItem, Targets, Totals } from '@/lib/client/types'
+import type { Day, Entry, Food, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 
@@ -181,6 +184,7 @@ export default function TodayPage() {
         )}
       </section>
 
+      {date === today && totals && tg && <WhatFits totals={totals} targets={tg} date={date} />}
       <WaterCard day={day.data} goal={tg?.water} date={date} />
 
       {day.data && day.data.possibleDoubleCount.length > 0 && (
@@ -696,6 +700,50 @@ interface Training {
   linked: boolean
   workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number }[]
   plan: Record<string, string>
+}
+
+/** Three foods you often eat that fit what is left of today, one tap each. */
+function WhatFits({ totals, targets, date }: { totals: Totals; targets: Targets; date: string }) {
+  const { t, fmt, user } = useApp()
+  const recent = useApi<{ items: Food[] }>('/api/v1/foods/recent')
+  const [hidden, setHidden] = useState(false)
+  const eaten = totals.totals
+  const left = { energy: targets.energy !== undefined ? targets.energy - (eaten.energy ?? 0) : undefined, protein: targets.protein !== undefined ? targets.protein - (eaten.protein ?? 0) : undefined }
+  const imperial = user.unitSystem === 'imperial'
+  const cands = (recent.data?.items ?? []).flatMap((f) => {
+    if (!f.last) return []
+    try {
+      const n = nutrientsFor(sheetFoodFromFood(f).basis, { amount: f.last.amount, unit: f.last.unit }).nutrients
+      return [{ id: f.id, name: f.name, energy: n.energy, protein: n.protein, food: f }]
+    } catch {
+      return []
+    }
+  })
+  const picks = totals.count > 0 ? whatFits(cands, left) : []
+  if (hidden || !picks.length) return null
+  return (
+    <section className="card" aria-labelledby="fits-h">
+      <div className="row-between">
+        <h2 id="fits-h" className="h-ic !m-0"><Icon name="sparkles" />{t('fits.title')}</h2>
+        <button className="iconbtn" onClick={() => setHidden(true)} aria-label={t('common.close')}><Icon name="xmark" /></button>
+      </div>
+      <p className="small muted mt-1">{left.protein !== undefined && left.protein >= 15 ? t('fits.protein', { g: fmt.num(left.protein, 0) }) : t('fits.energy', { kcal: fmt.energyNum(Math.max(0, left.energy ?? 0)) })}</p>
+      <div className="sect-b !bg-surface-2 mt-2">
+        {picks.map((p) => (
+          <div key={p.food.id} className="lrow">
+            <span className="lrow-m">
+              <span className="lrow-t truncate">{p.food.name}</span>
+              <span className="lrow-s">{lastPortion(p.food.food, t, imperial)?.label}{p.food.protein !== undefined ? ` · ${fmt.num(p.food.protein, 0)} g ${t('nutrient.protein')}` : ''}{p.proteinShare !== null && left.protein! >= 15 ? ` · ${t('fits.closes', { pct: Math.round(p.proteinShare * 100) })}` : ''}</span>
+            </span>
+            <span className="lrow-v num">{p.food.energy !== undefined ? fmt.energyNum(p.food.energy) : ''}</span>
+            <button className="quick-add" onClick={() => void logLast(p.food.food, date, defaultMeal(user.settings.mealSlots), t).catch((e) => toast(errorText(e, t), true))} aria-label={t('add.again', { name: p.food.name, amount: lastPortion(p.food.food, t, imperial)?.label ?? '' })}>
+              <Icon name="plus" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
 }
 
 /** A nudge on Today when the weekly check-in is due; nothing otherwise. */
