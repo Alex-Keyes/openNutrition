@@ -2,7 +2,7 @@
 // or is created once and kept in app_config, so a fresh server needs no setup. A reminder goes
 // out when someone has fallen behind their water goal for the time of day, inside the window
 // they chose, at most once per chosen interval. Nothing is sent to anyone who did not turn it on.
-import { and, eq, inArray, sql } from 'drizzle-orm'
+import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import webpush from 'web-push'
 import { z } from 'zod'
 import type { Db } from '@/db'
@@ -327,7 +327,8 @@ export async function proteinNudgeTick(db: Db, now = new Date()): Promise<number
     if (local.minutes < at || local.minutes >= at + 30) continue
     const target = targetsOn(await targetHistory(db, u.id), local.date)?.protein
     if (!target) continue
-    const entries = await db.select({ nutrients: diaryEntries.nutrients }).from(diaryEntries).where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date)))
+    // food only: a glass of water is not a day with food
+    const entries = await db.select({ nutrients: diaryEntries.nutrients }).from(diaryEntries).where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date), ne(diaryEntries.mealSlot, DRINKS_SLOT)))
     if (!entries.length) continue
     const eaten = entries.reduce((a, e) => a + (e.nutrients.protein ?? 0), 0)
     const gap = Math.round(target - eaten)

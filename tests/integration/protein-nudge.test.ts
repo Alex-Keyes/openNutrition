@@ -36,4 +36,10 @@ describe('evening protein check', () => {
     await proteinNudgeTick(h.db, new Date('2026-10-21T17:05:00Z'))
     expect(await claimed('2026-10-21')).toBe(0)
   })
+
+  it('a glass of water is not a day with food', async () => {
+    await call(addEntry, 'POST', '/x', { cookie: pia.cookie, body: { date: '2026-10-22', mealSlot: 'drinks', custom: { name: 'Water', nutrients: { energy: 0 } }, amount: 1, unit: 'serving', sourceKind: 'drink' } })
+    await proteinNudgeTick(h.db, new Date('2026-10-22T17:05:00Z'))
+    expect(await claimed('2026-10-22')).toBe(0)
+  })
 })

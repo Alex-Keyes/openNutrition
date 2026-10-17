@@ -525,7 +525,8 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
   const [busy, setBusy] = useState(false)
   const kj = user.energyUnit === 'kj'
   // 4 kcal per g protein and carbs, 9 per g fat, when the energy was left empty
-  const fromMacros = vals.energy === null && (vals.protein ?? vals.carbohydrate ?? vals.fat) !== null ? Math.round((vals.protein ?? 0) * 4 + (vals.carbohydrate ?? 0) * 4 + (vals.fat ?? 0) * 9) : null
+  // only with all three: a missing one is unknown, not zero
+  const fromMacros = vals.energy === null && vals.protein !== null && vals.carbohydrate !== null && vals.fat !== null ? Math.round(vals.protein * 4 + vals.carbohydrate * 4 + vals.fat * 9) : null
   async function save() {
     const nutrients: Record<string, number> = {}
     for (const [k, v] of Object.entries(vals)) if (v !== null) nutrients[k] = k === 'energy' && kj ? v / 4.184 : v

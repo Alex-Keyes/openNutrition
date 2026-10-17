@@ -203,6 +203,9 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   if (input.category) where.push(sql`${foods.category} ilike ${'%' + escapeLike(input.category) + '%'}`)
   if (input.mine) where.push(eq(foods.createdBy, userId))
 
+  // protein per kcal; rows with almost no energy (broken records, water) do not get to win
+  const energyCol = sql`(${foods.nutrients} ->> 'energy')::float`
+  const proteinDensity = sql`(case when ${energyCol} >= 10 then (${foods.nutrients} ->> 'protein')::float / ${energyCol} end) desc nulls last`
   let order: SQL[]
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
@@ -232,7 +235,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
     order = [
       sql`(case when ${allTokens} then 1 else 0 end) desc`,
       // lifters ask "which of these gives me the most protein for the calories?"
-      ...(input.sort === 'protein' ? [sql`((${foods.nutrients} ->> 'protein')::float / nullif((${foods.nutrients} ->> 'energy')::float, 0)) desc nulls last`] : []),
+      ...(input.sort === 'protein' ? [proteinDensity] : []),
       // what this person actually eats beats any catalogue guess
       sql`(select count(*) from diary_entries de where de.user_id = ${userId} and de.food_id = ${foods.id} and de.date > current_date - 120) desc`,
       // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
@@ -249,7 +252,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
       desc(foods.completeness),
     ]
   } else {
-    order = [desc(foods.completeness), sql`${foods.name}`]
+    order = [...(input.sort === 'protein' ? [proteinDensity] : []), desc(foods.completeness), sql`${foods.name}`]
   }
   if (!key) {
     const rows = await db

@@ -10,7 +10,7 @@ import type { MessageKey } from '@/i18n'
 
 export const NEWS_ID = '2026-10-17'
 const ITEMS: { icon: string; tint: string; key: MessageKey; href: string }[] = [
-  { icon: 'sparkles', tint: 'var(--green)', key: 'news.plan', href: `/?date=${addDays(localISO(), 1)}` },
+  { icon: 'sparkles', tint: 'var(--green)', key: 'news.plan', href: 'tomorrow' },
   { icon: 'chart', tint: 'var(--blue)', key: 'news.patterns', href: '/stats' },
   { icon: 'target', tint: 'var(--orange)', key: 'news.measure', href: '/stats' },
   { icon: 'leaf', tint: 'var(--purple)', key: 'news.sources', href: '/nutrients' },
@@ -38,7 +38,7 @@ export function WhatsNew() {
       </div>
       <div className="sect-b">
         {ITEMS.map((i) => (
-          <Link key={i.key} href={i.href} className="lrow tap">
+          <Link key={i.key} href={i.href === 'tomorrow' ? `/?date=${addDays(localISO(), 1)}` : i.href} className="lrow tap">
             <span className="lrow-i" style={{ '--tint': i.tint } as React.CSSProperties}><Icon name={i.icon} /></span>
             <span className="lrow-m"><span className="lrow-t">{t(i.key)}</span><span className="lrow-s">{t(`${i.key}Sub` as MessageKey)}</span></span>
             <span className="lrow-c"><Icon name="chevronRight" /></span>

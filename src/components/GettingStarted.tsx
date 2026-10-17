@@ -2,6 +2,7 @@
 // A short checklist for a new account: each step ticks itself off from real data. Gone for good once
 // everything is done or the person closes it.
 import Link from 'next/link'
+import { useEffect, useRef } from 'react'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { toast, errorText } from './ui'
@@ -40,7 +41,7 @@ export function GettingStarted() {
       toast(errorText(e, t), true)
     }
   }
-  if (!left) return null
+  if (!left) return <MarkDone onDone={close} />
   return (
     <section className="card" aria-labelledby="gs-h">
       <div className="row-between">
@@ -59,4 +60,15 @@ export function GettingStarted() {
       </div>
     </section>
   )
+}
+
+/** All steps done: remember it, so the card stays away and "What's new" can take its place. */
+function MarkDone({ onDone }: { onDone: () => Promise<void> }) {
+  const sent = useRef(false)
+  useEffect(() => {
+    if (sent.current) return
+    sent.current = true
+    void onDone()
+  }, [onDone])
+  return null
 }
