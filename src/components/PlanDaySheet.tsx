@@ -65,7 +65,7 @@ export function PlanDaySheet({ open, onClose, date }: { open: boolean; onClose: 
                   <div key={k} className="lrow">
                     <span className="lrow-m">
                       <span className="lrow-t">{i.name}</span>
-                      <span className="lrow-s num">{fmt.num(i.amount, 1)} {i.unit}</span>
+                      <span className="lrow-s num">{i.unit === 'g' || i.unit === 'ml' ? fmt.grams(i.amount, i.unit) : `${fmt.num(i.amount, 1)} × ${t('common.serving')}`}</span>
                     </span>
                     <span className="lrow-v num">{fmt.energyNum(i.nutrients.energy ?? 0)} <small className="dim">{fmt.energyUnit}</small></span>
                   </div>
