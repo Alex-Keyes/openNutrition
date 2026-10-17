@@ -4,6 +4,7 @@ import { GET as preview, POST as apply } from '@/app/api/v1/diary/autoplan/route
 import { POST as add } from '@/app/api/v1/diary/entries/route'
 import { GET as getDay } from '@/app/api/v1/diary/[date]/route'
 import { PUT as putTargets } from '@/app/api/v1/me/targets/route'
+import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -79,5 +80,18 @@ describe('plan this day for me', () => {
 
   it('stays within a week', async () => {
     expect((await call(preview, 'GET', `/x?date=${day(30)}`, { cookie: kai.cookie })).status).toBe(400)
+  })
+
+  it('stays quick with ten meals a day', async () => {
+    const slots = Array.from({ length: 10 }, (_, i) => ({ id: `m${i}`, name: `Meal ${i}` }))
+    const many = await signUp('many')
+    await call(patchMe, 'PATCH', '/x', { cookie: many.cookie, body: { settings: { mealSlots: slots } } })
+    await call(putTargets, 'PUT', '/x', { cookie: many.cookie, body: { effectiveFrom: day(-30), targets: { energy: 2500, protein: 150 } } })
+    for (let d = -8; d <= -1; d++) for (let k = 0; k < 10; k++) await call(add, 'POST', '/x', { cookie: many.cookie, body: { date: day(d), mealSlot: `m${k}`, foodId: ids[['oats', 'chicken', 'rice', 'pasta', 'salmon'][(d + k + 20) % 5]], amount: 100, unit: 'g' } })
+    const t0 = Date.now()
+    const r = await call(preview, 'GET', `/x?date=${TOMORROW}`, { cookie: many.cookie })
+    expect(r.status).toBe(200)
+    expect(r.json.plan.meals.length).toBeGreaterThan(5)
+    expect(Date.now() - t0).toBeLessThan(3000)
   })
 })

@@ -74,7 +74,7 @@ export function PlanDaySheet({ open, onClose, date }: { open: boolean; onClose: 
             </div>
           </div>
           <div className={p.variants > 1 ? 'grid grid-cols-2 gap-2' : ''}>
-            {p.variants > 1 && <button className="btn" onClick={() => setVariant((v) => v + 1)}><Icon name="arrowsCycle" /> {t('autoplan.shuffle')}</button>}
+            {p.variants > 1 && <button className="btn" onClick={() => setVariant((v) => (v + 1) % p.variants)}><Icon name="arrowsCycle" /> {t('autoplan.shuffle')}</button>}
             <button className="btn primary" disabled={busy} onClick={log}>{t('autoplan.log')}</button>
           </div>
         </>

@@ -12,8 +12,10 @@ const query = z.object({
 
 /** Foods rich in one vitamin or mineral: from your own diary first, then the catalogue. */
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req, 'summary:read')
+  const { db, user, auth } = await withUser(req, 'summary:read')
   const q = query.safeParse(Object.fromEntries(new URL(req.url).searchParams))
   if (!q.success) throw new HttpError(400, 'invalid_query', q.error.issues[0]?.message ?? 'Invalid query')
-  return json(await nutrientSources(db, user, q.data.nutrient as never, q.data.per, q.data.date ?? new Date().toISOString().slice(0, 10)))
+  const r = await nutrientSources(db, user, q.data.nutrient as never, q.data.per, q.data.date ?? new Date().toISOString().slice(0, 10))
+  // summary:read promises totals, not individual foods from the diary
+  return json(auth.via === 'token' ? { ...r, mine: [] } : r)
 })

@@ -12,7 +12,7 @@ import { history, listMeasurements } from '../analytics/service'
 
 export const SCOPES = {
   'summary:read': 'Daily nutrition totals and body weight (no individual foods, no photos)',
-  'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, body weight and check-ins (no photos, nothing can be changed)',
+  'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements and check-ins (no photos, nothing can be changed)',
 } as const
 export type Scope = keyof typeof SCOPES
 
