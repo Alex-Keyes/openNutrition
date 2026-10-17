@@ -2,6 +2,7 @@
 // converts for display only, following the user's locale, unit system and energy unit.
 import { NUTRIENT_BY_CODE, type NutrientCode } from '@/lib/nutrients/registry'
 import { kcalToKj, kgToLb } from '@/lib/nutrients/units'
+import { intlLocale } from '@/i18n/locales'
 
 export interface Prefs {
   locale: string
@@ -14,7 +15,7 @@ function numberFormat(locale: string, max: number, min = 0) {
   const key = `${locale}:${max}:${min}`
   let f = nf.get(key)
   if (!f) {
-    f = new Intl.NumberFormat(locale === 'de' ? 'de-CH' : 'en-GB', { maximumFractionDigits: max, minimumFractionDigits: min })
+    f = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: max, minimumFractionDigits: min })
     nf.set(key, f)
   }
   return f
@@ -54,8 +55,8 @@ export function makeFormat(p: Prefs) {
     weightValue: (kg: number) => (p.unitSystem === 'imperial' ? kgToLb(kg) : kg),
     weightUnit: p.unitSystem === 'imperial' ? 'lb' : 'kg',
     date: (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }) =>
-      new Intl.DateTimeFormat(p.locale === 'de' ? 'de-CH' : 'en-GB', { ...opts, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')),
-    time: (d: Date | string) => new Intl.DateTimeFormat(p.locale === 'de' ? 'de-CH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(new Date(d)),
+      new Intl.DateTimeFormat(intlLocale(p.locale), { ...opts, timeZone: 'UTC' }).format(new Date(iso + 'T00:00:00Z')),
+    time: (d: Date | string) => new Intl.DateTimeFormat(intlLocale(p.locale), { hour: '2-digit', minute: '2-digit' }).format(new Date(d)),
   }
 }
 export type Fmt = ReturnType<typeof makeFormat>

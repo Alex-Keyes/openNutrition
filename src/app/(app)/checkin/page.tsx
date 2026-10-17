@@ -10,6 +10,7 @@ import { Empty, ErrorBox, Header, NumberInput, Section, SelectRow, Sheet, Skelet
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, goBack, localISO } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
+import { intlLocale } from '@/i18n/locales'
 
 interface Macro {
   energy?: number
@@ -111,7 +112,7 @@ export default function CheckInPage() {
                 color="var(--orange)"
                 formatValue={(v) => fmt.num(Math.round(v), 0)}
                 formatDate={(d) => fmt.date(d, { day: 'numeric', month: 'short' })}
-                monthName={(m) => new Intl.DateTimeFormat(user.locale === 'de' ? 'de-CH' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))}
+                monthName={(m) => new Intl.DateTimeFormat(intlLocale(user.locale), { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))}
                 empty={t('insights.noData')}
                 label={t('checkin.expenditure')}
               />

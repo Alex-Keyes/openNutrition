@@ -13,6 +13,7 @@ import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
 import { DRINKS_SLOT, hydrationMl } from '../diary/service'
 import { listStack } from '../supplements/service'
+import { intlLocale } from '@/i18n/locales'
 
 let keys: { publicKey: string; privateKey: string } | null = null
 
@@ -264,7 +265,7 @@ export async function weeklyTick(db: Db, now = new Date()): Promise<number> {
     const s = weekSummary(days)
     const t = translator(u.locale)
     const parts = [t('push.week.logged', { n: s.logged, of: s.of })]
-    if (s.avgKcal !== null) parts.push(t('push.week.avg', { kcal: s.avgKcal.toLocaleString(u.locale === 'de' ? 'de-CH' : 'en-US') }))
+    if (s.avgKcal !== null) parts.push(t('push.week.avg', { kcal: s.avgKcal.toLocaleString(intlLocale(u.locale)) }))
     if (s.proteinDays) parts.push(t('push.week.protein', { n: s.proteinHit }))
     const n = await sendTo(db, u.id, { title: s.logged >= 5 ? t('push.week.titleGood') : t('push.week.title'), body: parts.join(' · '), tag: `week-${local.date}`, url: '/stats' })
     if (n) sent++

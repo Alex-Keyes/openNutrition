@@ -21,6 +21,7 @@ import { passkeys, users } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
+import { LOCALE_IDS, type Locale } from '@/i18n/locales'
 
 export const MAX_PASSKEYS = 20
 const CHALLENGE_TTL = 5 * 60_000
@@ -37,7 +38,7 @@ export function relyingParty(): { rpID: string; origin: string; rpName: string }
 
 type Challenge =
   | { kind: 'login'; challenge: string; exp: number }
-  | { kind: 'register'; challenge: string; exp: number; userId: string; email: string; displayName: string; locale?: 'en' | 'de' }
+  | { kind: 'register'; challenge: string; exp: number; userId: string; email: string; displayName: string; locale?: Locale }
   | { kind: 'add'; challenge: string; exp: number; userId: string }
 
 const challenges = new Map<string, Challenge>()
@@ -73,7 +74,7 @@ export const addPasskeySchema = ceremonySchema.extend({ name: z.string().max(200
 export const passkeySignupSchema = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
   displayName: z.string().trim().min(1).max(60),
-  locale: z.enum(['en', 'de']).optional(),
+  locale: z.enum(LOCALE_IDS).optional(),
 })
 export const renameSchema = z.object({ name: z.string().max(200) })
 

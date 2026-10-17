@@ -21,6 +21,7 @@ import type { User } from '@/lib/client/types'
 import { lbToKg } from '@/lib/nutrients/units'
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import type { MessageKey } from '@/i18n'
+import { intlLocale } from '@/i18n/locales'
 
 interface DayRow {
   date: string
@@ -70,7 +71,7 @@ export default function StatsPage() {
   const [drinkMetric, setDrinkMetric] = useState<'water' | 'alcohol' | 'caffeine'>('water')
   const [supp, setSupp] = useState(0)
   const data = h.data
-  const locale = user.locale === 'de' ? 'de-CH' : 'en-GB'
+  const locale = intlLocale(user.locale)
   const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))
   const dayName = (i: number) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 5 + i)))
   const short = (d: string) => fmt.date(d, { weekday: 'short', day: 'numeric', month: 'short' })

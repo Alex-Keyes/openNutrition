@@ -18,6 +18,7 @@ import { ActivityRings } from '@/components/ActivityRings'
 import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
 import type { Targets, User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
+import { intlLocale } from '@/i18n/locales'
 
 export const PAGES = {
   targets: { title: 'settings.targets', icon: 'target', tint: 'var(--green)' },
@@ -107,7 +108,7 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
   const set = (next: Partial<typeof c>) => patch({ settings: { dayTargets: { ...c, ...next } } }).then(() => invalidate('/api/v1/me/targets', '/api/v1/analytics/'))
   const perWeek = c.source === 'weekdays' ? c.weekdays.length : user.settings.profile?.trainingDays ?? 3
   const restLess = perWeek > 0 && perWeek < 7 ? Math.round((c.extraKcal * perWeek) / (7 - perWeek)) : 0
-  const dayName = (d: number) => new Intl.DateTimeFormat(user.locale === 'de' ? 'de-CH' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 18 + d)))
+  const dayName = (d: number) => new Intl.DateTimeFormat(intlLocale(user.locale), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 18 + d)))
   return (
     <section className="sect">
       <span className="sect-t">{t('dayT.title')}</span>

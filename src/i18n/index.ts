@@ -1,12 +1,15 @@
 import en, { type MessageKey } from './en'
 import de from './de'
 
-export type Locale = 'en' | 'de'
-export const LOCALES: { id: Locale; name: string }[] = [
-  { id: 'en', name: 'English' },
-  { id: 'de', name: 'Deutsch' },
-]
-const dicts: Record<Locale, Record<MessageKey, string>> = { en, de }
+import fr from './fr'
+import it from './it'
+import es from './es'
+import pt from './pt'
+import { LOCALE_IDS, LOCALE_NAMES, type Locale } from './locales'
+
+export type { Locale }
+export const LOCALES: { id: Locale; name: string }[] = LOCALE_IDS.map((id) => ({ id, name: LOCALE_NAMES[id] }))
+const dicts: Record<Locale, Record<MessageKey, string>> = { en, de, fr, it, es, pt }
 
 export type T = (key: MessageKey, vars?: Record<string, string | number>) => string
 

@@ -8,6 +8,7 @@ import { onOutbox, setOutboxUser } from '@/lib/client/outbox'
 import { toast } from './ui'
 import { makeFormat, type Fmt } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
+import { browserLocale } from '@/i18n/locales'
 
 interface AppCtx {
   user: User
@@ -82,7 +83,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   if (!value) {
     if (failed) {
-      const t = translator(typeof navigator !== 'undefined' && navigator.language.startsWith('de') ? 'de' : 'en')
+      const t = translator(browserLocale())
       return (
         <div className="app">
           <div className="empty" style={{ marginTop: '30vh' }}>

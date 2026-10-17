@@ -8,11 +8,12 @@ import { passkeyCancelled, passkeysSupported, signInWithPasskey, signUpWithPassk
 import { Mark } from '@/components/Logo'
 import { Field } from '@/components/ui'
 import Icon from '@/components/Icon'
+import { browserLocale } from '@/i18n/locales'
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const locale = useSyncExternalStore(
     () => () => {},
-    () => (navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en'),
+    browserLocale,
     () => 'en',
   )
   const t = translator(locale)

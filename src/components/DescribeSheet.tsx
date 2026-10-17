@@ -14,6 +14,7 @@ import { localISO } from '@/lib/client/format'
 import { tidyName } from '@/lib/client/foodName'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
+import { speechLocale } from '@/i18n/locales'
 
 interface Item {
   key: string
@@ -57,7 +58,7 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
     const Ctor = speechCtor()
     if (!Ctor) return
     const r = new Ctor()
-    r.lang = user.locale === 'de' ? 'de-CH' : 'en-US'
+    r.lang = speechLocale(user.locale)
     r.interimResults = false
     r.onresult = (e) => setText((s) => [s, e.results[0][0].transcript].filter(Boolean).join(', '))
     r.onend = () => setListening(null)

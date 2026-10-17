@@ -32,6 +32,7 @@ import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 import { DUMMY_HASH, hashPassword, verifyPassword } from '@/server/password'
 import type { User } from '@/server/session'
+import { LOCALE_IDS, type Locale } from '@/i18n/locales'
 
 export const DEFAULT_SETTINGS: UserSettings = {
   mealSlots: [
@@ -48,6 +49,10 @@ export const DEFAULT_SETTINGS: UserSettings = {
 const DEFAULT_MEAL_NAMES: Record<string, Record<string, string>> = {
   en: { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' },
   de: { breakfast: 'Frühstück', lunch: 'Mittagessen', dinner: 'Abendessen', snacks: 'Snacks' },
+  fr: { breakfast: 'Petit-déjeuner', lunch: 'Déjeuner', dinner: 'Dîner', snacks: 'En-cas' },
+  it: { breakfast: 'Colazione', lunch: 'Pranzo', dinner: 'Cena', snacks: 'Spuntini' },
+  es: { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snacks: 'Tentempiés' },
+  pt: { breakfast: 'Pequeno-almoço', lunch: 'Almoço', dinner: 'Jantar', snacks: 'Lanches' },
 }
 
 /** Default meal names follow the language as long as the user has not renamed them. */
@@ -61,7 +66,7 @@ export const registerSchema = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
   password: z.string().min(10, 'Use at least 10 characters').max(256),
   displayName: z.string().trim().min(1).max(60),
-  locale: z.enum(['en', 'de']).optional(),
+  locale: z.enum(LOCALE_IDS).optional(),
 })
 
 export const loginSchema = z.object({
@@ -74,7 +79,7 @@ export async function register(db: Db, input: z.infer<typeof registerSchema>): P
 }
 
 /** A new account, with a password or (passkey sign-up) without one. The first one administers the server. */
-export async function createAccount(db: Db, input: { id?: string; email: string; displayName: string; locale?: 'en' | 'de'; passwordHash: string | null }): Promise<User> {
+export async function createAccount(db: Db, input: { id?: string; email: string; displayName: string; locale?: Locale; passwordHash: string | null }): Promise<User> {
   const [{ n }] = await db.select({ n: count() }).from(users)
   if (n > 0 && !config().REGISTRATION_OPEN) throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1)
@@ -106,7 +111,7 @@ const mealSlot = z.object({ id: z.string().regex(/^[a-z0-9_-]{1,32}$/), name: z.
 
 export const updateMeSchema = z.object({
   displayName: z.string().trim().min(1).max(60).optional(),
-  locale: z.enum(['en', 'de']).optional(),
+  locale: z.enum(LOCALE_IDS).optional(),
   unitSystem: z.enum(['metric', 'imperial']).optional(),
   energyUnit: z.enum(['kcal', 'kj']).optional(),
   theme: z.enum(['system', 'dark', 'light']).optional(),

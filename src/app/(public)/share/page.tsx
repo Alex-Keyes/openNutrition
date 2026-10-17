@@ -5,6 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import Icon from '@/components/Icon'
 import { LineChart } from '@/components/LineChart'
 import { PublicShell, useBrowserT } from '../PublicShell'
+import { browserLocale, intlLocale } from '@/i18n/locales'
 
 interface CoachView {
   name: string
@@ -30,7 +31,7 @@ export default function SharePage() {
       .then(async (r) => (r.ok ? setData(await r.json()) : setError(r.status === 401 || r.status === 403 ? t('share.revoked') : t('share.failed'))))
       .catch(() => setError(t('share.failed')))
   }, [token, t])
-  const lang = typeof navigator !== 'undefined' && navigator.language.startsWith('de') ? 'de-CH' : 'en-GB'
+  const lang = intlLocale(browserLocale())
   const n = (v: number | null) => (v === null ? '–' : Math.round(v).toLocaleString(lang))
   const day = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString(lang, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
   const logged = data?.days.filter((d) => d.logged) ?? []

@@ -6,6 +6,7 @@ import Icon from './Icon'
 import { Bar, toast, errorText } from './ui'
 import { api } from '@/lib/client/api'
 import type { User } from '@/lib/client/types'
+import { intlLocale } from '@/i18n/locales'
 
 export function FastingCard() {
   const { t, user, setUser } = useApp()
@@ -44,7 +45,7 @@ export function FastingCard() {
             <span className="muted">{t('fast.of', { h: f.goalHours })}</span>
           </div>
           <div className="mt-2"><Bar value={Math.min(hours, f.goalHours)} max={f.goalHours} color="var(--indigo)" label={t('fast.title')} /></div>
-          <p className="small muted mt-1">{hours >= f.goalHours ? t('fast.done') : t('fast.until', { time: new Date(Date.parse(f.startedAt) + f.goalHours * 3_600_000).toLocaleTimeString(user.locale === 'de' ? 'de-CH' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) })}</p>
+          <p className="small muted mt-1">{hours >= f.goalHours ? t('fast.done') : t('fast.until', { time: new Date(Date.parse(f.startedAt) + f.goalHours * 3_600_000).toLocaleTimeString(intlLocale(user.locale), { hour: '2-digit', minute: '2-digit' }) })}</p>
         </>
       ) : (
         <p className="small muted mt-1">{last ? t('fast.last', { h: hm((Date.parse(last.end) - Date.parse(last.start)) / 3_600_000) }) : t('fast.idle')}</p>

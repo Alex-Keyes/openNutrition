@@ -14,6 +14,7 @@ import { useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
 import type { MessageKey } from '@/i18n'
+import { intlLocale } from '@/i18n/locales'
 
 type View = 'week' | 'month' | 'year'
 type RingDay = RingValues & { date: string; logged: boolean; partial: string[] }
@@ -50,7 +51,7 @@ export default function CalendarPage() {
   const ringsFor = (d: RingDay | undefined) => ringSpecs(conf, d)
   const byDate = new Map((data.data?.days ?? []).map((d) => [d.date, d]))
   const pager = useRef<HTMLDivElement>(null)
-  const locale = user.locale === 'de' ? 'de-CH' : 'en-GB'
+  const locale = intlLocale(user.locale)
 
   // view state lives in the URL, changed in place (no server round trip per tap)
   const go = (v: View, d: string, sel?: string | null) => window.history.replaceState(null, '', `/calendar?view=${v}&d=${d}${sel ? `&sel=${sel}` : ''}`)

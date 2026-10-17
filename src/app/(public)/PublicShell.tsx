@@ -6,9 +6,10 @@ import { goBack } from '@/lib/client/format'
 import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { translator, type T } from '@/i18n'
 import { Mark } from '@/components/Logo'
+import { browserLocale } from '@/i18n/locales'
 
 export function useBrowserT(): T {
-  const locale = useSyncExternalStore(() => () => {}, () => (navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en'), () => 'en')
+  const locale = useSyncExternalStore(() => () => {}, browserLocale, () => 'en')
   // the same function for the same language, so effects that use it do not re-run every render
   return useMemo(() => translator(locale), [locale])
 }
