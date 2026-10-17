@@ -24,6 +24,8 @@ interface Ing {
   basis: NutritionBasis
   amount: number | null
   unit: string
+  /** the recipe page's own words for it, when imported from a link */
+  line?: string
 }
 
 interface RecipeDto {
@@ -60,6 +62,30 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
   )
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
+  // a recipe link: lines we could not match wait here until a food is picked for them
+  const [link, setLink] = useState('')
+  const [unplaced, setUnplaced] = useState<{ line: string; query: string }[]>([])
+  const [placing, setPlacing] = useState<{ line: string; query: string } | null>(null)
+  const [source, setSource] = useState<string | null>(null)
+
+  async function importLink() {
+    setBusy(true)
+    try {
+      const r = await api<{ name: string; servings: number | null; url: string | null; ingredients: { line: string; query: string; food: Food | null; amount: number | null; unit: string }[] }>('/api/v1/recipes/import', { body: { url: link } })
+      if (!name.trim()) setName(r.name)
+      if (r.servings) setServings(r.servings)
+      setSource(r.url)
+      const matched = r.ingredients.filter((i) => i.food)
+      setIngs((s) => [...s, ...matched.map((i) => ({ key: crypto.randomUUID(), foodId: i.food!.id, name: i.food!.name, brand: i.food!.brand, basis: sheetFoodFromFood(i.food!).basis, amount: i.amount, unit: i.unit, line: i.line }))])
+      setUnplaced(r.ingredients.filter((i) => !i.food).map((i) => ({ line: i.line, query: i.query })))
+      setLink('')
+      toast(t('recipe.imported', { n: matched.length, of: r.ingredients.length }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const calc = useMemo(() => {
     const valid = ings.filter((i) => i.amount)
@@ -74,14 +100,16 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
   function add(f: Food) {
     const basis = sheetFoodFromFood(f).basis
     const d = defaultAmount(basis, imperial)
-    setIngs((s) => [...s, { key: crypto.randomUUID(), foodId: f.id, name: f.name, brand: f.brand, basis, amount: d.unit.startsWith('serving') ? 1 : d.amount, unit: d.unit }])
+    setIngs((s) => [...s, { key: crypto.randomUUID(), foodId: f.id, name: f.name, brand: f.brand, basis, amount: d.unit.startsWith('serving') ? 1 : d.amount, unit: d.unit, line: placing?.line }])
+    if (placing) setUnplaced((u) => u.filter((x) => x !== placing))
     setPicking(false)
+    setPlacing(null)
   }
 
   async function save() {
     if (!servings) return
     setBusy(true)
-    const body = { name: name.trim(), servings, cookedWeightG: cooked, ingredients: ings.filter((i) => i.amount).map((i) => ({ foodId: i.foodId, amount: i.amount!, unit: i.unit })) }
+    const body = { name: name.trim(), servings, cookedWeightG: cooked, ...(source && !recipe ? { notes: source } : {}), ingredients: ings.filter((i) => i.amount).map((i) => ({ foodId: i.foodId, amount: i.amount!, unit: i.unit })) }
     try {
       if (recipe) await api(`/api/v1/recipes/${recipe.id}`, { method: 'PUT', body })
       else await api('/api/v1/recipes', { body })
@@ -122,13 +150,25 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
         <p className="small muted mt-2">{t('recipe.cookedWeightHint')}</p>
       </div>
 
+      {!recipe && (
+        <section className="card">
+          <label className="lbl" htmlFor="r-link">{t('recipe.fromLink')}</label>
+          <div className="flex gap-2">
+            <input id="r-link" className="field on2 flex-1 min-w-0" type="url" inputMode="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
+            <button className="btn tinted !w-auto px-4" disabled={busy || link.trim().length < 8} onClick={() => void importLink()}>{busy ? '…' : t('recipe.fetch')}</button>
+          </div>
+          <p className="small muted mt-2">{t('recipe.fromLinkHint')}</p>
+        </section>
+      )}
+
       <div className="sec-t"><span>{t('recipe.ingredients')}</span></div>
       <section className="sect-b mb-3">
         {ings.map((i) => (
           <div key={i.key} className="lrow flex-wrap">
             <span className="lrow-m basis-full">
               <span className="lrow-t truncate">{i.name}</span>
-              {i.brand && <span className="lrow-s">{i.brand}</span>}
+              {(i.brand || i.line) && <span className="lrow-s truncate">{[i.line ? `“${i.line}”` : null, i.brand].filter(Boolean).join(' · ')}</span>}
+              {!i.amount && <span className="lrow-s miss">{t('recipe.setAmount')}</span>}
             </span>
             <div className="flex gap-2 w-full items-center">
               <NumberInput className="field on2 !py-2" value={i.amount} onChange={(v) => setIngs((s) => s.map((x) => (x.key === i.key ? { ...x, amount: v } : x)))} ariaLabel={t('food.amount')} />
@@ -141,6 +181,20 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
         ))}
         <button className="lrow tap text-acc" onClick={() => setPicking(true)}><Icon name="plusCircle" /> <span className="lrow-t">{t('recipe.addIngredient')}</span></button>
       </section>
+      {unplaced.length > 0 && (
+        <>
+          <div className="sec-t"><span>{t('recipe.unplaced')}</span></div>
+          <section className="sect-b mb-3">
+            {unplaced.map((u) => (
+              <div key={u.line} className="lrow">
+                <span className="lrow-m"><span className="lrow-t">{u.line}</span></span>
+                <button className="btn tinted xs" onClick={() => { setPlacing(u); setPicking(true) }}>{t('recipe.find')}</button>
+                <button className="iconbtn flex-none" onClick={() => setUnplaced((x) => x.filter((y) => y !== u))} aria-label={t('common.delete')}><Icon name="xmark" /></button>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
 
       {calc && 'error' in calc && <p className="small text-danger mb-3" role="alert">{calc.error}</p>}
       {calc && !('error' in calc) && (
@@ -157,7 +211,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
 
       <button className="btn primary mb-2" onClick={save} disabled={busy || !name.trim() || !servings || !ings.some((i) => i.amount)}>{t('common.save')}</button>
       {recipe && <button className="btn danger" onClick={remove}><Icon name="trash" /> {t('common.delete')}</button>}
-      <FoodPicker open={picking} onClose={() => setPicking(false)} onPick={add} />
+      <FoodPicker open={picking} onClose={() => { setPicking(false); setPlacing(null) }} onPick={add} initialQuery={placing?.query ?? ''} />
     </>
   )
 }
