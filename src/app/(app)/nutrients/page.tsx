@@ -61,7 +61,7 @@ export default function NutrientsPage() {
                   <span className="lrow-m">
                     <span className="lrow-t">{t(`nutrient.${i.code}` as MessageKey)}</span>
                     {g.s !== 'unknown' ? (
-                      <Bar value={i.avg} max={i.limit ? i.reference : i.reference} color={COLOR[i.status]} label={t(`nutrient.${i.code}` as MessageKey)} />
+                      <Bar value={i.avg} max={i.status === 'good' ? Math.max(i.reference, i.avg) : i.reference} color={COLOR[i.status]} label={t(`nutrient.${i.code}` as MessageKey)} />
                     ) : (
                       <span className="lrow-s">{t('nutr.coverage', { pct: Math.round(i.coverage * 100) })}</span>
                     )}
