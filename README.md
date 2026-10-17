@@ -33,7 +33,7 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | Plan a day from your own meals | paid (Premium+) | no | no | **yes, scaled to your target** |
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
 | Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
-| Calorie goals per meal | paid | no | no | **yes** |
+| Calorie goals per meal | paid | – | – | **yes** |
 | Supplements with schedules | no | via custom foods | no | **first-class** |
 | Ads, tracking, subscription | yes | ads/paid | paid | **none, self-hosted, AGPL** |
 
