@@ -47,8 +47,9 @@ export default function TodayPage() {
   const { t, fmt } = useApp()
   const params = useSearchParams()
   const today = localISO()
-  // logging is for today and the past; a future date in the URL lands on today
-  const date = (params.get('date') ?? today) > today ? today : (params.get('date') ?? today)
+  // the past, today and up to a week of planning; anything further in the URL lands on today
+  const asked = params.get('date') ?? today
+  const date = asked > addDays(today, PLAN_DAYS) ? today : asked
   const day = useApi<Day>(`/api/v1/diary/${date}`)
   const targets = useApi<{ current: Targets | null; day?: { training: boolean | null; delta: number } }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
