@@ -16,3 +16,17 @@ test('split the day by meal', async ({ page }) => {
   await expect(page.locator('section[aria-label="Lunch"]')).toContainText('520 of 700 kcal')
   await expect(page.locator('section[aria-label="Dinner"]')).toContainText('600 kcal to spend')
 })
+
+test('the week so far', async ({ page }) => {
+  const now = new Date()
+  const sinceMonday = (now.getDay() + 6) % 7
+  test.skip(sinceMonday < 2, 'needs two full days this week')
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `week-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Week' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
+  const iso = (n: number) => { const d = new Date(Date.now() + n * 86400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  await page.request.put('/api/v1/me/targets', { data: { effectiveFrom: iso(-14), targets: { energy: 2000 } } })
+  for (let n = -sinceMonday; n <= -1; n++) await page.request.post('/api/v1/diary/entries', { data: { date: iso(n), mealSlot: 'lunch', custom: { name: 'Day', nutrients: { energy: 1800 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: `This week: ${(sinceMonday * 200).toLocaleString('en')} kcal under so far` })).toBeVisible()
+})
