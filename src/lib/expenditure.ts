@@ -40,19 +40,19 @@ export interface ExpResult {
 const DAY = 86_400_000
 const dayIndex = (iso: string) => Math.floor(Date.parse(iso + 'T12:00:00Z') / DAY)
 
-/** OLS slope of y over x = 0..n-1. */
-function slope(ys: number[]): number {
-  const n = ys.length
+/** OLS slope of points (x in days). */
+function slope(pts: { x: number; y: number }[]): number {
+  const n = pts.length
   if (n < 2) return 0
-  const mx = (n - 1) / 2
-  const my = ys.reduce((a, b) => a + b, 0) / n
+  const mx = pts.reduce((a, p) => a + p.x, 0) / n
+  const my = pts.reduce((a, p) => a + p.y, 0) / n
   let num = 0
   let den = 0
-  ys.forEach((y, x) => {
-    num += (x - mx) * (y - my)
-    den += (x - mx) ** 2
-  })
-  return num / den
+  for (const p of pts) {
+    num += (p.x - mx) * (p.y - my)
+    den += (p.x - mx) ** 2
+  }
+  return den ? num / den : 0
 }
 
 /**
@@ -90,15 +90,18 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
     const win = days.slice(from, i + 1)
     const complete = win.filter((x) => x.intake !== undefined)
     const week = days.slice(Math.max(0, i - 6), i + 1).filter((x) => x.intake !== undefined).length
-    const tw = trend.slice(from, i + 1)
-    const firstT = tw.findIndex((x) => x !== null)
-    const weighIns = win.filter((x) => x.weightKg !== undefined).length
+    // the slope comes from the weigh-ins themselves (the smoothed trend lags weeks behind a steady
+    // change); each is clamped to 2.5 % around the trend so one odd morning cannot swing it
+    const pts = win
+      .map((x, j) => ({ x: j, w: x.weightKg, t: trend[from + j] }))
+      .filter((p): p is { x: number; w: number; t: number } => p.w !== undefined && p.t !== null)
+      .map((p) => ({ x: p.x, y: Math.max(p.t * 0.975, Math.min(p.t * 1.025, p.w)) }))
+    const weighIns = pts.length
+    const span = weighIns ? pts[weighIns - 1].x - pts[0].x : 0
     let updated = false
-    // a weight trend needs a couple of weigh-ins spread over at least ten days
-    if (week >= MIN_COMPLETE_IN_WEEK && complete.length >= MIN_COMPLETE_IN_WINDOW && firstT >= 0 && weighIns >= 2 && tw.length - firstT >= 10) {
+    if (week >= MIN_COMPLETE_IN_WEEK && complete.length >= MIN_COMPLETE_IN_WINDOW && weighIns >= 3 && span >= 10) {
       const meanIntake = complete.reduce((a, x) => a + x.intake!, 0) / complete.length
-      const series = tw.slice(firstT) as number[]
-      const kgPerDay = slope(series)
+      const kgPerDay = slope(pts)
       const observed = meanIntake - kgPerDay * KCAL_PER_KG
       // trust grows with complete days; any single day moves the estimate by at most 1 %
       evidence = Math.min(1, evidence + 1 / 28)
@@ -106,7 +109,7 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
       const step = Math.max(-0.01 * tdee, Math.min(0.01 * tdee, k * (observed - tdee)))
       tdee += step
       updated = true
-      basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round((series[series.length - 1] - series[0]) * 100) / 100 }
+      basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round(kgPerDay * span * 100) / 100 }
     }
     return { date: d.date, trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100, tdee: Math.round(tdee), updated }
   })

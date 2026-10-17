@@ -124,6 +124,7 @@ export const updateMeSchema = z.object({
         })
         .optional(),
       supplementReminders: z.boolean().optional(),
+      checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional() }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),
       rings: z

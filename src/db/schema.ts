@@ -54,6 +54,8 @@ export interface UserSettings {
   targetWeightSource?: 'opengym' | 'manual'
   /** what the activity rings show, outside in (up to four) */
   rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
+  /** weekly check-in: the wanted pace in kg per week (negative = lose); absent = from the survey goal */
+  checkIn?: { kgPerWeek?: number; paused?: boolean }
   /** answers from the setup survey, kept so a re-run starts from them */
   profile?: {
     goal: 'lose' | 'maintain' | 'gain' | 'recomp'
@@ -155,6 +157,29 @@ export const nutritionTargets = pgTable(
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('targets_user_date_uq').on(t.userId, t.effectiveFrom)],
+)
+
+/**
+ * The weekly check-in: what the expenditure estimate said, what it proposed and what the person did.
+ * Stored as it was shown, so an old check-in keeps explaining itself after the maths improves.
+ */
+export const checkIns = pgTable(
+  'check_ins',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    tdee: integer('tdee').notNull(),
+    trendKg: real('trend_kg'),
+    previous: jsonb('previous').$type<MacroTargets>().notNull(),
+    proposed: jsonb('proposed').$type<MacroTargets>().notNull(),
+    /** what was saved as targets: the proposal, an edit of it, or null when skipped */
+    applied: jsonb('applied').$type<MacroTargets>(),
+    explanation: jsonb('explanation').$type<Record<string, unknown>>().notNull(),
+    status: text('status', { enum: ['accepted', 'edited', 'skipped'] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('check_ins_user_date_uq').on(t.userId, t.date)],
 )
 
 // ----------------------------------------------------------------- catalogue --
