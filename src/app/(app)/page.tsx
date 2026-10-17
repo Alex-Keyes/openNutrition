@@ -14,6 +14,7 @@ import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { FastingCard } from '@/components/FastingCard'
+import { GettingStarted } from '@/components/GettingStarted'
 import { SwipeRow } from '@/components/SwipeRow'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast, errorText, Tip } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
@@ -202,6 +203,7 @@ export default function TodayPage() {
         )}
       </section>
 
+      {date === today && <GettingStarted />}
       {date === today && totals && tg && <WhatFits totals={totals} targets={tg} date={date} />}
       <WaterCard day={day.data} goal={tg?.water} date={date} />
       {date === today && <FastingCard />}
