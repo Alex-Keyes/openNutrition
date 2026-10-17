@@ -677,3 +677,12 @@ button.hm-c { cursor: pointer; }
 .multi-bar .btn { box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
 .multi-bar p { background: var(--bg); border-radius: 8px; }
 body:has(.multi-bar) .app { padding-bottom: calc(170px + var(--sab)); }
+
+/* weekly check-in */
+.ci-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.ci-table th, .ci-table td { padding: 7px 0; text-align: end; border-bottom: 0.5px solid var(--sep-op); }
+.ci-table th[scope='row'], .ci-table thead th:first-child { text-align: start; font-weight: 500; }
+.ci-table thead th { font-size: 12px; color: var(--label-2); font-weight: 500; }
+.ci-pill { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--orange) 14%, var(--surface)); color: var(--label); font-weight: 600; }
+.ci-pill .icn { color: var(--orange); font-size: 20px; }
+.ci-pill .chev { margin-inline-start: auto; color: var(--label-3); }

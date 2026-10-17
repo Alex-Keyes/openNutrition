@@ -1,0 +1,209 @@
+'use client'
+// The weekly check-in: what you really burn, why the number is what it is, and new targets to
+// accept, edit or skip. Nothing changes until you say so.
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { useApp } from '@/components/AppProvider'
+import Icon from '@/components/Icon'
+import { LineChart } from '@/components/LineChart'
+import { Empty, ErrorBox, Header, NumberInput, Section, SelectRow, Sheet, Skeleton, Switch, toast, errorText } from '@/components/ui'
+import { api, invalidate, useApi } from '@/lib/client/api'
+import { addDays, goBack, localISO } from '@/lib/client/format'
+import type { User } from '@/lib/client/types'
+
+interface Macro {
+  energy?: number
+  protein?: number
+  carbohydrate?: number
+  fat?: number
+}
+interface CheckInRow {
+  id: string
+  date: string
+  tdee: number
+  status: 'accepted' | 'edited' | 'skipped'
+  applied: Macro | null
+  previous: Macro
+}
+export interface CheckInState {
+  today: string
+  ready: boolean
+  due: boolean
+  paused: boolean
+  estimate: { tdee: number; prior: number; confidence: number; basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null } | null; points: { date: string; tdee: number; trendKg: number | null }[] }
+  trendKg: number | null
+  pace: { kgPerWeek: number; reached: boolean }
+  current: Macro
+  proposal: (Macro & { raw: number; steady: boolean; energy: number; protein: number; carbohydrate: number; fat: number }) | null
+  missing: { completeDays: number; weighIns: number } | null
+  last: CheckInRow | null
+  history: CheckInRow[]
+}
+
+const PACES = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5]
+const ms = (d: string) => Date.parse(d + 'T12:00:00Z')
+
+export default function CheckInPage() {
+  const { t, fmt, user, setUser } = useApp()
+  const router = useRouter()
+  const today = localISO()
+  const r = useApi<CheckInState>(`/api/v1/checkin?date=${today}`)
+  const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState<Macro | null>(null)
+  const s = r.data
+
+  async function patchCheckIn(next: { kgPerWeek?: number; paused?: boolean }) {
+    try {
+      const res = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body: { settings: { checkIn: { ...user.settings.checkIn, ...next } } } })
+      setUser(res.user)
+      invalidate('/api/v1/checkin')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
+  async function decide(action: 'accept' | 'edit' | 'skip', targets?: Macro) {
+    setBusy(true)
+    try {
+      await api('/api/v1/checkin', { body: { action, date: today, ...(targets ? { targets } : {}) } })
+      invalidate('/api/v1/checkin', '/api/v1/me/targets', '/api/v1/diary/', '/api/v1/analytics/')
+      setEditing(null)
+      toast(action === 'skip' ? t('checkin.skipped') : t('checkin.saved'))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const kcal = (v: number | undefined) => (v === undefined ? '–' : `${fmt.energyNum(v)} ${fmt.energyUnit}`)
+  const paceLabel = (kg: number) => (kg === 0 ? t('checkin.pace.hold') : t(kg < 0 ? 'checkin.pace.lose' : 'checkin.pace.gain', { kg: fmt.num(Math.abs(kg), 2) }))
+  const confidence = s ? (s.estimate.confidence >= 0.75 ? t('checkin.conf.high') : s.estimate.confidence >= 0.4 ? t('checkin.conf.mid') : t('checkin.conf.low')) : ''
+
+  return (
+    <>
+      <Header title={t('checkin.title')} back={{ label: t('tab.insights'), onClick: () => goBack(router, '/stats') }} />
+      {r.error && <ErrorBox error={r.error} onRetry={r.reload} t={t} />}
+      {!s && !r.error && <><Skeleton h={160} /><Skeleton h={120} /></>}
+
+      {s && !s.ready && (
+        <section className="card">
+          <Empty icon="scale" title={t('checkin.notYet')}>
+            {t('checkin.missing', { days: s.missing?.completeDays ?? 0, weighIns: s.missing?.weighIns ?? 0 })}
+          </Empty>
+          <p className="small muted mt-2">{t('checkin.how')}</p>
+        </section>
+      )}
+
+      {s && s.ready && (
+        <>
+          <section className="card" aria-labelledby="exp-h">
+            <h2 id="exp-h" className="h-ic"><Icon name="flame" />{t('checkin.expenditure')}</h2>
+            <div className="flex items-baseline gap-2 mt-1">
+              <span className="ov-big num">{fmt.energyNum(s.estimate.tdee)}</span>
+              <span className="muted">{fmt.energyUnit} {t('checkin.perDay')}</span>
+            </div>
+            <p className="small muted mt-1">{t('checkin.confidence', { level: confidence, prior: fmt.energyNum(s.estimate.prior) })}</p>
+            <div className="mt-3">
+              <LineChart
+                points={s.estimate.points.map((p) => ({ t: ms(p.date), y: fmt.energyValue(p.tdee), d: p.date }))}
+                h={130}
+                unit={fmt.energyUnit}
+                color="var(--orange)"
+                formatValue={(v) => fmt.num(Math.round(v), 0)}
+                formatDate={(d) => fmt.date(d, { day: 'numeric', month: 'short' })}
+                monthName={(m) => new Intl.DateTimeFormat(user.locale === 'de' ? 'de-CH' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))}
+                empty={t('insights.noData')}
+                label={t('checkin.expenditure')}
+              />
+            </div>
+          </section>
+
+          {s.estimate.basis && (
+            <Section title={t('checkin.why')} footer={t('checkin.whyFoot')}>
+              <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.ate')}</span><span className="lrow-s">{t('checkin.ateSub', { n: s.estimate.basis.completeDays, of: s.estimate.basis.days })}</span></span><span className="lrow-v num">{kcal(s.estimate.basis.meanIntake ?? undefined)}</span></div>
+              <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.trend')}</span><span className="lrow-s">{t('checkin.trendSub', { n: s.estimate.basis.weighIns })}</span></span><span className="lrow-v num">{s.estimate.basis.trendChangeKg !== null ? `${s.estimate.basis.trendChangeKg > 0 ? '+' : ''}${fmt.weight(s.estimate.basis.trendChangeKg)}` : '–'}</span></div>
+              <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.burn')}</span></span><span className="lrow-v num"><b>{kcal(s.estimate.tdee)}</b></span></div>
+            </Section>
+          )}
+
+          <Section title={t('checkin.goal')} footer={s.pace.reached ? t('checkin.reached') : undefined}>
+            <SelectRow
+              icon="target"
+              tint="var(--green)"
+              title={t('checkin.pace')}
+              value={s.pace.reached ? 0 : (user.settings.checkIn?.kgPerWeek ?? s.pace.kgPerWeek)}
+              options={PACES.map((p) => ({ value: p, label: paceLabel(p) }))}
+              onChange={(v) => void patchCheckIn({ kgPerWeek: v })}
+            />
+            <div className="lrow">
+              <span className="lrow-m"><span className="lrow-t">{t('checkin.pause')}</span><span className="lrow-s">{t('checkin.pauseSub')}</span></span>
+              <Switch checked={s.paused} onChange={(v) => void patchCheckIn({ paused: v })} label={t('checkin.pause')} />
+            </div>
+          </Section>
+
+          {s.proposal && (
+            <section className="card" aria-labelledby="new-h">
+              <h2 id="new-h" className="h-ic"><Icon name="sparkles" />{s.due ? t('checkin.newTargets') : t('checkin.preview')}</h2>
+              {s.proposal.steady ? (
+                <p className="mt-1">{t('checkin.steady')}</p>
+              ) : (
+                <p className="small muted mt-1">{t('checkin.halfway', { raw: fmt.energyNum(s.proposal.raw) })}</p>
+              )}
+              <table className="ci-table mt-3">
+                <thead><tr><th /><th>{t('checkin.now')}</th><th>{t('checkin.new')}</th></tr></thead>
+                <tbody>
+                  {(['energy', 'protein', 'carbohydrate', 'fat'] as const).map((c) => (
+                    <tr key={c}>
+                      <th scope="row">{t(`nutrient.${c}`)}</th>
+                      <td className="num muted">{c === 'energy' ? kcal(s.current.energy) : s.current[c] !== undefined ? `${fmt.num(s.current[c]!, 0)} g` : '–'}</td>
+                      <td className="num"><b>{c === 'energy' ? kcal(s.proposal![c]) : `${fmt.num(s.proposal![c], 0)} g`}</b></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!s.due && s.last && <p className="small muted mt-3">{t('checkin.notDue', { date: fmt.date(addDays(s.last.date, 7)) })}</p>}
+              <div className="grid gap-2 mt-4">
+                <button className="btn primary" disabled={busy} onClick={() => void decide('accept')}>{s.proposal.steady ? t('checkin.keep') : t('checkin.accept')}</button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button className="btn tinted" disabled={busy} onClick={() => setEditing({ energy: s.proposal!.energy, protein: s.proposal!.protein, carbohydrate: s.proposal!.carbohydrate, fat: s.proposal!.fat })}>{t('checkin.edit')}</button>
+                  <button className="btn plain" disabled={busy} onClick={() => void decide('skip')}>{t('checkin.skip')}</button>
+                </div>
+              </div>
+            </section>
+          )}
+        </>
+      )}
+
+      {s && s.history.length > 0 && (
+        <Section title={t('checkin.history')}>
+          {s.history.map((h) => (
+            <div key={h.id} className="lrow">
+              <span className="lrow-m">
+                <span className="lrow-t">{fmt.date(h.date)}</span>
+                <span className="lrow-s">{t(`checkin.status.${h.status}`)} · {t('checkin.burnShort', { kcal: kcal(h.tdee) })}</span>
+              </span>
+              <span className="lrow-v num">{h.applied?.energy ? kcal(h.applied.energy) : '–'}</span>
+            </div>
+          ))}
+        </Section>
+      )}
+
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={t('checkin.edit')}>
+        {editing && (
+          <>
+            <div className="sect-b !bg-surface mb-3">
+              {(['energy', 'protein', 'carbohydrate', 'fat'] as const).map((c) => (
+                <label key={c} className="lrow t-row" htmlFor={'ci-' + c}>
+                  <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${c}`)}</span></span>
+                  <NumberInput id={'ci-' + c} value={editing[c] ?? null} onChange={(v) => setEditing((e) => (e ? { ...e, [c]: v ?? undefined } : e))} className="t-in num" />
+                  <span className="t-u">{c === 'energy' ? 'kcal' : 'g'}</span>
+                </label>
+              ))}
+            </div>
+            <button className="btn primary" disabled={busy || !editing.energy} onClick={() => void decide('edit', { energy: editing.energy, protein: editing.protein ?? 0, carbohydrate: editing.carbohydrate ?? 0, fat: editing.fat ?? 0 })}>{t('common.save')}</button>
+          </>
+        )}
+      </Sheet>
+    </>
+  )
+}

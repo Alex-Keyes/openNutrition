@@ -21,6 +21,7 @@ export interface User {
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean
+    checkIn?: { kgPerWeek?: number; paused?: boolean }
     targetWeightSource?: 'opengym' | 'manual'
     rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
     profile?: { goal: 'lose' | 'maintain' | 'gain' | 'recomp'; pace?: 'easy' | 'normal' | 'fast'; sex: 'male' | 'female' | 'other'; birthYear: number; heightCm: number; everyday: 'sitting' | 'mixed' | 'active'; trainingDays: number }

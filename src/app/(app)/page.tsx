@@ -150,6 +150,7 @@ export default function TodayPage() {
       </header>
 
       <TrainingChip date={date} />
+      {date === today && <CheckInPill today={today} />}
       <WeekStrip date={date} today={today} onPick={setDate} />
       <Tip id="swipe-day" icon="sparkles">{t('tip.swipeDay')}</Tip>
 
@@ -695,6 +696,20 @@ interface Training {
   linked: boolean
   workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number }[]
   plan: Record<string, string>
+}
+
+/** A nudge on Today when the weekly check-in is due; nothing otherwise. */
+function CheckInPill({ today }: { today: string }) {
+  const { t } = useApp()
+  const r = useApi<{ due: boolean }>(`/api/v1/checkin?date=${today}`)
+  if (!r.data?.due) return null
+  return (
+    <Link href="/checkin" className="ci-pill press">
+      <Icon name="sparkles" />
+      <span>{t('checkin.ready')}</span>
+      <Icon name="chevronRight" className="chev" />
+    </Link>
+  )
 }
 
 /** What openGym says about this day: the workout done, the one planned, or a rest day. */
