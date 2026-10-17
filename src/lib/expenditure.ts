@@ -1,0 +1,164 @@
+// Adaptive expenditure: how much energy someone really burns, worked out from what they eat and
+// how their weight moves. Energy balance, no machine learning: expenditure = intake - stored change,
+// with 7700 kcal per kg for gain and loss alike. The building blocks are public (Hacker's Diet trend
+// weight, MacroFactor's published rules: a weekly update needs 4 logged days out of 7, unlogged days
+// are not zero, moves are smoothed); the constants are our own and tested against simulated data.
+
+export const KCAL_PER_KG = 7700
+const ALPHA = 0.1 // trend weight smoothing per day
+const WINDOW = 21 // days of intake and trend slope behind each estimate
+const MIN_COMPLETE_IN_WEEK = 4
+const MIN_COMPLETE_IN_WINDOW = 7
+
+export interface ExpDay {
+  date: string
+  /** kcal eaten, only for days the person logged completely */
+  intake?: number
+  weightKg?: number
+}
+
+export interface ExpPoint {
+  date: string
+  /** smoothed body weight, null before the first weigh-in */
+  trendKg: number | null
+  /** estimated daily expenditure, kcal */
+  tdee: number
+  /** true when this day's data moved the estimate */
+  updated: boolean
+}
+
+export interface ExpResult {
+  points: ExpPoint[]
+  /** the estimate today, rounded */
+  tdee: number
+  /** 0..1: how much of it comes from real data rather than the starting guess */
+  confidence: number
+  /** what went into the last update, for "why it changed" */
+  basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null } | null
+}
+
+const DAY = 86_400_000
+const dayIndex = (iso: string) => Math.floor(Date.parse(iso + 'T12:00:00Z') / DAY)
+
+/** OLS slope of y over x = 0..n-1. */
+function slope(ys: number[]): number {
+  const n = ys.length
+  if (n < 2) return 0
+  const mx = (n - 1) / 2
+  const my = ys.reduce((a, b) => a + b, 0) / n
+  let num = 0
+  let den = 0
+  ys.forEach((y, x) => {
+    num += (x - mx) * (y - my)
+    den += (x - mx) ** 2
+  })
+  return num / den
+}
+
+/**
+ * Trend weight: an exponentially smoothed average (10 % a day). A gap of n days counts as n steps,
+ * and a single weigh-in more than 2.5 % off the trend (water, travel) is clamped.
+ */
+export function trendWeights(days: { date: string; weightKg?: number }[]): (number | null)[] {
+  let t: number | null = null
+  let last = 0
+  return days.map((d, i) => {
+    if (d.weightKg !== undefined) {
+      if (t === null) t = d.weightKg
+      else {
+        const a = 1 - Math.pow(1 - ALPHA, Math.max(1, i - last))
+        const dev = Math.max(-0.025 * t, Math.min(0.025 * t, d.weightKg - t))
+        t += a * dev
+      }
+      last = i
+    }
+    return t
+  })
+}
+
+/**
+ * Runs day by day from `prior` (the starting guess, e.g. Mifflin-St Jeor times activity).
+ * `days` must be consecutive dates, oldest first; missing data is simply absent.
+ */
+export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
+  const trend = trendWeights(days)
+  let tdee = prior
+  let evidence = 0
+  let basis: ExpResult['basis'] = null
+  const points: ExpPoint[] = days.map((d, i) => {
+    const from = Math.max(0, i - WINDOW + 1)
+    const win = days.slice(from, i + 1)
+    const complete = win.filter((x) => x.intake !== undefined)
+    const week = days.slice(Math.max(0, i - 6), i + 1).filter((x) => x.intake !== undefined).length
+    const tw = trend.slice(from, i + 1)
+    const firstT = tw.findIndex((x) => x !== null)
+    const weighIns = win.filter((x) => x.weightKg !== undefined).length
+    let updated = false
+    // a weight trend needs a couple of weigh-ins spread over at least ten days
+    if (week >= MIN_COMPLETE_IN_WEEK && complete.length >= MIN_COMPLETE_IN_WINDOW && firstT >= 0 && weighIns >= 2 && tw.length - firstT >= 10) {
+      const meanIntake = complete.reduce((a, x) => a + x.intake!, 0) / complete.length
+      const series = tw.slice(firstT) as number[]
+      const kgPerDay = slope(series)
+      const observed = meanIntake - kgPerDay * KCAL_PER_KG
+      // trust grows with complete days; any single day moves the estimate by at most 1 %
+      evidence = Math.min(1, evidence + 1 / 28)
+      const k = 0.1 * Math.min(1, complete.length / 14)
+      const step = Math.max(-0.01 * tdee, Math.min(0.01 * tdee, k * (observed - tdee)))
+      tdee += step
+      updated = true
+      basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round((series[series.length - 1] - series[0]) * 100) / 100 }
+    }
+    return { date: d.date, trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100, tdee: Math.round(tdee), updated }
+  })
+  return { points, tdee: Math.round(tdee), confidence: Math.round(evidence * 100) / 100, basis }
+}
+
+/** Fills the dates between first and last so the estimate can walk day by day. */
+export function consecutiveDays(from: string, to: string, by: Map<string, { intake?: number; weightKg?: number }>): ExpDay[] {
+  const out: ExpDay[] = []
+  for (let d = dayIndex(from); d <= dayIndex(to); d++) {
+    const date = new Date(d * DAY).toISOString().slice(0, 10)
+    out.push({ date, ...by.get(date) })
+  }
+  return out
+}
+
+export interface CheckInInput {
+  tdee: number
+  trendKg: number
+  /** wanted change in kg per week (negative to lose) */
+  kgPerWeek: number
+  current: { energy?: number; protein?: number; fat?: number; carbohydrate?: number }
+  /** kcal floor: never propose less than this */
+  floor: number
+}
+
+export interface Proposal {
+  energy: number
+  protein: number
+  fat: number
+  carbohydrate: number
+  /** the target the maths asks for before smoothing */
+  raw: number
+  /** true when the change is too small to bother (within 50 kcal) */
+  steady: boolean
+}
+
+const round = (v: number, step: number) => Math.round(v / step) * step
+
+/**
+ * The new daily targets: expenditure plus the energy for the weekly pace, moved halfway from the
+ * current target (big jumps arrive over two or three check-ins), never below the floor. Protein
+ * stays where the person put it, fat keeps its grams unless it no longer fits, carbs take the rest.
+ */
+export function proposeTargets(c: CheckInInput): Proposal {
+  const raw = Math.max(c.floor, c.tdee + (c.kgPerWeek * KCAL_PER_KG) / 7)
+  const cur = c.current.energy
+  const next = cur ? cur + 0.5 * (raw - cur) : raw
+  const steady = !!cur && Math.abs(raw - cur) < 50
+  const energy = steady ? cur! : round(Math.max(c.floor, next), 10)
+  const protein = c.current.protein ?? round(1.8 * c.trendKg, 5)
+  const fat = round(Math.min(c.current.fat ?? (energy * 0.25) / 9, (energy * 0.35) / 9), 5)
+  const carbohydrate = round(Math.max(0, (energy - protein * 4 - fat * 9) / 4), 5)
+  return { energy, protein, fat, carbohydrate, raw: Math.round(raw), steady }
+}
