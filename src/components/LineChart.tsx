@@ -41,7 +41,7 @@ export function LineChart({
   color?: string
   axes?: boolean
   goal?: number | null
-  series?: { points: ChartPoint[]; color: string }[] | null
+  series?: { points: ChartPoint[]; color: string; style?: 'dots' | 'line' }[] | null
   formatValue: (v: number) => string
   formatDate: (iso: string) => string
   monthName: (m: number) => string
@@ -191,6 +191,10 @@ export function LineChart({
           {multi ? (
             series!.map((s, k) => {
               const sw = 2 + (series!.length - 1 - k) * 2.4
+              // 'dots': scale weigh-ins as small points; 'line': a smooth trend without dots
+              if (s.style === 'dots') return <g key={'s' + k}>{s.points.map((p, i) => <circle key={i} cx={X(p.t)} cy={Y(p.y)} r="2.6" fill={s.color} />)}</g>
+              if (s.style === 'line')
+                return s.points.length > 1 ? <polyline key={'s' + k} points={s.points.map((p) => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')} fill="none" stroke={s.color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" /> : null
               return (
                 <g key={'s' + k}>
                   {s.points.length > 1 && (

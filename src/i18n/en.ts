@@ -381,6 +381,7 @@ const en = {
   'insights.monthly': 'Monthly averages',
   'weight.trend': 'Trend: {v} a week',
   'weight.trendFlat': 'Trend: steady',
+  'weight.trendShort': 'trend',
   'weight.eta': 'goal around {date}',
   'insights.weight': 'Body weight',
   'insights.logWeight': 'Log weight',

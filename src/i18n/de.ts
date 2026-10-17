@@ -382,6 +382,7 @@ const de: Record<MessageKey, string> = {
   'insights.monthly': 'Monatsdurchschnitt',
   'weight.trend': 'Trend: {v} pro Woche',
   'weight.trendFlat': 'Trend: stabil',
+  'weight.trendShort': 'Trend',
   'weight.eta': 'Ziel etwa am {date}',
   'insights.weight': 'Körpergewicht',
   'insights.logWeight': 'Gewicht eintragen',

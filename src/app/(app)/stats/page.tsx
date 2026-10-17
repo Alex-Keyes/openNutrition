@@ -4,12 +4,13 @@
 // logged days; incomplete days say so in the tooltip and the table.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { DataTable } from '@/components/charts'
 import { Heatmap, type HeatDay } from '@/components/Heatmap'
 import Icon from '@/components/Icon'
 import { weightTrend } from '@/lib/client/weightTrend'
+import { consecutiveDays, trendWeights } from '@/lib/expenditure'
 import { SwipeRow } from '@/components/SwipeRow'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
 import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
@@ -337,6 +338,15 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
   // the trend always looks at six weeks, whatever range the charts show
   const recent = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(localISO(), -42)}&to=${localISO()}`)
   const trend = recent.data ? weightTrend(recent.data.items, target, localISO()) : null
+  // trend weight (smoothed like the expenditure maths does it) drawn as a line over the scale dots
+  const trendLine = useMemo(() => {
+    if (weights.length < 2) return []
+    const by = new Map(weights.map((w) => [w.date, { weightKg: w.weightKg }]))
+    const days = consecutiveDays(weights[0].date, weights[weights.length - 1].date, by)
+    const tw = trendWeights(days)
+    return days.map((d, i) => ({ date: d.date, kg: tw[i]! })).filter((p) => p.kg !== null)
+  }, [weights])
+  const trendBy = new Map(trendLine.map((p) => [p.date, p.kg]))
 
   async function save() {
     if (!w) return
@@ -373,7 +383,11 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
         </div>
       </div>
       <LineChart
-        points={weights.map((b) => ({ t: ms(b.date), y: fmt.weightValue(b.weightKg), d: b.date }))}
+        points={weights.map((b) => ({ t: ms(b.date), y: fmt.weightValue(b.weightKg), d: b.date, note: trendBy.has(b.date) ? `${fmt.num(fmt.weightValue(b.weightKg), 1)} · ${t('weight.trendShort')} ${fmt.num(fmt.weightValue(trendBy.get(b.date)!), 1)} ${fmt.weightUnit}` : undefined }))}
+        series={weights.length > 1 ? [
+          { points: weights.map((b) => ({ t: ms(b.date), y: fmt.weightValue(b.weightKg), d: b.date })), color: 'color-mix(in srgb, var(--acc) 45%, transparent)', style: 'dots' },
+          { points: trendLine.map((p) => ({ t: ms(p.date), y: fmt.weightValue(p.kg), d: p.date })), color: 'var(--acc)', style: 'line' },
+        ] : null}
         h={160}
         unit={fmt.weightUnit}
         goal={target ? fmt.weightValue(target) : null}
