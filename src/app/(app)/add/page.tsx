@@ -8,7 +8,7 @@ import { FoodBrowser } from '@/components/FoodBrowser'
 import { mealIcon } from '@/lib/client/icons'
 import Icon from '@/components/Icon'
 import { DatePill, Header } from '@/components/ui'
-import { goBack, localISO, relDay } from '@/lib/client/format'
+import { addDays, goBack, localISO, PLAN_DAYS, relDay } from '@/lib/client/format'
 
 export default function AddPage() {
   const { t, fmt, user } = useApp()
@@ -31,7 +31,7 @@ export default function AddPage() {
             ))}
           </select>
         </label>
-        <DatePill value={date} onChange={(d) => set({ date: d })} label={t('food.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} />
+        <DatePill value={date} onChange={(d) => set({ date: d })} label={t('food.date')} max={addDays(localISO(), PLAN_DAYS)} format={(d) => relDay(d, t, fmt.date)} />
       </div>
       <FoodBrowser mode="log" date={date} meal={meal} />
     </>

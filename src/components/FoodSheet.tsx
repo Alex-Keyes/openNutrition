@@ -12,7 +12,7 @@ import { mealIcon } from '@/lib/client/icons'
 import Icon from './Icon'
 import { NutrientRows } from './NutrientRows'
 import { DatePill, Sheet, Stepper, Switch, toast, errorText } from './ui'
-import { localISO, relDay } from '@/lib/client/format'
+import { addDays, localISO, PLAN_DAYS, relDay } from '@/lib/client/format'
 import { convertAmount, defaultAmount, quickAmounts, stepFor, unitOptions } from './units'
 
 export interface SheetFood {
@@ -360,7 +360,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
             ))}
           </select>
         </label>
-        <DatePill value={day} onChange={setDay} label={t('food.date')} max={localISO()} format={(d) => relDay(d, t, fmt.date)} />
+        <DatePill value={day} onChange={setDay} label={t('food.date')} max={addDays(localISO(), PLAN_DAYS)} format={(d) => relDay(d, t, fmt.date)} />
       </div>
 
       {result?.ok && (

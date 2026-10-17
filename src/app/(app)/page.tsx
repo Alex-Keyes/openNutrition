@@ -17,7 +17,7 @@ import { FastingCard } from '@/components/FastingCard'
 import { SwipeRow } from '@/components/SwipeRow'
 import { Bar, Empty, ErrorBox, Segmented, Sheet, Skeleton, toast, errorText, Tip } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { addDays, localISO } from '@/lib/client/format'
+import { addDays, localISO, PLAN_DAYS } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { ringColor, ringSpecs, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
@@ -67,19 +67,21 @@ export default function TodayPage() {
   // neighbours preloaded, so a swipe lands on a filled card
   const prev = useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
   const prevMeals = prev.data?.meals.reduce((a, m) => a + m.entries.length, 0) ?? 0
-  useApi<Day>(date < today ? `/api/v1/diary/${addDays(date, 1)}` : null)
+  const lastDay = addDays(today, PLAN_DAYS)
+  useApi<Day>(date < lastDay ? `/api/v1/diary/${addDays(date, 1)}` : null)
   const card = useRef<HTMLDivElement>(null)
   const allDoses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
   const doses = stack.data ? { due: allDoses.length, taken: allDoses.filter((d) => d.taken).length } : undefined
-  useSwipeNav(card, { onPrev: () => setDate(addDays(date, -1)), onNext: () => setDate(addDays(date, 1)), canNext: date < today })
+  useSwipeNav(card, { onPrev: () => setDate(addDays(date, -1)), onNext: () => setDate(addDays(date, 1)), canNext: date < lastDay })
   const [scope, setScope] = useState<'combined' | 'food'>('combined')
   const [editing, setEditing] = useState<Entry | null>(null)
   const [mealMenu, setMealMenu] = useState<string | null>(null)
 
   const setDate = (d: string) => window.history.replaceState(null, '', d === today ? '/' : `/?date=${d}`)
-  const relative = date === today || date === addDays(today, -1)
+  const relative = date === today || date === addDays(today, -1) || date === addDays(today, 1)
+  const planned = date > today
   // "Heute" over the full date; an older day shows its weekday over the date, not the date twice
-  const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : fmt.date(date, { weekday: 'long' })
+  const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : date === addDays(today, 1) ? t('common.tomorrow') : fmt.date(date, { weekday: 'long' })
   const tg = targets.data?.current ?? null
   const totals: Totals | undefined = day.data ? (scope === 'combined' ? day.data.totals.combined : day.data.totals.food) : undefined
   const hasSupplements = !!day.data && day.data.totals.supplements.count > 0
@@ -153,6 +155,12 @@ export default function TodayPage() {
         </div>
       </header>
 
+      {planned && (
+        <div className="train-chips">
+          <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>
+          <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>
+        </div>
+      )}
       <TrainingChip date={date} />
       {date === today && <CheckInPill today={today} />}
       {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (
@@ -510,8 +518,9 @@ function WeekStrip({ date, today, onPick }: { date: string; today: string; onPic
   const conf = userRings(useApp().user)
   // swipe the strip for the week before or after (never past today)
   const strip = useRef<HTMLDivElement>(null)
-  const later = addDays(date, 7) > today ? today : addDays(date, 7)
-  useSwipeNav(strip, { onPrev: () => onPick(addDays(date, -7)), onNext: () => onPick(later), canNext: date < today })
+  const lastDay = addDays(today, PLAN_DAYS)
+  const later = addDays(date, 7) > lastDay ? lastDay : addDays(date, 7)
+  useSwipeNav(strip, { onPrev: () => onPick(addDays(date, -7)), onNext: () => onPick(later), canNext: date < lastDay })
   return (
     <div className="wk-strip" role="tablist" ref={strip}>
       {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
@@ -523,7 +532,7 @@ function WeekStrip({ date, today, onPick }: { date: string; today: string; onPic
             aria-selected={d === date}
             aria-label={fmt.date(d, { weekday: 'long', day: 'numeric', month: 'long' })}
             className={'wk-d' + (d === date ? ' on' : '') + (d === today ? ' today' : '')}
-            disabled={d > today}
+            disabled={d > lastDay}
             onClick={() => onPick(d)}
           >
             <span className="wk-w">{fmt.date(d, { weekday: 'narrow' })}</span>

@@ -81,6 +81,9 @@ export function goBack(router: { back: () => void; push: (href: string) => void 
 }
 
 /** "Today" / "Yesterday" / "Tomorrow" or a short date, for date pills. */
+/** How far ahead meals can be planned. */
+export const PLAN_DAYS = 7
+
 export function relDay(iso: string, t: (k: 'common.today' | 'common.yesterday' | 'common.tomorrow') => string, fmtDate: (iso: string, o?: Intl.DateTimeFormatOptions) => string): string {
   const today = localISO()
   if (iso === today) return t('common.today')
