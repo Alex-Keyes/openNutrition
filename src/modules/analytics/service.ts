@@ -1,11 +1,11 @@
 // Historical insights from logged data only. Averages are taken over days that have at least
 // one entry (and say so); a day whose energy total is a lower bound is marked incomplete.
 
-import { and, asc, eq, gte, lte } from 'drizzle-orm'
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm'
 import { MEASURE_KINDS } from '@/lib/measurements'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { bodyMeasurements, bodyWeights, diaryEntries, supplementIntakes, userSupplements } from '@/db/schema'
+import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
@@ -346,4 +346,91 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
   })
   return { from, to, days, sex, age, items }
+}
+
+// Only foods people eat by the plate: the Swiss database's whole-food groups and the USDA survey
+// foods (FNDDS, the rows without a category: what people in the U.S. report eating). So thyme by the
+// spoon, Alaska Native specialities, fortified cereal, baby food or a branded bar never top the list.
+const EVERYDAY = sql`(
+  (${foods.source} = 'usda' and coalesce(${foods.category}, '') = '')
+  or (${foods.source} = 'swiss' and ${foods.category} ~ '^(Gemüse|Früchte/Früchte (frisch|gekocht)|Fleisch und Innereien|Fisch|Eier|Milch und Milchprodukte|Nüsse|Getreideprodukte, Hülsenfrüchte und Kartoffeln/(Hülsenfrüchte|Kartoffeln|Teigwaren|Sonstige)|Pflanzliche Proteinlieferanten und Alternativen zu tierischen Produkten/Pflanzliche Proteinlieferanten|Brote, Flocken und Frühstückscerealien/Flocken)')
+)`
+const NOT_A_SOURCE = '\\m(dried|dehydrated|dry|powder|powdered|juice|baby|toddler|infant|formula|fortified|enriched|cereals?|bars?|shake|smoothie|supplement|extract|isolate|concentrate|bran|germ|spread|sweetened|flour|meal|oil|sauce|seasoning|nfs|ns as to|cookies?|cakes?|chips?|candy|chocolate|coffee|tea|instant|molasses|syrup|sandwich|ingredient|dressing|stew|stewed|style|pie|pizza|burger|jerky|sticks?|snacks?|crackers?|caviar|bear|beaver|escargot|yeast|soup|basil|parsley|cilantro)\\M|pulver|getrocknet|gedorrt|mehl|kleie|saft|thymian|minze|petersilie|basilikum|texturiert'
+
+type SourceRow = { id: string; name: string; names: Partial<Record<string, string>>; source: string; basisUnit: string; amount: number; energy: number }
+const sourcesCache = new Map<string, { at: number; rows: SourceRow[] }>()
+
+/**
+ * Where to get more of one vitamin or mineral: first the foods this person already eats, by what
+ * their usual portion brings, then plain catalogue foods ranked per 100 g or per 100 kcal, one per
+ * kind of food, so the list is not ten cuts of liver.
+ */
+export async function nutrientSources(db: Db, user: User, code: NutrientCode, per: '100g' | '100kcal', today: string) {
+  const p = user.settings.profile
+  const ref = referenceFor(code, p?.sex ?? 'other', p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30)
+  if (!ref || ref.limit) throw new HttpError(400, 'invalid_nutrient', 'No sources list for this nutrient')
+  const since = new Date(Date.parse(today + 'T12:00:00Z') - 120 * 86_400_000).toISOString().slice(0, 10)
+  const entries = await db
+    .select({ foodId: diaryEntries.foodId, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, since), lte(diaryEntries.date, today)))
+  const by = new Map<string, { name: string; foodId: string | null; total: number; times: number }>()
+  for (const e of entries) {
+    const v = e.nutrients[code]
+    if (v === undefined) continue
+    const k = e.foodId ?? `n:${e.name}`
+    const g = by.get(k) ?? { name: e.name, foodId: e.foodId, total: 0, times: 0 }
+    g.total += v
+    g.times++
+    by.set(k, g)
+  }
+  const mine = [...by.values()]
+    .map((g) => ({ name: g.name, foodId: g.foodId, perPortion: g.total / g.times, times: g.times }))
+    .filter((g) => g.perPortion > 0)
+    .sort((a, b) => b.perPortion - a.perPortion)
+    .slice(0, 6)
+
+  const v = sql`(${foods.nutrients} ->> ${code})::float`
+  const kcal = sql`(${foods.nutrients} ->> 'energy')::float`
+  const score = per === '100kcal' ? sql`${v} / ${kcal} * 100` : v
+  const ranked = db
+    .select({
+      id: foods.id,
+      name: foods.name,
+      names: foods.names,
+      source: foods.source,
+      basisUnit: foods.basisUnit,
+      amount: sql<number>`${v}`.as('amount'),
+      energy: sql<number>`${kcal}`.as('energy'),
+      score: sql<number>`${score}`.as('score'),
+      pick: sql<number>`row_number() over (partition by split_part(${foods.searchText}, ',', 1) order by ${score} desc)`.as('pick'),
+    })
+    .from(foods)
+    .where(
+      and(
+        eq(foods.status, 'active'),
+        sql`${foods.duplicateOf} is null`,
+        EVERYDAY,
+        sql`${foods.nutrients} ? ${code}`,
+        sql`${kcal} >= 15`,
+        sql`${v} > 0`,
+        sql`${foods.searchText} !~ ${NOT_A_SOURCE}`,
+      ),
+    )
+    .as('ranked')
+  // the same for everyone and slow-ish (every food with this nutrient), so kept for an hour
+  const key = `${code}:${per}`
+  let catalogue = sourcesCache.get(key)
+  if (!catalogue || catalogue.at < Date.now() - 3_600_000) {
+    const rows = (await db.select().from(ranked).where(sql`${ranked.pick} = 1`).orderBy(sql`${ranked.score} desc`).limit(12)).map(({ pick: _p, score: _s, ...f }) => f)
+    catalogue = { at: Date.now(), rows }
+    sourcesCache.set(key, catalogue)
+  }
+  return {
+    code,
+    unit: NUTRIENT_BY_CODE[code].unit,
+    reference: ref.value,
+    mine,
+    catalogue: catalogue.rows,
+  }
 }

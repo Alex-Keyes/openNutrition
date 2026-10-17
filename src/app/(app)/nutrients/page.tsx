@@ -1,8 +1,9 @@
 'use client'
 // Vitamins and minerals: your average over a week or a month against the reference for someone of
 // your sex and age. Where most of your food does not say, we say "not enough data", not "low".
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Bar, ErrorBox, Header, Section, Segmented, Skeleton } from '@/components/ui'
@@ -57,7 +58,8 @@ export default function NutrientsPage() {
           {groups.map((g) => (
             <Section key={g.s} title={t(`nutr.status.${g.s}` as MessageKey)} footer={g.s === 'unknown' ? t('nutr.unknownFoot') : undefined}>
               {g.items.map((i) => (
-                <button key={i.code} className="lrow tap nutr-row" aria-expanded={open === i.code} onClick={() => setOpen(open === i.code ? null : i.code)}>
+                <Fragment key={i.code}>
+                <button className="lrow tap nutr-row" aria-expanded={open === i.code} onClick={() => setOpen(open === i.code ? null : i.code)}>
                   <span className="lrow-m">
                     <span className="lrow-t">{t(`nutrient.${i.code}` as MessageKey)}</span>
                     {g.s !== 'unknown' ? (
@@ -79,6 +81,13 @@ export default function NutrientsPage() {
                     <span className="block small dim">{g.s === 'unknown' ? '' : `${i.pct} %`}</span>
                   </span>
                 </button>
+                {open === i.code && !i.limit && (g.s === 'low' || g.s === 'close' || g.s === 'unknown') && (
+                  <Link href={`/nutrients/${i.code}`} className="lrow tap text-acc">
+                    <span className="lrow-m"><span className="lrow-t">{t('nutr.findSources', { name: t(`nutrient.${i.code}` as MessageKey) })}</span></span>
+                    <span className="lrow-c"><Icon name="chevronRight" /></span>
+                  </Link>
+                )}
+                </Fragment>
               ))}
             </Section>
           ))}
