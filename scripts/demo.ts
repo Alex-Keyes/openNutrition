@@ -2,6 +2,8 @@
 // and a note, so Stats, Patterns, the check-in and "Plan it for me" have something to show.
 //   npm run demo -- http://localhost:3000 [email] [password]
 // The first account on a fresh instance can always sign up; elsewhere registration must be open.
+export {}
+
 const [base = 'http://localhost:3000', email = `demo-${Date.now()}@example.test`, password = 'correct horse battery staple'] = process.argv.slice(2)
 
 const jar = new Map<string, string>()
