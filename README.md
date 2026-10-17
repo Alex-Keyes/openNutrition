@@ -33,6 +33,7 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | Plan a day from your own meals | paid (Premium+) | no | no | **yes, scaled to your target** |
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
 | Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
+| Calorie goals per meal | paid | no | no | **yes** |
 | Supplements with schedules | no | via custom foods | no | **first-class** |
 | Ads, tracking, subscription | yes | ads/paid | paid | **none, self-hosted, AGPL** |
 
@@ -71,6 +72,10 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   Shuffle for another, then it lands in the diary as planned.
 - **Good sources**: tap a vitamin or mineral that runs low and see what your usual portions already bring,
   then plain foods rich in it per 100 g or per 100 kcal (no spice jars, powders or fortified cereal).
+- **Patterns**: what stands out in the last eight weeks, in plain sentences: the weekend that eats the
+  deficit, a breakfast without protein, the weekday that keeps going over, the foods carrying most calories.
+- **Your own vitamin targets** (a doctor's iron number) replace the reference right on the report.
+- **Meal split**: give each meal a share of the day and Today shows "520 of 600 kcal" per meal.
 - **Body measurements**: waist, hips, chest, neck, arm, thigh and body fat, with the change over time,
   waist-to-height ratio and a tape estimate of body fat (Navy method) when nothing measured it.
 - **Plan ahead**: log up to a week ahead (marked as planned) and get a **shopping list** summed from those days.
@@ -82,6 +87,9 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Supplements** as first-class records: label ingredients, compound vs elemental amounts, schedules, push
   reminders with a "Taken" button. No dosing advice.
 - **Drinks and water**: water goal, +250/+500 ml, coffee, beer and friends with their sugar and alcohol.
+- **Allergens**: the 14 label allergens and traces from Open Food Facts on every product; pick the ones you
+  avoid and a scanned product warns you.
+- **Day notes**: one line about the day ("dinner out"), on Today, in the export and on the coach link.
 - **Honest numbers**: unknown stays unknown, partial totals show as "≥ x", every entry keeps a snapshot.
 - **Passkeys, like openGym**: sign up and sign in with your face or fingerprint; passwords as a fallback.
 - **Import from MyFitnessPal, Cronometer, Lose It!** (food and weight CSVs), preview first, **undo** any import.
