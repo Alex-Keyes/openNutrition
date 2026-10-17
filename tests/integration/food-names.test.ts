@@ -4,7 +4,7 @@ import { call, freshDb, signUp } from '../helpers'
 import { POST as add } from '@/app/api/v1/diary/entries/route'
 import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { foods } from '@/db/schema'
-import { upsertFoods } from '@/modules/foods/service'
+import { searchFoods, searchSchema, upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -27,5 +27,16 @@ describe('names in the diary', () => {
     expect(r.json.entry.name).toBe('Poulet, blanc, cru')
     const [f] = await h.db.select().from(foods).where(eq(foods.id, id))
     expect(f.name).toBe('Pouletbrust, roh')
+  })
+  it('a French search ranks the record whose French name starts with the word first', async () => {
+    const base = { brand: null, category: null, barcode: null, barcodeAliases: [], basisUnit: 'g' as const, nutrientFlags: {}, density: null, servings: [], defaultServingId: null, packageQuantity: null, packageUnit: null, ingredientsText: null, imageUrl: null, imageLicense: null, license: 'FSVO', attribution: 'FSVO', sourceUrl: null, language: 'de', qualityFlags: [], sourceUpdatedAt: null }
+    const ids = await upsertFoods(h.db, [
+      { ...base, source: 'swiss', sourceId: 'g200', name: 'Pommes Frites', nutrients: { energy: 300 } },
+      { ...base, source: 'swiss', sourceId: 'g201', name: 'Apfel, roh', nutrients: { energy: 52 } },
+    ] as NormalizedFood[])
+    await h.db.update(foods).set({ names: { fr: 'Pommes frites' }, searchText: 'pommes frites' }).where(eq(foods.id, ids[0].id))
+    await h.db.update(foods).set({ names: { fr: 'Pomme, crue' }, searchText: 'apfel, roh pomme crue' }).where(eq(foods.id, ids[1].id))
+    const fr = await searchFoods(h.db, anne.id, searchSchema.parse({ q: 'pomme' }), 'fr')
+    expect(fr.items[0].name).toBe('Apfel, roh')
   })
 })

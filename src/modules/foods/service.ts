@@ -188,7 +188,8 @@ const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 's
 const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], egg: ['whole'], eggs: ['whole'], ei: ['whole'] }
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-export async function searchFoods(db: Db, userId: string, input: SearchInput): Promise<{ items: Food[]; hasMore: boolean }> {
+/** `locale`: the person's language, so a record named in that language (Swiss database) ranks by that name. */
+export async function searchFoods(db: Db, userId: string, input: SearchInput, locale?: string): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
   const where: SQL[] = [visibleTo(userId), isNull(foods.duplicateOf)]
   if (input.source?.length) where.push(inArray(foods.source, input.source as Food['source'][]))
@@ -229,8 +230,9 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
       sql`(select count(*) from diary_entries de where de.user_id = ${userId} and de.food_id = ${foods.id} and de.date > current_date - 120) desc`,
       // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
       ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`] : []),
-      // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats"
-      sql`(case when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
+      // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats";
+      // in French "pomme" is the name of an apple, not the start of "Pommes frites"
+      sql`(case when ${locale && locale !== 'en' ? sql`lower(${foods.names} ->> ${locale}) ~ ${'^' + reEscape(input.q.trim().toLowerCase()) + '(s|es)?\\s*(,|\\(|$)'}` : sql`false`} then 3 when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
       sql`(case when ${startsWith(tokens[0])} or ${startsWith(first)} then 1 else 0 end) desc`,
       // the everyday form: "chicken" means a raw breast, "oats" rolled, "banana" ripe, not overripe

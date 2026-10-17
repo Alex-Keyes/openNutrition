@@ -12,9 +12,9 @@ const EATEN_COOKED = /\b(rice|reis|pasta|spaghetti|noodles?|nudeln|teigwaren|qui
 const SAYS_RAW = /\b(raw|dry|dried|uncooked|roh|trocken|ungekocht)\b/i
 
 /** `plate`: the line describes food as eaten (describe your meal), not a recipe ingredient. */
-export async function matchLine(db: Db, userId: string, line: string, opts: { plate?: boolean } = {}) {
+export async function matchLine(db: Db, userId: string, line: string, opts: { plate?: boolean; locale?: string } = {}) {
   const p = parseIngredientLine(line)
-  const find = async (q: string) => (q.length >= 2 ? (await searchFoods(db, userId, { q, page: 1, pageSize: 1, complete: false } as SearchInput)).items[0] : undefined)
+  const find = async (q: string) => (q.length >= 2 ? (await searchFoods(db, userId, { q, page: 1, pageSize: 1, complete: false } as SearchInput, opts.locale)).items[0] : undefined)
   const cookedFirst = opts.plate && EATEN_COOKED.test(p.food) && !SAYS_RAW.test(line)
   const hit = (cookedFirst ? await find(`${p.food} cooked`) : undefined) ?? (await find(p.food))
   let amount: number | null = null
