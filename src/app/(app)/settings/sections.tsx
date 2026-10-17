@@ -436,6 +436,20 @@ function DrinksPage() {
       setBusy(false)
     }
   }
+  async function proteinNudge(on: boolean) {
+    const time = user.settings.proteinNudge?.time ?? '19:00'
+    if (!on) return patch({ settings: { proteinNudge: { enabled: false, time } } })
+    setBusy(true)
+    try {
+      await ensurePush(t)
+      await patch({ settings: { proteinNudge: { enabled: true, time } } })
+      invalidate('/api/v1/push')
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
   async function logReminder(on: boolean) {
     const time = user.settings.logReminder?.time ?? '20:00'
     if (!on) return patch({ settings: { logReminder: { enabled: false, time } } })
@@ -503,6 +517,17 @@ function DrinksPage() {
             <span className="lrow-m"><span className="lrow-t">{t('push.log.setting')}</span><span className="lrow-s">{t('push.log.settingHint')}</span></span>
             <Switch checked={!!user.settings.logReminder?.enabled} onChange={logReminder} label={t('push.log.setting')} disabled={busy} />
           </div>
+          <div className="lrow">
+            <span className="lrow-i" style={{ '--tint': 'var(--protein)' } as React.CSSProperties}><Icon name="drumstick" /></span>
+            <span className="lrow-m"><span className="lrow-t">{t('push.protein.setting')}</span><span className="lrow-s">{t('push.protein.settingHint')}</span></span>
+            <Switch checked={!!user.settings.proteinNudge?.enabled} onChange={proteinNudge} label={t('push.protein.setting')} disabled={busy} />
+          </div>
+          {user.settings.proteinNudge?.enabled && (
+            <div className="lrow">
+              <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>
+              <input type="time" className="timef" value={user.settings.proteinNudge.time} onChange={(e) => e.target.value && patch({ settings: { proteinNudge: { enabled: true, time: e.target.value } } })} aria-label={t('push.protein.setting')} />
+            </div>
+          )}
           {user.settings.logReminder?.enabled && (
             <div className="lrow">
               <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>

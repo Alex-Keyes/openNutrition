@@ -310,3 +310,32 @@ export async function logReminderTick(db: Db, now = new Date()): Promise<number>
   }
   return sent
 }
+
+/**
+ * Evening protein check (opt-in): at the chosen time, on a day with food logged but protein well short
+ * of the target, one push with the gap. Days with nothing logged are the log reminder's job.
+ */
+export async function proteinNudgeTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db.select({ id: users.id, locale: users.locale, settings: users.settings }).from(users).where(sql`(${users.settings} -> 'proteinNudge' ->> 'enabled')::boolean is true`)
+  let sent = 0
+  for (const u of rows) {
+    const r = u.settings.proteinNudge
+    if (!r?.enabled) continue
+    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
+    const local = localNow(now, tz)
+    const at = toMin(r.time)
+    if (local.minutes < at || local.minutes >= at + 30) continue
+    const target = targetsOn(await targetHistory(db, u.id), local.date)?.protein
+    if (!target) continue
+    const entries = await db.select({ nutrients: diaryEntries.nutrients }).from(diaryEntries).where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date)))
+    if (!entries.length) continue
+    const eaten = entries.reduce((a, e) => a + (e.nutrients.protein ?? 0), 0)
+    const gap = Math.round(target - eaten)
+    if (eaten >= target * 0.8 || gap < 15) continue
+    const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:protein:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
+    if (!claimed) continue
+    const t = translator(u.locale)
+    if (await sendTo(db, u.id, { title: t('push.protein.title'), body: t('push.protein.body', { g: gap }), tag: `protein-${local.date}`, url: '/' })) sent++
+  }
+  return sent
+}
