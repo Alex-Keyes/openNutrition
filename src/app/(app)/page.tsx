@@ -13,6 +13,7 @@ import { nutrientsFor } from '@/lib/nutrients/calc'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
+import { PlanDaySheet } from '@/components/PlanDaySheet'
 import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
 import { SwipeRow } from '@/components/SwipeRow'
@@ -82,6 +83,10 @@ export default function TodayPage() {
   const setDate = (d: string) => window.history.replaceState(null, '', d === today ? '/' : `/?date=${d}`)
   const relative = date === today || date === addDays(today, -1) || date === addDays(today, 1)
   const planned = date > today
+  const [planOpen, setPlanOpen] = useState(false)
+  // a future day with an empty meal, or today before anything is logged: offer a day from your own meals
+  const openMeals = day.data?.meals.filter((m) => !m.entries.length).length ?? 0
+  const canPlan = !!targets.data?.current?.energy && openMeals > 0 && (planned || (date === today && openMeals === day.data?.meals.length))
   // "Heute" over the full date; an older day shows its weekday over the date, not the date twice
   const label = date === today ? t('common.today') : date === addDays(today, -1) ? t('common.yesterday') : date === addDays(today, 1) ? t('common.tomorrow') : fmt.date(date, { weekday: 'long' })
   const tg = targets.data?.current ?? null
@@ -157,12 +162,14 @@ export default function TodayPage() {
         </div>
       </header>
 
-      {planned && (
+      {(planned || canPlan) && (
         <div className="train-chips">
-          <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>
-          <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>
+          {planned && <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>}
+          {canPlan && <button className="train-chip" onClick={() => setPlanOpen(true)}><Icon name="sparkles" /> {t('autoplan.chip')}</button>}
+          {planned && <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>}
         </div>
       )}
+      <PlanDaySheet key={date} open={planOpen} onClose={() => setPlanOpen(false)} date={date} />
       <TrainingChip date={date} />
       {date === today && <CheckInPill today={today} />}
       {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (

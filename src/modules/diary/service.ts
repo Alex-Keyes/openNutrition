@@ -108,12 +108,12 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
   throw new HttpError(400, 'nothing_to_log', 'Provide foodId, recipeId, custom or snapshot')
 }
 
-function computeEntry(snapshot: FoodSnapshot, amount: number, unitStr: string) {
+export function computeEntry(snapshot: FoodSnapshot, amount: number, unitStr: string) {
   const r = nutrientsFor(basisFromSnapshot(snapshot), { amount, unit: unitStr })
   return { nutrients: r.nutrients, nutrientFlags: r.flags, equivalentQuantity: r.equivalent?.quantity ?? null, equivalentUnit: r.equivalent?.unit ?? null }
 }
 
-async function nextPosition(db: Db, userId: string, date: string, slot: string) {
+export async function nextPosition(db: Db, userId: string, date: string, slot: string) {
   const [r] = await db
     .select({ m: max(diaryEntries.position) })
     .from(diaryEntries)

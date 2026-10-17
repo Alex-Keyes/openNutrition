@@ -24,3 +24,25 @@ test('plan tomorrow and see the shopping list', async ({ page }) => {
   await page.getByRole('link', { name: 'Shopping list' }).click()
   await expect(page.locator('button.lrow', { hasText: 'Oats' })).toContainText('270 g')
 })
+
+test('plan a day from your own meals', async ({ page }) => {
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `auto-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Auto' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
+  const day = (n: number) => iso(new Date(Date.now() + n * 86400_000))
+  await page.request.put('/api/v1/me/targets', { data: { effectiveFrom: day(-30), targets: { energy: 1500, protein: 100 } } })
+  for (const n of [-3, -2, -1]) {
+    await page.request.post('/api/v1/diary/entries', { data: { date: day(n), mealSlot: 'breakfast', custom: { name: 'Porridge', nutrients: { energy: 400, protein: 15 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+    await page.request.post('/api/v1/diary/entries', { data: { date: day(n), mealSlot: 'lunch', custom: { name: 'Chicken bowl', nutrients: { energy: 600, protein: 50 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+    await page.request.post('/api/v1/diary/entries', { data: { date: day(n), mealSlot: 'dinner', custom: { name: 'Omelette', nutrients: { energy: 500, protein: 35 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+  }
+  await page.goto(`/?date=${day(2)}`)
+  await page.getByRole('button', { name: 'Plan it for me' }).click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByText('Chicken bowl')).toBeVisible()
+  await expect(sheet.getByText('eaten 3×', { exact: false }).first()).toBeVisible()
+  await sheet.getByRole('button', { name: 'Put it in the diary' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Planned. Future you says thanks.' })).toBeVisible()
+  await expect(page.locator('section[aria-label="Lunch"]')).toContainText('Chicken bowl')
+  await expect(page.getByRole('button', { name: 'Plan it for me' })).toHaveCount(0)
+})
