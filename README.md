@@ -51,7 +51,10 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Barcode scanner** with the camera, local catalogue first, then Open Food Facts, with **Nutri-Score and NOVA**.
 - **Label scanner**: photograph a nutrition table and the server's own AI fills in "Add a product".
 - **AI meal photos** (optional): local Ollama or an OpenAI-compatible endpoint; you confirm everything.
-- **Your own portions** ("my scoop is 32 g"), recipes with **import from a link** (schema.org), saved meals,
+- **Usually with**: the butter that always comes with your toast is offered in the meal, at your usual amount.
+- **Most protein per kcal**: one chip sorts any search by protein density.
+- **Quick entry from macros**: type protein, carbs and fat off a label, the energy is worked out.
+- **Your own portions** ("my scoop is 32 g"), recipes with **import from a link** (schema.org) **or a pasted list**, saved meals,
   quick entries. New foods start at 100 g, because people who train weigh their food.
 - An e2e test keeps the tap counts honest: search and log ≤ 6 taps, scan ≤ 4, quick entry ≤ 4, repeat ≤ 2.
 
@@ -75,6 +78,8 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Patterns**: what stands out in the last eight weeks, in plain sentences: the weekend that eats the
   deficit, a breakfast without protein, the weekday that keeps going over, the foods carrying most calories.
 - **Your own vitamin targets** (a doctor's iron number) replace the reference right on the report.
+- **This week so far**: a Today pill with the energy balance since Monday, room for Saturday included.
+- **Macro presets**: balanced, high protein, low carb or keto fill the grams from your energy target.
 - **Meal split**: give each meal a share of the day and Today shows "520 of 600 kcal" per meal.
 - **Body measurements**: waist, hips, chest, neck, arm, thigh and body fat, with the change over time,
   waist-to-height ratio and a tape estimate of body fat (Navy method) when nothing measured it.
@@ -93,7 +98,8 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Honest numbers**: unknown stays unknown, partial totals show as "≥ x", every entry keeps a snapshot.
 - **Passkeys, like openGym**: sign up and sign in with your face or fingerprint; passwords as a fallback.
 - **Import from MyFitnessPal, Cronometer, Lose It!** (food and weight CSVs), preview first, **undo** any import.
-- **Share with a coach**: a revocable read-only link with 4 weeks of totals, foods, weight and check-ins.
+- **Share with a coach**: a revocable read-only link with 4 weeks of totals, foods, notes, weight,
+  measurements and check-ins, printable as a PDF report.
 - **openGym link**: weigh-ins, goal weight, workouts and the plan come over; openGym is only read.
 - **Works offline**: queued writes, cached screens, duplicates dropped by idempotency key.
 - **Private by default**: no ads, no tracking. Export everything as JSON or CSV, delete your account.
