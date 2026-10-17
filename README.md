@@ -21,43 +21,64 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 
 ## What it does
 
-- **Passkeys, like openGym**: sign up with just a name, an email and your face or fingerprint, then sign in
-  with one tap and no email to type. Add a passkey per device in Settings, Account. Passwords still work as a
-  fallback, and an account never loses its last way in.
-- **Food diary**: meals you name yourself, search (English and German) that ranks the everyday food first
-  ("banana" finds a ripe banana, not an overripe one) and learns from what you log, barcode, recents with your
-  last portion, favourites, recipes, saved meals, quick entries, "same as yesterday", copy a meal or a day.
-  New foods start at 100 g, because people who train weigh their food. Save your own portions ("my scoop
-  is 32 g") without changing the food for anyone else, and tick several foods to log them with one button.
-- **Fast logging**: one Track button for food, scan, photo and supplements; "Eat again" logs your usual
-  portion in one tap; swipe a diary row right to duplicate, left to delete (with undo). An e2e test keeps
-  the tap counts honest: search and log ≤ 6 taps, scan ≤ 4, quick entry ≤ 4, repeat yesterday ≤ 2.
-- **Drinks and water**: water goal, +250/+500 ml buttons, coffee, tea, juice, soft drinks, beer, wine and
-  spirits with their sugar and alcohol. Alcohol does not count toward the water goal.
-- **Honest numbers**: unknown values stay unknown (never silently zero), totals that miss data show as
-  "≥ x", estimates are marked, and every past entry keeps a snapshot of the data it was logged with.
-- **Barcode scanner**: real camera scanning (BarcodeDetector or ZXing), local catalogue first, then Open Food
-  Facts; missing products can be contributed and moderated.
-- **Supplements** as first-class records: label ingredients, compound weight vs elemental amount
-  (500 mg magnesium citrate is not 500 mg magnesium), schedules, "Take" from Today, push reminders with a
-  "Taken" button, intake history, no dosing advice.
-- **AI meal photos (optional)**: local Ollama or any OpenAI-compatible vision endpoint, set up in the app by
-  the admin. The model only suggests foods and rough portions; you confirm everything, and nutrients come from
-  the database. Slow local models are fine: the analysis runs as a job and pings you when it is done.
-- **Rings and calendar**: up to four Apple-Fitness-style rings (energy, protein, carbs, fat, fibre, water,
-  supplements) on Today and on every day of a week, month or year calendar.
-- **Stats**: logged days and streak (an empty morning does not break it), goal heatmap, calories against
-  targets (1W/1M/3M/1Y, today drawn as a dashed "so far"), macro split, micronutrients, body weight with goal
-  line, trend and an ETA.
-- **Setup survey**: goal, pace and a few facts about you give suggested targets (Mifflin-St Jeor). Your
-  targets stay your call and are versioned by date, so old days are judged by the targets of that day.
-- **openGym link**: pair with your openGym account to bring over weigh-ins, the goal weight, finished
-  workouts and the training plan (dumbbell on training days). openNutrition only reads; openGym is never changed.
-- **Works offline**: the PWA keeps the main screens readable without a connection and queues food, drinks,
-  supplements and weigh-ins until you are back (the server drops duplicates by idempotency key).
-- **Private by default**: no ads, no tracking, no telemetry. Export everything as JSON, or your diary,
-  weigh-ins and supplement intakes as CSV for a spreadsheet; delete your account.
-- PWA with home-screen shortcuts, system/dark/light theme, English and German, metric/imperial, kcal/kJ.
+### Why people switch to it
+
+| | MyFitnessPal | Cronometer | MacroFactor | **openNutrition** |
+| --- | --- | --- | --- | --- |
+| Barcode scanner | paid | free | paid app | **free** |
+| Adaptive expenditure + weekly check-in | no | no | yes (paid) | **yes** |
+| Vitamins and minerals report | partial | yes | yes (paid) | **yes, and says when data is missing** |
+| AI meal photo | paid, cloud | paid, cloud | paid, cloud | **on your own server (Ollama)** |
+| Import from other apps | | | | **MyFitnessPal, Cronometer, Lose It!, any CSV, with undo** |
+| Supplements with schedules | no | via custom foods | no | **first-class** |
+| Ads, tracking, subscription | yes | ads/paid | paid | **none, self-hosted, AGPL** |
+
+(Prices and paywalls as researched in October 2026; they change.)
+
+### Logging, fast
+
+- **One Track button** for food, scan, photo, supplements and drinks. "Eat again" logs your usual portion in
+  one tap, "Repeat yesterday" in two, **pick several** foods and log them at once.
+- **Describe your meal**: type or say "2 eggs, a banana and 200 g skyr", check the matches, log. No AI needed,
+  it uses the same search as typing, so it is instant. Rice and pasta on a plate count as cooked.
+- **Search that finds the everyday food**: "salmon" is not salmonberries, "chicken breast" is not fried and
+  coated, duplicates show once, and what you log often rises to the top. Works in English, German, French,
+  Italian, Spanish and Portuguese.
+- **Barcode scanner** with the camera, local catalogue first, then Open Food Facts, with **Nutri-Score and NOVA**.
+- **Label scanner**: photograph a nutrition table and the server's own AI fills in "Add a product".
+- **AI meal photos** (optional): local Ollama or an OpenAI-compatible endpoint; you confirm everything.
+- **Your own portions** ("my scoop is 32 g"), recipes with **import from a link** (schema.org), saved meals,
+  quick entries. New foods start at 100 g, because people who train weigh their food.
+- An e2e test keeps the tap counts honest: search and log ≤ 6 taps, scan ≤ 4, quick entry ≤ 4, repeat ≤ 2.
+
+### Coaching that does the maths
+
+- **Weekly check-in with adaptive expenditure**: what you really burn, worked out from what you ate and how
+  your trend weight moved (energy balance, 7,700 kcal per kg, tested on simulated people). It explains every
+  number, moves targets halfway per week, holds your goal weight once reached, and can be paused.
+- **Training-day targets**: more carbs on training days, a little less on rest days, the same weekly total;
+  fixed weekdays or the plan from your openGym account.
+- **What fits now**: three foods you actually eat that fit what is left today, protein first.
+- **Vitamins and minerals**: your average against adult reference values (food plus supplements), sources
+  per nutrient, and "not enough data" instead of a fake "low" when your foods do not state a value.
+- **Trend weight** line over the scale weigh-ins, goal ETA, streaks that survive an empty morning, heatmap,
+  1W/1M/3M/1Y charts with today drawn as a dashed "so far".
+- **Fasting timer** (opt-in), **weekly summary** push on Sunday evening.
+
+### The rest
+
+- **Supplements** as first-class records: label ingredients, compound vs elemental amounts, schedules, push
+  reminders with a "Taken" button. No dosing advice.
+- **Drinks and water**: water goal, +250/+500 ml, coffee, beer and friends with their sugar and alcohol.
+- **Honest numbers**: unknown stays unknown, partial totals show as "≥ x", every entry keeps a snapshot.
+- **Passkeys, like openGym**: sign up and sign in with your face or fingerprint; passwords as a fallback.
+- **Import from MyFitnessPal, Cronometer, Lose It!** (food and weight CSVs), preview first, **undo** any import.
+- **Share with a coach**: a revocable read-only link with 4 weeks of totals, foods, weight and check-ins.
+- **openGym link**: weigh-ins, goal weight, workouts and the plan come over; openGym is only read.
+- **Works offline**: queued writes, cached screens, duplicates dropped by idempotency key.
+- **Private by default**: no ads, no tracking. Export everything as JSON or CSV, delete your account.
+- PWA, system/dark/light theme, **English, German, French, Italian, Spanish and Portuguese**, metric/imperial,
+  kcal/kJ.
 
 ## Quick start (Docker)
 
@@ -102,6 +123,7 @@ Everything is in [`.env.example`](.env.example) with a comment per line. The one
 | `RP_ID` | host of `APP_URL` | Passkey domain. Set the shared parent domain (e.g. `example.org`) on openNutrition and openGym to use the same passkeys on both |
 | `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_BACKUP_RETENTION` | empty | Your name, contact and backup retention on the privacy page |
 | `REGISTRATION_OPEN` | `true` | New accounts allowed (the first one always is) |
+| `REGISTER_LIMIT_PER_HOUR` | `5` | Sign-ups per IP and hour |
 | `TRUST_PROXY` | `false` | Behind a proxy or Cloudflare: read the client IP for rate limits |
 | `AUTO_MIGRATE` | `false` (`true` in the image) | Apply migrations on start |
 | `OFF_ENABLED`, `OFF_USER_AGENT` | `true`, placeholder | Open Food Facts lookups; put a real contact in the user agent |
@@ -154,17 +176,20 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 207 unit and integration tests: passkey sign-up and sign-in against a software
+- `npm test` runs 269 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+  imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
+  report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
   values, recipes, barcode normalisation and provider failures (timeouts, outages, caching, concurrent scans),
   AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations.
-- `npm run test:e2e` runs 30 flows on a production build in mobile Chromium: passkey sign-up and sign-in
+- `npm run test:e2e` runs 39 flows on a production build in mobile Chromium: passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
   supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
-  tap-count budgets, your own portions, picking several foods and the fixes from the October 2026 review.
+  tap-count budgets, your own portions, picking several foods, the check-in, imports, describe-your-meal,
+  the label scanner, the nutrient report, the fasting timer, coach links and the fixes from the October 2026 review.
   Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
   `PW_CHROMIUM_PATH` to reuse an installed Chromium.
 

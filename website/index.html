@@ -222,9 +222,9 @@ footer a { color: var(--fg-2); }
       </div>
       <div class="grid">
         <div class="card rv"><div class="ico" style="background:var(--acc)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>
-          <h3>One button to track</h3><p>Food, barcode, photo or supplement from the same sheet. "Eat again" logs your usual portion in one tap, yesterday's meals come back in two, and you can tick several foods at once. A test counts the taps so it stays that way.</p></div>
+          <h3>One button to track</h3><p>Food, barcode, photo or supplement from the same sheet. Or just say it: "2 eggs, a banana and 200 g skyr". Yesterday comes back in two taps, and a test counts the taps so it stays that way.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--orange)"><svg viewBox="0 0 24 24"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M21 6v12"/></svg></div>
-          <h3>A scanner that's free</h3><p>Real camera scanning, your own catalogue first, then Open Food Facts. Missing product? Add it once and everyone on your server has it.</p></div>
+          <h3>A scanner that's free</h3><p>Real camera scanning with Nutri-Score and NOVA, your own catalogue first, then Open Food Facts. Missing product? Photograph the nutrition table and it fills itself in.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--purple)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
           <h3>Meal photos, local AI</h3><p>Snap your plate, a model on your own machine (Ollama) suggests foods and grams, you confirm. Numbers come from the database, not from the model's imagination.</p></div>
         <div class="card rv"><div class="ico" style="background:var(--teal)"><svg viewBox="0 0 24 24"><path d="M10.5 20.5 3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="m8.5 8.5 7 7"/></svg></div>
@@ -234,11 +234,26 @@ footer a { color: var(--fg-2); }
         <div class="card rv"><div class="ico" style="background:var(--red)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg></div>
           <h3>Rings and a calendar</h3><p>Energy, protein, carbs, fat, fibre, water or supplements: pick up to four rings and see them on every day of the week, month or year.</p></div>
         <div class="card rv"><div class="ico" style="background:#5e5ce6"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></div>
-          <h3>Stats that make sense</h3><p>Goal heatmap, calories against targets, macro split, micronutrients, and body weight with a trend line and an honest ETA to your goal.</p></div>
+          <h3>Vitamins, honestly</h3><p>Your vitamins and minerals against the reference for your age and sex, food plus supplements. When your foods don't say, it says "not enough data" instead of a fake "low".</p></div>
         <div class="card rv"><div class="ico" style="background:#8e8e93"><svg viewBox="0 0 24 24"><path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.8M19 13a10 10 0 0 0-2-1.4M12 20h.01"/></svg></div>
-          <h3>Works in the basement gym</h3><p>No signal? Log anyway. Entries wait in a queue and sync when you are back, and the server makes sure nothing lands twice.</p></div>
+          <h3>Switching takes a minute</h3><p>Bring your history from MyFitnessPal, Cronometer or Lose It!. Preview first, and if it was not what you wanted, one tap undoes the whole import.</p></div>
         <div class="card rv"><div class="ico" style="background:#30d158"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
           <h3>Yours, all of it</h3><p>Sign in with a passkey, just like openGym: your face or fingerprint, no password to forget. Your server, your database. Export as JSON or CSV, delete your account in one go.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="coach">
+    <div class="wrap">
+      <div class="head rv">
+        <p class="eyebrow">A coach that does maths</p>
+        <h2>Your targets follow what you really burn.</h2>
+        <p class="lead">Formulas guess. Your food log and your weigh-ins know. Every week openNutrition works out your real expenditure, shows its working and suggests new targets. You decide.</p>
+      </div>
+      <div class="honest">
+        <div class="num rv"><div class="v">2,393<small> kcal a day</small></div><p>You ate 1,838 on average and your trend dropped half a kilo a week. So that is what you burn, not what a formula guessed.</p></div>
+        <div class="num rv"><div class="v">+200<small> on leg day</small></div><p>Training days get more carbs, rest days a little less, the week adds up the same. From fixed days or straight from your openGym plan.</p></div>
+        <div class="num rv"><div class="v">106<small> g protein to go</small></div><p>"What fits now" picks three foods you actually eat that close the gap. One tap each.</p></div>
       </div>
     </div>
   </section>
@@ -302,7 +317,8 @@ footer a { color: var(--fg-2); }
         <ul class="ticks">
           <li><b>Next.js 16 + PostgreSQL</b> with Drizzle, a versioned JSON API under <code>/api/v1</code>.</li>
           <li><b>Food data you can trust</b>: USDA (CC0), Swiss Food Composition Database, Open Food Facts (ODbL), NIH supplement labels.</li>
-          <li><b>Tested</b>: 207 unit and integration tests, 30 end-to-end flows including a real barcode scan through a fake camera and passkeys through a virtual authenticator.</li>
+          <li><b>Tested</b>: 269 unit and integration tests, end-to-end flows for every feature, including a real barcode scan through a fake camera and passkeys through a virtual authenticator.</li>
+          <li><b>Six languages</b>: English, German, French, Italian, Spanish and Portuguese, search included.</li>
           <li><b>AGPL-3.0</b>. Data keeps its own licence, and every record says where it came from.</li>
         </ul>
       </div>
@@ -332,12 +348,12 @@ docker compose --profile ai up -d</pre>
         <p class="lead">No dates, no promises. openGym comes first. But this is where it's heading.</p>
       </div>
       <div class="road">
-        <div class="card rv"><h3><span class="chip" style="background:var(--acc-soft);color:var(--acc)">Soon</span>Faster logging</h3>
-          <ul><li>Scan a nutrition label with local AI</li><li>Nicer names for the 500 most common foods</li><li>Import from MyFitnessPal and Cronometer</li></ul></div>
-        <div class="card rv"><h3><span class="chip" style="background:rgba(255,159,10,.14);color:var(--orange)">Then</span>A coach that does maths</h3>
-          <ul><li>Trend weight instead of daily noise</li><li>Adaptive expenditure from what you eat and weigh</li><li>Weekly check-in that explains why targets moved</li><li>Training-day and rest-day targets from openGym</li></ul></div>
+        <div class="card rv"><h3><span class="chip" style="background:var(--acc-soft);color:var(--acc)">Done</span>Just shipped</h3>
+          <ul><li>Weekly check-in with adaptive expenditure</li><li>Training-day targets, from openGym too</li><li>Import from MyFitnessPal, Cronometer, Lose It!</li><li>Label scanner, recipe links, describe your meal</li><li>Six languages</li></ul></div>
+        <div class="card rv"><h3><span class="chip" style="background:rgba(255,159,10,.14);color:var(--orange)">Then</span>Closer to openGym</h3>
+          <ul><li>A safe, read-only link between the two apps</li><li>Calories and protein on openGym's home screen</li><li>A protein nudge after a workout</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(191,90,242,.16);color:var(--purple)">Later</span>Native and connected</h3>
-          <ul><li>iPhone and Android app with Health writes</li><li>Widgets for calories and protein left</li><li>Recipes from a URL or Mealie</li></ul></div>
+          <ul><li>iPhone and Android app with Health writes</li><li>Widgets for calories and protein left</li><li>Mealie connector for recipes</li></ul></div>
       </div>
     </div>
   </section>
