@@ -125,6 +125,7 @@ export const updateMeSchema = z.object({
         .optional(),
       supplementReminders: z.boolean().optional(),
       weeklySummary: z.boolean().optional(),
+      dayTargets: z.object({ enabled: z.boolean(), source: z.enum(['weekdays', 'opengym']), weekdays: z.array(z.number().int().min(0).max(6)).max(7), extraKcal: z.number().int().min(50).max(1000) }).optional(),
       checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional() }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),

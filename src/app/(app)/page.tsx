@@ -49,7 +49,7 @@ export default function TodayPage() {
   // logging is for today and the past; a future date in the URL lands on today
   const date = (params.get('date') ?? today) > today ? today : (params.get('date') ?? today)
   const day = useApi<Day>(`/api/v1/diary/${date}`)
-  const targets = useApi<{ current: Targets | null }>(`/api/v1/me/targets?date=${date}`)
+  const targets = useApi<{ current: Targets | null; day?: { training: boolean | null; delta: number } }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
   // the home-screen shortcut "Glass of water" opens /?water=250: log it once, then drop the query
   const shortcutMl = Number(params.get('water')) || 0
@@ -154,6 +154,14 @@ export default function TodayPage() {
 
       <TrainingChip date={date} />
       {date === today && <CheckInPill today={today} />}
+      {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (
+        <div className={'train-chips'}>
+          <span className={'train-chip' + (targets.data.day.training ? ' done' : ' rest')}>
+            <Icon name={targets.data.day.training ? 'dumbbell' : 'moon'} />
+            {targets.data.day.training ? t('dayT.pillTrain', { kcal: fmt.num(targets.data.day.delta) }) : t('dayT.pillRest', { kcal: fmt.num(-targets.data.day.delta) })}
+          </span>
+        </div>
+      )}
       <WeekStrip date={date} today={today} onPick={setDate} />
       <Tip id="swipe-day" icon="sparkles">{t('tip.swipeDay')}</Tip>
 

@@ -22,6 +22,7 @@ export interface User {
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean
     weeklySummary?: boolean
+    dayTargets?: { enabled: boolean; source: 'weekdays' | 'opengym'; weekdays: number[]; extraKcal: number }
     checkIn?: { kgPerWeek?: number; paused?: boolean }
     targetWeightSource?: 'opengym' | 'manual'
     rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]

@@ -1,0 +1,49 @@
+// Training days and rest days: more food (mostly carbs) when you train, a little less when you
+// rest, and the weekly total stays exactly what your targets say. Protein and fat do not move.
+import type { MacroTargets } from '@/db/schema'
+
+export interface DayTargetsConf {
+  enabled: boolean
+  /** which days count as training: fixed weekdays, or what openGym says (done or planned) */
+  source: 'weekdays' | 'opengym'
+  /** 0 = Sunday .. 6 = Saturday */
+  weekdays: number[]
+  /** kcal more on a training day */
+  extraKcal: number
+}
+
+export const DEFAULT_DAY_TARGETS: DayTargetsConf = { enabled: false, source: 'weekdays', weekdays: [1, 3, 5], extraKcal: 200 }
+
+/**
+ * The day's targets: + extra on training days, and on rest days the same amount spread back out so
+ * the week adds up (extra x training days / rest days). Carbs carry the difference (4 kcal per g).
+ */
+export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | undefined, training: boolean | null, perWeek: number): { targets: MacroTargets | null; delta: number } {
+  if (!t || !conf?.enabled || training === null || t.energy === undefined || perWeek <= 0 || perWeek >= 7) return { targets: t, delta: 0 }
+  const delta = Math.round(training ? conf.extraKcal : -(conf.extraKcal * perWeek) / (7 - perWeek))
+  const out: MacroTargets = { ...t, energy: t.energy + delta }
+  if (t.carbohydrate !== undefined) out.carbohydrate = Math.max(0, Math.round(t.carbohydrate + delta / 4))
+  return { targets: out, delta }
+}
+
+const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay()
+
+/**
+ * Whether a date is a training day. Weekdays: fixed. openGym: a workout done that day, else the plan
+ * for that day (routine = training, 'rest' = rest); unknown days count as rest.
+ */
+export function isTrainingDay(conf: DayTargetsConf, date: string, og?: { done: Set<string>; plan: Record<string, string> } | null): boolean | null {
+  if (!conf.enabled) return null
+  if (conf.source === 'weekdays' || !og) return conf.weekdays.includes(weekday(date))
+  if (og.done.has(date)) return true
+  const p = og.plan[date]
+  return p !== undefined ? p !== 'rest' : false
+}
+
+/** How many training days a week the balancing assumes. */
+export function trainingPerWeek(conf: DayTargetsConf, og?: { plan: Record<string, string> } | null, fallback = 3): number {
+  if (conf.source === 'weekdays' || !og) return conf.weekdays.length
+  const planned = Object.values(og.plan)
+  if (planned.length >= 7) return Math.round((planned.filter((p) => p !== 'rest').length / planned.length) * 7)
+  return fallback
+}

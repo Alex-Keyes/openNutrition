@@ -10,6 +10,7 @@ import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nut
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
+import { dayTargetsResolver } from '../account/dayTargets'
 import { DRI_CODES, driStatus, referenceFor, type DriSex } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, hydrationMl } from '../diary/service'
 
@@ -86,6 +87,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
     .from(supplementIntakes)
     .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
   const targets = await targetHistory(db, user.id)
+  const forDay = await dayTargetsResolver(db, user)
 
   const days: DayRow[] = eachDate(from, to).map((date) => {
     const list = entries.filter((e) => e.date === date)
@@ -103,7 +105,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
       partial,
       incomplete: list.length > 0 && (t.totals.energy === undefined || partial.includes('energy')),
       estimatedShare: list.length ? list.filter((e) => e.estimated).length / list.length : 0,
-      targets: (targetsOn(targets, date) as Record<string, number> | null) ?? null,
+      targets: (forDay(targetsOn(targets, date), date).targets as Record<string, number> | null) ?? null,
     }
   })
 
@@ -195,10 +197,11 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
   }
   const foodBy = group(entries)
   const suppBy = group(intakes)
+  const forDay = await dayTargetsResolver(db, user)
   return eachDate(from, to).map((date) => {
     const food = foodBy.get(date) ?? []
     const supp = suppBy.get(date) ?? []
-    const tg = targetsOn(targets, date) as Partial<Record<string, number>> | null
+    const tg = forDay(targetsOn(targets, date), date).targets as Partial<Record<string, number>> | null
     const values: RingDay['values'] = {}
     const target: RingDay['targets'] = {}
     const partial: RingMetric[] = []

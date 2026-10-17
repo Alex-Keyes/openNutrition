@@ -48,6 +48,8 @@ export interface UserSettings {
   waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
   /** a push when a scheduled supplement dose is due and not taken yet */
   supplementReminders?: boolean
+  /** more food on training days, less on rest days, same weekly total */
+  dayTargets?: import('@/lib/dayTargets').DayTargetsConf
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
   /** goal line on the body-weight chart */

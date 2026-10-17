@@ -72,14 +72,16 @@ export function SettingsPageBody({ page }: { page: PageId }) {
 
 // ------------------------------------------------------------------ targets --
 
-type TargetsResp = { current: Targets | null; history: { effectiveFrom: string; targets: Targets }[] }
+/** `current` includes a training/rest day adjustment; `base` is what the person set (edit that one) */
+type TargetsResp = { current: Targets | null; base?: Targets | null; history: { effectiveFrom: string; targets: Targets }[] }
 
 function TargetsPage() {
   const { t, user } = useApp()
   const r = useApi<TargetsResp>('/api/v1/me/targets')
   return (
     <>
-      {r.data ? <TargetsForm key={JSON.stringify(r.data.current)} current={r.data.current} kj={user.energyUnit === 'kj'} /> : <div className="sect-b skeleton mb-5" style={{ height: 330 }} />}
+      {r.data ? <TargetsForm key={JSON.stringify(r.data.base ?? r.data.current)} current={r.data.base ?? r.data.current} kj={user.energyUnit === 'kj'} /> : <div className="sect-b skeleton mb-5" style={{ height: 330 }} />}
+      {r.data && <DayTargetsSection base={r.data.base ?? r.data.current} />}
       <Section>
         <Row icon="sparkles" tint="var(--green)" title={t('settings.recalc')} subtitle={t('settings.recalcHint')} chevron href="/welcome?step=goal&from=settings" />
       </Section>
@@ -91,6 +93,63 @@ function TargetsPage() {
         </Section>
       )}
     </>
+  )
+}
+
+const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0]
+
+/** Training days get more (mostly carbs), rest days a little less; the week stays the same. */
+function DayTargetsSection({ base }: { base: Targets | null }) {
+  const { t, fmt, user } = useApp()
+  const patch = usePatchMe()
+  const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
+  const c = user.settings.dayTargets ?? { enabled: false, source: 'weekdays' as const, weekdays: [1, 3, 5], extraKcal: 200 }
+  const set = (next: Partial<typeof c>) => patch({ settings: { dayTargets: { ...c, ...next } } }).then(() => invalidate('/api/v1/me/targets', '/api/v1/analytics/'))
+  const perWeek = c.source === 'weekdays' ? c.weekdays.length : user.settings.profile?.trainingDays ?? 3
+  const restLess = perWeek > 0 && perWeek < 7 ? Math.round((c.extraKcal * perWeek) / (7 - perWeek)) : 0
+  const dayName = (d: number) => new Intl.DateTimeFormat(user.locale === 'de' ? 'de-CH' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 18 + d)))
+  return (
+    <section className="sect">
+      <span className="sect-t">{t('dayT.title')}</span>
+      <div className="sect-b">
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="dumbbell" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('dayT.enable')}</span><span className="lrow-s">{t('dayT.enableHint')}</span></span>
+          <Switch checked={c.enabled} onChange={(v) => void set({ enabled: v })} label={t('dayT.enable')} disabled={!base?.energy} />
+        </div>
+        {c.enabled && (
+          <>
+            {og.data?.linked && (
+              <div className="lrow !flex-wrap">
+                <span className="lrow-m"><span className="lrow-t">{t('dayT.source')}</span></span>
+                <div style={{ width: 230 }}>
+                  <Segmented value={c.source} onChange={(v) => void set({ source: v })} options={[{ value: 'opengym', label: <span className="text-[13px]">openGym</span> }, { value: 'weekdays', label: <span className="text-[13px]">{t('dayT.weekdays')}</span> }]} />
+                </div>
+              </div>
+            )}
+            {(c.source === 'weekdays' || !og.data?.linked) && (
+              <div className="lrow !flex-wrap gap-y-2">
+                <span className="lrow-m"><span className="lrow-t">{t('dayT.days')}</span></span>
+                <div className="chips">
+                  {WEEKDAYS.map((d) => (
+                    <button key={d} className={'chip' + (c.weekdays.includes(d) ? ' on' : '')} aria-pressed={c.weekdays.includes(d)} onClick={() => void set({ weekdays: c.weekdays.includes(d) ? c.weekdays.filter((x) => x !== d) : [...c.weekdays, d] })}>
+                      {dayName(d)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="lrow">
+              <span className="lrow-m"><span className="lrow-t">{t('dayT.extra')}</span></span>
+              <div style={{ width: 170 }}><Stepper value={c.extraKcal} onChange={(v) => v && void set({ extraKcal: Math.round(v) })} step={50} min={50} max={1000} unit="kcal" ariaLabel={t('dayT.extra')} /></div>
+            </div>
+          </>
+        )}
+      </div>
+      <div className="sect-f">
+        {!base?.energy ? t('dayT.needEnergy') : c.enabled ? t('dayT.summary', { plus: fmt.num(c.extraKcal), minus: fmt.num(restLess), n: perWeek }) : t('dayT.off')}
+      </div>
+    </section>
   )
 }
 
@@ -275,7 +334,7 @@ function DrinksPage() {
   const patch = usePatchMe()
   const targets = useApi<TargetsResp>('/api/v1/me/targets')
   const push = useApi<{ publicKey: string; devices: number }>('/api/v1/push')
-  const cur = targets.data?.current ?? null
+  const cur = targets.data?.base ?? targets.data?.current ?? null
   const [goal, setGoal] = useState<number | null>(null)
   const shownGoal = goal ?? cur?.water ?? null
   const r = user.settings.waterReminders ?? { enabled: false, from: '09:00', to: '21:00', everyMin: 120 }
