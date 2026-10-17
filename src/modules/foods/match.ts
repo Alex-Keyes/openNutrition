@@ -41,7 +41,7 @@ export async function matchLine(db: Db, userId: string, line: string, opts: { pl
 /** "2 eggs, a banana and 200 g skyr" -> ["2 eggs", "a banana", "200 g skyr"] (English and German). */
 export function splitMeal(text: string): string[] {
   return text
-    .split(/\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|\+|&)\s+/i)
+    .split(/\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|\+|&)\s+/i)
     .map((s) => s.trim())
     .filter((s) => s.length >= 2)
     .slice(0, 20)

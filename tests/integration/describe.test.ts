@@ -31,6 +31,8 @@ describe('describe your meal', () => {
   it('splits a sentence into foods, in English and German', () => {
     expect(splitMeal('2 eggs, a banana and 200 g greek yogurt')).toEqual(['2 eggs', 'a banana', '200 g greek yogurt'])
     expect(splitMeal('zwei Eier mit Toast\n1,5 dl Milch')).toEqual(['zwei Eier', 'Toast', '1,5 dl Milch'])
+    expect(splitMeal('2 œufs et une banane')).toEqual(['2 œufs', 'une banane'])
+    expect(splitMeal('200 g de arroz con pollo y una manzana')).toEqual(['200 g de arroz', 'pollo', 'una manzana'])
   })
   it('matches each part to a food with an amount it understands', async () => {
     const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })

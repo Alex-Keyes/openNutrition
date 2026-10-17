@@ -45,6 +45,55 @@ const DE: Record<string, string[]> = {
   vollkorn: ['whole wheat', 'whole grain'], mager: ['lean', 'low fat'], fettarm: ['low fat', 'reduced fat'], light: ['light', 'reduced'], ungesusst: ['unsweetened'], gesalzen: ['salted'], gerostet: ['roasted'],
 }
 
+// French, Italian, Spanish and Portuguese food words -> English, for the same reason. Keys are
+// search keys too (accents removed: "pâtes" -> "pates", "maçã" -> "maca").
+const ROMANCE: Record<string, string[]> = {
+  // French
+  poulet_: ['chicken'], blanc: ['white', 'breast'], dinde: ['turkey'], boeuf: ['beef'], porc: ['pork'], jambon: ['ham'], lard: ['bacon'], saucisse: ['sausage'], agneau: ['lamb'], veau: ['veal'],
+  poisson: ['fish'], saumon: ['salmon'], thon: ['tuna'], truite: ['trout'], cabillaud: ['cod'], crevettes: ['shrimp'], oeuf: ['egg'], oeufs: ['egg'],
+  lait: ['milk'], yaourt: ['yogurt'], fromage: ['cheese'], beurre: ['butter'], creme: ['cream'], fromage_blanc: ['quark', 'cottage cheese'],
+  pain: ['bread'], riz: ['rice'], pates: ['pasta'], flocons: ['flakes', 'oats'], avoine: ['oats'], pomme: ['apple'], pommes: ['apples'], pomme_de_terre: ['potato'], patate: ['potato'],
+  legumes: ['vegetables'], salade: ['lettuce', 'salad'], tomate: ['tomato'], concombre: ['cucumber'], carotte: ['carrot'], oignon: ['onion'], ail: ['garlic'], poivron: ['pepper sweet'], brocoli: ['broccoli'],
+  epinards: ['spinach'], champignons: ['mushrooms'], petits_pois: ['peas'], haricots: ['beans'], lentilles: ['lentils'], pois_chiches: ['chickpeas'], chou: ['cabbage'], courgette: ['zucchini'],
+  fruits: ['fruit'], banane: ['banana'], poire: ['pear'], citron: ['lemon'], fraises: ['strawberries'], framboises: ['raspberries'], myrtilles: ['blueberries'], cerises: ['cherries'], raisin: ['grapes'],
+  peche: ['peach'], abricot: ['apricot'], prune: ['plum'], noix: ['walnuts', 'nuts'], amandes: ['almonds'], noisettes: ['hazelnuts'], cacahuetes: ['peanuts'], beurre_de_cacahuete: ['peanut butter'],
+  huile: ['oil'], olive: ['olive'], sucre: ['sugar'], miel: ['honey'], confiture: ['jam'], chocolat: ['chocolate'], gateau: ['cake'], biscuits: ['cookies'],
+  eau: ['water'], cafe: ['coffee'], the: ['tea'], jus: ['juice'], biere: ['beer'], vin: ['wine'], cuit: ['cooked'], cru: ['raw'], grille: ['grilled'], complet: ['whole wheat', 'whole grain'],
+  // Italian
+  pollo: ['chicken'], petto: ['breast'], tacchino: ['turkey'], manzo: ['beef'], maiale: ['pork'], prosciutto: ['ham'], salsiccia: ['sausage'], agnello: ['lamb'], vitello: ['veal'],
+  pesce: ['fish'], salmone: ['salmon'], tonno: ['tuna'], trota: ['trout'], merluzzo: ['cod'], gamberi: ['shrimp'], uovo: ['egg'], uova: ['egg'],
+  latte: ['milk'], yogurt: ['yogurt'], formaggio: ['cheese'], burro: ['butter'], panna: ['cream'], ricotta: ['ricotta'],
+  pane: ['bread'], riso: ['rice'], pasta: ['pasta'], fiocchi: ['flakes', 'oats'], avena: ['oats'], mela: ['apple'], mele: ['apples'], patata: ['potato'], patate_: ['potatoes'],
+  verdure: ['vegetables'], insalata: ['lettuce', 'salad'], pomodoro: ['tomato'], pomodori: ['tomatoes'], cetriolo: ['cucumber'], carota: ['carrot'], carote: ['carrots'], cipolla: ['onion'], aglio: ['garlic'],
+  peperone: ['pepper sweet'], spinaci: ['spinach'], funghi: ['mushrooms'], piselli: ['peas'], fagioli: ['beans'], lenticchie: ['lentils'], ceci: ['chickpeas'], cavolo: ['cabbage'], zucchine: ['zucchini'],
+  frutta: ['fruit'], pera: ['pear'], arancia: ['orange'], limone: ['lemon'], fragole: ['strawberries'], lamponi: ['raspberries'], mirtilli: ['blueberries'], ciliegie: ['cherries'], uva: ['grapes'],
+  pesca: ['peach'], albicocca: ['apricot'], noci: ['walnuts', 'nuts'], mandorle: ['almonds'], nocciole: ['hazelnuts'], arachidi: ['peanuts'], olio: ['oil'], zucchero: ['sugar'], miele: ['honey'],
+  marmellata: ['jam'], cioccolato: ['chocolate'], torta: ['cake'], biscotti: ['cookies'], acqua: ['water'], caffe: ['coffee'], te: ['tea'], succo: ['juice'], birra: ['beer'], vino: ['wine'],
+  cotto: ['cooked'], crudo: ['raw'], integrale: ['whole wheat', 'whole grain'],
+  // Spanish
+  pechuga: ['breast', 'chicken breast'], pavo: ['turkey'], ternera: ['beef', 'veal'], carne: ['meat', 'beef'], cerdo: ['pork'], jamon: ['ham'], salchicha: ['sausage'], cordero: ['lamb'],
+  pescado: ['fish'], salmon: ['salmon'], atun: ['tuna'], bacalao: ['cod'], gambas: ['shrimp'], huevo: ['egg'], huevos: ['egg'],
+  leche: ['milk'], queso: ['cheese'], mantequilla: ['butter'], nata: ['cream'], pan: ['bread'], arroz: ['rice'], copos: ['flakes', 'oats'], manzana: ['apple'], patatas: ['potatoes'],
+  verduras: ['vegetables'], lechuga: ['lettuce'], pepino: ['cucumber'], zanahoria: ['carrot'], cebolla: ['onion'], ajo: ['garlic'], pimiento: ['pepper sweet'], espinacas: ['spinach'], setas: ['mushrooms'],
+  guisantes: ['peas'], judias: ['beans'], alubias: ['beans'], garbanzos: ['chickpeas'], lentejas: ['lentils'], calabacin: ['zucchini'], platano: ['banana'], pera_: ['pear'], naranja: ['orange'], limon: ['lemon'],
+  fresas: ['strawberries'], frambuesas: ['raspberries'], arandanos: ['blueberries'], cerezas: ['cherries'], melocoton: ['peach'], nueces: ['walnuts', 'nuts'], almendras: ['almonds'], cacahuetes_: ['peanuts'],
+  aceite: ['oil'], azucar: ['sugar'], mermelada: ['jam'], chocolate: ['chocolate'], galletas: ['cookies'], agua: ['water'], zumo: ['juice'], jugo: ['juice'], cerveza: ['beer'],
+  cocido: ['cooked', 'boiled'], crudo_: ['raw'], integral: ['whole wheat', 'whole grain'],
+  // Portuguese
+  frango: ['chicken'], peito: ['breast'], peru: ['turkey'], vaca: ['beef'], porco: ['pork'], fiambre: ['ham'], presunto: ['ham'], linguica: ['sausage'], borrego: ['lamb'],
+  peixe: ['fish'], salmao: ['salmon'], atum: ['tuna'], bacalhau: ['cod'], camarao: ['shrimp'], ovo: ['egg'], ovos: ['egg'],
+  leite: ['milk'], iogurte: ['yogurt'], queijo: ['cheese'], manteiga: ['butter'], natas: ['cream'], pao: ['bread'], massa: ['pasta'], flocos: ['flakes', 'oats'], aveia: ['oats'], maca: ['apple'],
+  batata: ['potato'], batatas: ['potatoes'], legumes_: ['vegetables'], alface: ['lettuce'], tomate_: ['tomato'], cenoura: ['carrot'], cebola: ['onion'], alho: ['garlic'], espinafres: ['spinach'],
+  cogumelos: ['mushrooms'], ervilhas: ['peas'], feijao: ['beans'], grao: ['chickpeas'], lentilhas: ['lentils'], couve: ['cabbage'], banana: ['banana'], laranja: ['orange'], morangos: ['strawberries'],
+  framboesas: ['raspberries'], mirtilos: ['blueberries'], cerejas: ['cherries'], uvas: ['grapes'], pessego: ['peach'], amendoas: ['almonds'], amendoins: ['peanuts'], azeite: ['oil olive'], oleo: ['oil'],
+  acucar: ['sugar'], mel: ['honey'], compota: ['jam'], bolo: ['cake'], bolachas: ['cookies'], agua_: ['water'], cha: ['tea'], sumo: ['juice'], cozido: ['cooked', 'boiled'], cru_: ['raw'], grelhado: ['grilled'],
+}
+// keys with a trailing _ repeat a word already listed for another language; the plain key is the one people type
+for (const [k, v] of Object.entries(ROMANCE)) {
+  const key = k.replace(/_$/, '').replace(/_/g, ' ')
+  DE[key] = [...new Set([...(DE[key] ?? []), ...v])]
+}
+
 const ALIAS: Record<string, string> = { mais_: 'mais', apfel_: 'apfel' }
 for (const [k, v] of Object.entries(ALIAS)) {
   DE[v] = [...new Set([...(DE[v] ?? []), ...DE[k]])]

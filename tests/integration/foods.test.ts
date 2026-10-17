@@ -278,3 +278,11 @@ describe('duplicate detection', () => {
     expect(ids).toHaveLength(1)
   })
 })
+
+describe('searching in other languages', () => {
+  it('French, Italian, Spanish and Portuguese words find the English record', async () => {
+    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    for (const q of ['poulet', 'petto di pollo', 'pechuga de pollo', 'peito de frango']) expect(await names(q), q).toContain('Chicken, breast, skinless, raw')
+    for (const q of ['flocons d’avoine', 'fiocchi di avena', 'copos de avena', 'flocos de aveia']) expect(await names(q), q).toContain('Oats, rolled')
+  })
+})
