@@ -27,6 +27,9 @@ import {
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
 
+/** Label facts from Open Food Facts: Nutri-Score, NOVA group, declared allergens and traces. */
+export type FoodScores = { nutriscore?: string; nova?: number; allergens?: string[]; traces?: string[] }
+
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' })
 const createdAt = () => ts('created_at').notNull().defaultNow()
 const updatedAt = () => ts('updated_at').notNull().defaultNow()
@@ -58,6 +61,8 @@ export interface UserSettings {
   gettingStartedDone?: boolean
   /** a push on Sunday evening with the week in three numbers */
   weeklySummary?: boolean
+  /** allergens to warn about on a food */
+  allergens?: string[]
   /** share of the day's energy per meal slot, in percent */
   mealSplit?: { enabled: boolean; pct: Record<string, number> }
   /** own references for vitamins and minerals, by nutrient code */
@@ -242,7 +247,7 @@ export const foods = pgTable(
     /** the name in other languages, where the source has them (Swiss database: de, fr, it, en) */
     names: jsonb('names').$type<Partial<Record<string, string>>>().notNull().default({}),
     /** Nutri-Score / NOVA from the source, when it has them */
-    scores: jsonb('scores').$type<{ nutriscore?: string; nova?: number }>().notNull().default({}),
+    scores: jsonb('scores').$type<FoodScores>().notNull().default({}),
     qualityFlags: jsonb('quality_flags').$type<string[]>().notNull().default([]),
     status: text('status', { enum: ['active', 'pending', 'rejected'] }).notNull().default('active'),
     /** Set for user contributions; pending records are visible to their author only. */

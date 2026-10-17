@@ -19,3 +19,10 @@ describe('meal split', () => {
     expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { mealSplit: { enabled: true, pct: { lunch: 12.5 } } } } })).status).toBe(400)
   })
 })
+
+describe('allergen settings', () => {
+  it('accepts the 14 label allergens only', async () => {
+    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { allergens: ['milk', 'nuts'] } } })).json.user.settings.allergens).toEqual(['milk', 'nuts'])
+    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { allergens: ['kryptonite'] } } })).status).toBe(400)
+  })
+})

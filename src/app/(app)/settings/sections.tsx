@@ -18,6 +18,7 @@ import { ActivityRings } from '@/components/ActivityRings'
 import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
 import type { Targets, User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
+import { ALLERGENS } from '@/lib/allergens'
 import { intlLocale } from '@/i18n/locales'
 
 export const PAGES = {
@@ -572,6 +573,24 @@ function GeneralPage() {
           </Row>
         ))}
       </Section>
+      <section className="sect">
+        <span className="sect-t">{t('allergen.title')}</span>
+        <div className="sect-b">
+          <div className="lrow !flex-wrap gap-y-2">
+            <div className="chips !flex-wrap w-full">
+              {ALLERGENS.map((a) => {
+                const on = user.settings.allergens?.includes(a) ?? false
+                return (
+                  <button key={a} className={'chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => patch({ settings: { allergens: on ? (user.settings.allergens ?? []).filter((x) => x !== a) : [...(user.settings.allergens ?? []), a] } })}>
+                    {t(`allergen.${a}` as MessageKey).replace(/^./, (c) => c.toUpperCase())}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="sect-f">{t('allergen.hint')}</div>
+      </section>
       <Section title={t('settings.units')}>
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="scale" /></span>

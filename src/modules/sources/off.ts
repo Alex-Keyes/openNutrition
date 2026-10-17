@@ -12,6 +12,8 @@ import { fetchJson, ProviderThrottle } from './http'
 import { LICENSES } from './licenses'
 import type { FoodSourceAdapter, NormalizedFood } from './types'
 import { ProviderError } from './types'
+import { allergensFromTags } from '@/lib/allergens'
+import type { FoodScores } from '@/db/schema'
 
 /** OFF nutriment key -> [our code, factor from OFF's stored unit]. OFF stores _100g values in grams (energy in kcal/kJ). */
 const OFF_MAP: Record<string, [NutrientCode, number]> = {
@@ -58,12 +60,17 @@ const OFF_MAP: Record<string, [NutrientCode, number]> = {
 
 /** Nutri-Score (a to e) and NOVA processing group (1 to 4) as Open Food Facts computed them. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function offScores(p: any): { nutriscore?: string; nova?: number } {
-  const out: { nutriscore?: string; nova?: number } = {}
+export function offScores(p: any): FoodScores {
+  const out: FoodScores = {}
   const g = typeof p.nutriscore_grade === 'string' ? p.nutriscore_grade.toLowerCase() : ''
   if (/^[a-e]$/.test(g)) out.nutriscore = g
   const n = Number(p.nova_group)
   if (Number.isInteger(n) && n >= 1 && n <= 4) out.nova = n
+  // only what the label states; an empty list from OFF means "nobody entered it", so it is left out
+  const allergens = allergensFromTags(p.allergens_tags)
+  if (allergens.length) out.allergens = allergens
+  const traces = allergensFromTags(p.traces_tags).filter((a) => !allergens.includes(a))
+  if (traces.length) out.traces = traces
   return out
 }
 
@@ -76,6 +83,8 @@ export const OFF_FIELDS = [
   'generic_name',
   'brands',
   'categories_tags',
+  'allergens_tags',
+  'traces_tags',
   'quantity',
   'product_quantity',
   'product_quantity_unit',

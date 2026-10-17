@@ -20,6 +20,7 @@ export interface User {
     targetWeightKg?: number | null
     nutrientRefs?: Partial<Record<string, number>>
     mealSplit?: { enabled: boolean; pct: Record<string, number> }
+    allergens?: string[]
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean
@@ -46,7 +47,7 @@ export interface Food {
   basisUnit: 'g' | 'ml' | 'serving'
   nutrients: NutrientMap
   nutrientFlags: NutrientFlags
-  scores?: { nutriscore?: string; nova?: number }
+  scores?: { nutriscore?: string; nova?: number; allergens?: string[]; traces?: string[] }
   names?: Partial<Record<string, string>>
   density: number | null
   servings: Serving[]

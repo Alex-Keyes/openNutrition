@@ -3,6 +3,7 @@ import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import { DRI_CODES } from '@/lib/nutrients/dri'
+import { ALLERGENS } from '@/lib/allergens'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import type { Db } from '@/db'
 import {
@@ -144,6 +145,7 @@ export const updateMeSchema = z.object({
       checkIn: z.object({ kgPerWeek: z.number().min(-1.5).max(1).optional(), paused: z.boolean().optional() }).optional(),
       /** your own reference for a vitamin or mineral (a doctor's iron target), instead of the adult value */
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
+      allergens: z.array(z.enum(ALLERGENS)).max(14).optional(),
       mealSplit: z.object({ enabled: z.boolean(), pct: z.record(z.string().max(32), z.number().int().min(0).max(100)) }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),

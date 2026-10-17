@@ -28,7 +28,7 @@ export interface SheetFood {
   imageUrl?: string | null
   imageLicense?: string | null
   qualityFlags?: string[]
-  scores?: { nutriscore?: string; nova?: number }
+  scores?: { nutriscore?: string; nova?: number; allergens?: string[]; traces?: string[] }
   names?: Partial<Record<string, string>>
   status?: string
   completeness?: number
@@ -139,6 +139,9 @@ export function FoodSheet(props: FoodSheetProps) {
 function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer }: FoodSheetProps & { food: SheetFood }) {
   const { t, fmt, user } = useApp()
   const imperial = user.unitSystem === 'imperial'
+  // the allergens this person avoids, as the label declares them
+  const avoid = (food.scores?.allergens ?? []).filter((a) => user.settings.allergens?.includes(a))
+  const avoidTraces = (food.scores?.traces ?? []).filter((a) => user.settings.allergens?.includes(a))
   // this person's own portions ("my scoop") join the food's servings; they load once for all foods
   const mine = useApi<{ items: (Serving & { foodId: string })[] }>('/api/v1/me/servings')
   const myHere = useMemo(() => (food.foodId ? (mine.data?.items ?? []).filter((m) => m.foodId === food.foodId) : []), [mine.data, food.foodId])
@@ -273,6 +276,19 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         <div className="min-w-0 flex-1">
           <h3 className="!mb-0.5 leading-tight">{food.names?.[user.locale] ?? food.name}</h3>
           <div className="small muted truncate">{[food.brand, t(`source.${food.source}` as MessageKey) ?? food.source].filter(Boolean).join(' · ')}</div>
+          {avoid.length > 0 && (
+            <div className="banner bad mt-1.5 !mb-0" role="alert"><Icon name="warning" /><span>{t('allergen.warn', { list: avoid.map((a) => t(`allergen.${a}` as MessageKey)).join(', ') })}</span></div>
+          )}
+          {avoid.length === 0 && avoidTraces.length > 0 && (
+            <div className="banner mt-1.5 !mb-0" role="note"><Icon name="warning" /><span>{t('allergen.warnTraces', { list: avoidTraces.map((a) => t(`allergen.${a}` as MessageKey)).join(', ') })}</span></div>
+          )}
+          {(food.scores?.allergens?.length || food.scores?.traces?.length) ? (
+            <div className="small muted mt-1">
+              {food.scores.allergens?.length ? t('allergen.contains', { list: food.scores.allergens.map((a) => t(`allergen.${a}` as MessageKey)).join(', ') }) : ''}
+              {food.scores.allergens?.length && food.scores.traces?.length ? ' · ' : ''}
+              {food.scores.traces?.length ? t('allergen.traces', { list: food.scores.traces.map((a) => t(`allergen.${a}` as MessageKey)).join(', ') }) : ''}
+            </div>
+          ) : null}
           {(food.scores?.nutriscore || food.scores?.nova) && (
             <div className="flex gap-1.5 mt-1.5">
               {food.scores.nutriscore && <span className={`score-badge ns-${food.scores.nutriscore}`} title={t('scores.nutriscoreHint')}>Nutri-Score {food.scores.nutriscore.toUpperCase()}</span>}
