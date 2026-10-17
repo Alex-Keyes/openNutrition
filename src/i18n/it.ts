@@ -588,6 +588,7 @@ const it: Record<MessageKey, string> = {
   'share.avgKcal': '⌀ kcal',
   'share.avgProtein': '⌀ proteine',
   'share.days': 'Ultime 4 settimane',
+  'share.print': "Stampa o salva come PDF",
   'share.notLogged': 'niente registrato',
   'share.readOnly': 'Sola lettura. Qui non si può cambiare niente, e il proprietario può disattivare il link in qualsiasi momento.',
   'share.settingsTitle': 'Condividi con un coach',

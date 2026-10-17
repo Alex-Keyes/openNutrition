@@ -587,6 +587,7 @@ const en = {
   'share.avgKcal': '⌀ kcal',
   'share.avgProtein': '⌀ protein',
   'share.days': 'Last 4 weeks',
+  'share.print': "Print or save as PDF",
   'share.notLogged': 'nothing logged',
   'share.readOnly': 'Read-only. Nothing here can be changed, and the owner can switch this link off at any time.',
   'share.settingsTitle': 'Share with a coach',

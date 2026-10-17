@@ -92,8 +92,9 @@ export default function SharePage() {
                     <span className="lrow-m"><span className="lrow-t">{day(d.date)}</span><span className="lrow-s">{d.logged ? `${n(d.protein)} g ${t('nutrient.protein')}${d.targets?.protein ? ` / ${n(d.targets.protein)}` : ''}` : t('share.notLogged')}</span>{d.note && <span className="lrow-s italic">“{d.note}”</span>}</span>
                     <span className="lrow-v num">{d.logged ? `${n(d.energy)}${d.targets?.energy ? ` / ${n(d.targets.energy)}` : ''}` : ''}</span>
                   </button>
-                  {open === d.date && (
-                    <div className="px-4 pb-3 small">
+                  {d.foods.length > 0 && (
+                    // closed days still print: a printed report has no taps
+                    <div className={'px-4 pb-3 small' + (open === d.date ? '' : ' print-only')}>
                       {d.foods.map((f, i) => <div key={i} className="flex justify-between gap-3 py-0.5"><span className="truncate"><span className="dim">{f.meal} · </span>{f.name}</span><span className="num muted whitespace-nowrap">{n(f.energy)} kcal{f.protein !== null ? ` · ${n(f.protein)} g` : ''}</span></div>)}
                     </div>
                   )}
@@ -102,6 +103,7 @@ export default function SharePage() {
             </div>
           </section>
           <p className="small dim">{t('share.readOnly')}</p>
+          <button className="btn tinted sm mt-3 no-print" onClick={() => window.print()}><Icon name="download" /> {t('share.print')}</button>
         </>
       )}
     </PublicShell>

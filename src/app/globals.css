@@ -709,3 +709,12 @@ body:has(.multi-bar) .app { padding-bottom: calc(170px + var(--sab)); }
 .score-badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; color: #fff; letter-spacing: .01em; }
 .ns-a { background: #038141; } .ns-b { background: #85bb2f; } .ns-c { background: #e6a700; } .ns-d { background: #ee8100; } .ns-e { background: #e63e11; }
 .nova-1 { background: #00aa00; } .nova-2 { background: #b8a400; } .nova-3 { background: #ee8100; } .nova-4 { background: #e63e11; }
+
+/* the coach report on paper: everything open, no buttons, black on white */
+.print-only { display: none; }
+@media print {
+  .print-only { display: block; }
+  .no-print, .tabbar, nav { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .sect-b, .card, .tile { box-shadow: none !important; border: 1px solid #ddd; break-inside: avoid; }
+}
