@@ -29,9 +29,15 @@ export function PlanDaySheet({ open, onClose, date }: { open: boolean; onClose: 
   async function log() {
     setBusy(true)
     try {
-      await api('/api/v1/diary/autoplan', { body: { date, variant } })
+      const r = await api<{ entries: { id: string }[] }>('/api/v1/diary/autoplan', { body: { date, variant } })
       invalidate('/api/v1/diary', '/api/v1/analytics/')
-      toast(t('autoplan.done'))
+      toast(t('autoplan.done'), false, {
+        label: t('common.undo'),
+        run: () =>
+          void Promise.all(r.entries.map((e) => api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })))
+            .then(() => invalidate('/api/v1/diary', '/api/v1/analytics/'))
+            .catch((e) => toast(errorText(e, t), true)),
+      })
       onClose()
     } catch (e) {
       toast(errorText(e, t), true)

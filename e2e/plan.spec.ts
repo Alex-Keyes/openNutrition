@@ -45,4 +45,8 @@ test('plan a day from your own meals', async ({ page }) => {
   await expect(page.getByRole('status').filter({ hasText: 'Planned. Future you says thanks.' })).toBeVisible()
   await expect(page.locator('section[aria-label="Lunch"]')).toContainText('Chicken bowl')
   await expect(page.getByRole('button', { name: 'Plan it for me' })).toHaveCount(0)
+  // changed your mind: one tap takes the whole day back out
+  await page.getByRole('status').filter({ hasText: 'Planned.' }).getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('section[aria-label="Lunch"]')).not.toContainText('Chicken bowl')
+  await expect(page.getByRole('button', { name: 'Plan it for me' })).toBeVisible()
 })
