@@ -380,7 +380,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
       <div className="row-between mb-2">
         <h2 id="w-h" className="h-ic !m-0"><Icon name="scale" />{t('insights.weight')}</h2>
         <div className="flex gap-2">
-          <button className="btn sm" style={target ? { color: 'var(--yellow)' } : undefined} onClick={() => setGoalOpen(true)}>
+          <button className="btn sm" style={target ? { color: 'var(--yellow-t)' } : undefined} onClick={() => setGoalOpen(true)}>
             <Icon name={fromOpenGym ? 'repeat' : 'target'} /> {target ? fmt.num(fmt.weightValue(target), 1) : t('insights.goal')}
           </button>
           <button className="btn sm" onClick={() => { setW(last ? Math.round(fmt.weightValue(last.weightKg) * 10) / 10 : null); setDate(localISO()); setLog(true) }}>

@@ -290,7 +290,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
         </div>
         {perKg !== null && <div className="sect-f">{t('settings.proteinPerKg', { v: fmt.num(perKg, 1) })}</div>}
         {off !== null && (
-          <div className={'sect-f' + (Math.abs(off) > (kcal ?? 0) * 0.08 ? ' !text-[var(--orange)]' : '')}>
+          <div className={'sect-f' + (Math.abs(off) > (kcal ?? 0) * 0.08 ? ' !text-[var(--orange-t)]' : '')}>
             {Math.abs(off) <= (kcal ?? 0) * 0.08 ? t('settings.macrosFit', { kcal: fmt.num(Math.round(macroSum)) }) : t(off > 0 ? 'settings.macrosOver' : 'settings.macrosUnder', { kcal: fmt.num(Math.abs(off)) })}
           </div>
         )}
@@ -797,7 +797,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
             <input id="ai-omodel" className="field on2 mb-2" autoCapitalize="off" value={ollamaModel} onChange={(e) => setOllamaModel(e.target.value)} />
             <div className="mb-3 small">
               {models.loading && <span className="muted">{t('common.loading')}</span>}
-              {models.data && !models.data.ok && <span className="text-[var(--orange)]">{t('ai.noOllama')}</span>}
+              {models.data && !models.data.ok && <span className="text-[var(--orange-t)]">{t('ai.noOllama')}</span>}
               {models.data?.ok && seeing.length === 0 && <span className="muted">{t('ai.noVisionModel')}</span>}
               {seeing.length > 0 && (
                 <div className="chips">
@@ -945,7 +945,7 @@ function OpenGymSection() {
               subtitle={data.lastError ? <span className="miss">{data.lastError}</span> : data.lastSyncAt ? t('og.lastSync', { when: `${fmt.date(data.lastSyncAt.slice(0, 10))} ${fmt.time(data.lastSyncAt)}`, n: data.imported }) : undefined}
               onClick={() => run('sync', async () => { const r = await api<{ changed: number }>('/api/v1/integration/opengym/sync', { method: 'POST' }); refresh(); toast(t('og.synced', { n: r.changed })) })}
             />
-            <Row title={<span className="text-[var(--red)]">{t('og.disconnect')}</span>} onClick={() => window.confirm(t('og.disconnectConfirm')) && run('off', async () => { await api('/api/v1/integration/opengym?removeImported=1', { method: 'DELETE' }); refresh() })} />
+            <Row title={<span className="text-[var(--red-t)]">{t('og.disconnect')}</span>} onClick={() => window.confirm(t('og.disconnectConfirm')) && run('off', async () => { await api('/api/v1/integration/opengym?removeImported=1', { method: 'DELETE' }); refresh() })} />
           </>
         ) : (
           <div className="p-4">

@@ -132,7 +132,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         )}
         {canPasskey && (
           <p className="text-center small mt-4">
-            <button type="button" className="text-acc" onClick={() => { setWithPassword(!withPassword); setError(null) }}>
+            <button type="button" className="text-acc hit" onClick={() => { setWithPassword(!withPassword); setError(null) }}>
               {withPassword ? t('auth.usePasskey') : mode === 'login' ? t('auth.usePasswordLogin') : t('auth.usePassword')}
             </button>
           </p>

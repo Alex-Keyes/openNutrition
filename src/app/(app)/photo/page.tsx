@@ -316,7 +316,7 @@ export default function PhotoPage() {
               <Icon name="warning" />
               <div>
                 {errorText(error, t)}
-                <div className="mt-1"><Link className="text-acc" href={manualHref}>{t('photo.fallback')}</Link></div>
+                <div className="mt-1"><Link className="text-acc hit" href={manualHref}>{t('photo.fallback')}</Link></div>
               </div>
             </div>
           )}

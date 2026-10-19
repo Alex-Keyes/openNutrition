@@ -114,7 +114,7 @@ export default function SupplementsPage() {
         </>
       )}
 
-      <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
+      <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc hit" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
       {stack.loading && <Skeleton h={60} />}
       {stack.data && !items.length && (
         <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('supp.find')}</button>}>

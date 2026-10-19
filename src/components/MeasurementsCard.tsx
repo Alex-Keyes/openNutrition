@@ -117,7 +117,7 @@ export function MeasurementsCard({ short, monthName }: { short: (d: string) => s
                 <span className="lrow-t">{t('measure.whtr')}</span>
                 <span className="lrow-s">{t('measure.whtrHint')}</span>
               </span>
-              <span className="lrow-v num" style={{ color: whtr < 0.5 ? 'var(--green)' : whtr < 0.6 ? 'var(--yellow)' : 'var(--orange)' }}>{fmt.num(whtr, 2)}</span>
+              <span className="lrow-v num" style={{ color: whtr < 0.5 ? 'var(--green-t)' : whtr < 0.6 ? 'var(--yellow-t)' : 'var(--orange-t)' }}>{fmt.num(whtr, 2)}</span>
             </div>
           )}
           {navy !== null && (

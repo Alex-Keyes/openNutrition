@@ -67,7 +67,7 @@ export default function SettingsPage() {
         {user.role === 'admin' && <Row icon="checkCircle" tint="var(--orange)" title={t('settings.moderation')} chevron href="/admin" />}
       </Section>
       <Section>
-        <Row title={<span className="text-[var(--red)]">{t('auth.signOut')}</span>} onClick={signOut} />
+        <Row title={<span className="text-[var(--red-t)]">{t('auth.signOut')}</span>} onClick={signOut} />
       </Section>
       <p className="text-center small dim mb-6">openNutrition · {t('settings.version', { v: process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0' })}</p>
     </>
