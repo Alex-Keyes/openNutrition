@@ -236,8 +236,8 @@ export default function StatsPage() {
               const e = a.average.energy
               const goal = lastTargets?.energy
               return (
-                <div key={a.period} className="mrow">
-                  <span className="nm">{periodName(a.period)}<span className="muted"> · {a.loggedDays}/{a.days} {t('insights.tile.days')}{a.incompleteDays ? ' ●' : ''}</span></span>
+                <div key={a.period} className="mrow per">
+                  <span className="nm">{periodName(a.period)}<span className="muted"> {a.loggedDays}/{a.days} {t('insights.tile.days')}{a.incompleteDays ? ' ●' : ''}</span></span>
                   {/* the goal sits at the tick; the bar runs on past it, orange when well over */}
                   <span className="bar goalbar">
                     <i style={{ width: `${e !== undefined && goal ? Math.min(100, (e / (goal * 1.3)) * 100) : 0}%`, background: e !== undefined && goal && e > goal * 1.1 ? 'var(--orange)' : undefined }} />

@@ -1,0 +1,36 @@
+// The smallest phones (320 px): nothing pokes out sideways and no value is cut to "…".
+import { expect, test } from '@playwright/test'
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86400_000))
+
+test.use({ viewport: { width: 320, height: 640 } })
+
+test('320 px: every main screen fits and keeps its values whole', async ({ page }) => {
+  test.setTimeout(120_000)
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `small-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Small' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true, profile: { goal: 'lose', sex: 'female', birthYear: 1994, heightCm: 168, everyday: 'mixed', trainingDays: 3 } } } })
+  await page.request.put('/api/v1/me/targets', { data: { effectiveFrom: daysAgo(30), targets: { energy: 1900, protein: 120 } } })
+  for (let i = 1; i <= 14; i++) {
+    await page.request.post('/api/v1/diary/entries', { data: { date: daysAgo(i), mealSlot: 'lunch', custom: { name: 'Chicken rice bowl', nutrients: { energy: 1800 + (i % 4) * 60, protein: 110 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+    await page.request.post('/api/v1/body-weights', { data: { date: daysAgo(i), weightKg: 70 + i * 0.05 } })
+  }
+
+  for (const path of ['/', '/stats', '/calendar', '/checkin', '/nutrients', '/supplements', '/foods', '/settings', '/settings/targets', '/settings/photos']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    const problems = await page.evaluate(() => {
+      const out: string[] = []
+      const vw = document.documentElement.clientWidth
+      if (document.documentElement.scrollWidth > vw) out.push(`page is ${document.documentElement.scrollWidth}px wide`)
+      // values and per-week labels are where a cut hides meaning ("Lose 0.5 kg a w…", "Week 39 · 7/…")
+      for (const el of document.querySelectorAll<HTMLElement>('.lrow-v, .mrow.per .nm')) {
+        if (el.offsetParent === null) continue
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2) out.push(`cut: ${el.innerText.trim()}`)
+      }
+      return out
+    })
+    expect.soft(problems, path).toEqual([])
+  }
+})
