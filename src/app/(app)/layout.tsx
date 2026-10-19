@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui'
 import { OfflineBanner } from '@/components/OfflineBanner'
 import { OnboardGate } from '@/components/OnboardGate'
 import { PullRefresh } from '@/components/PullRefresh'
+import { DocTitle } from '@/components/DocTitle'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -16,6 +17,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="app vfade">{children}</main>
         <TabBar />
         <Toaster />
+        <DocTitle />
       </Suspense>
     </AppProvider>
   )

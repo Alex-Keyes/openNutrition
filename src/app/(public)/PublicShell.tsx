@@ -7,6 +7,7 @@ import { useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { translator, type T } from '@/i18n'
 import { Mark } from '@/components/Logo'
 import { browserLocale } from '@/i18n/locales'
+import { DocTitle } from '@/components/DocTitle'
 
 export function useBrowserT(): T {
   const locale = useSyncExternalStore(() => () => {}, browserLocale, () => 'en')
@@ -26,6 +27,7 @@ export function PublicShell({ title, children }: { title: string; children: Reac
       <header className="hdr"><div><h1>{title}</h1></div></header>
       <div className="vfade">{children}</div>
       <p className="small dim mt-8">{t('app.tagline')}</p>
+      <DocTitle />
     </main>
   )
 }
