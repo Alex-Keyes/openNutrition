@@ -377,9 +377,9 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
   }
   return (
     <section className="card" aria-labelledby="w-h">
-      <div className="row-between mb-2">
+      <div className="row-between flex-wrap mb-2">
         <h2 id="w-h" className="h-ic !m-0"><Icon name="scale" />{t('insights.weight')}</h2>
-        <div className="flex gap-2">
+        <div className="flex gap-2 ms-auto">
           <button className="btn sm" style={target ? { color: 'var(--yellow-t)' } : undefined} onClick={() => setGoalOpen(true)}>
             <Icon name={fromOpenGym ? 'repeat' : 'target'} /> {target ? fmt.num(fmt.weightValue(target), 1) : t('insights.goal')}
           </button>

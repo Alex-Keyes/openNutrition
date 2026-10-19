@@ -93,7 +93,7 @@ export function MeasurementsCard({ short, monthName }: { short: (d: string) => s
   const openRows = open ? byKind.get(open) ?? [] : []
   return (
     <section className="card" aria-labelledby="m-h">
-      <div className="row-between mb-2">
+      <div className="row-between flex-wrap mb-2">
         <h2 id="m-h" className="h-ic !m-0"><Icon name="target" />{t('measure.title')}</h2>
         <button className="btn sm" onClick={startLog}><Icon name="plus" /> {t('measure.log')}</button>
       </div>
