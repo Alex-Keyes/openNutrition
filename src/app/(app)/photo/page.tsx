@@ -53,6 +53,8 @@ interface AiStatus {
   consentRequired: boolean
   canConfigure?: boolean
   photoRetentionDays?: number
+  /** set up, but on somebody else's personal subscription */
+  personal?: boolean
 }
 interface Item {
   key: string
@@ -239,8 +241,8 @@ export default function PhotoPage() {
       {status.error && <ErrorBox error={status.error} onRetry={status.reload} t={t} stale={!!status.data} />}
       {s && !s.enabled && (
         <div className="card">
-          <p className="font-semibold mb-1">{t('photo.disabled')}</p>
-          <p className="small muted mb-3">{s.canConfigure ? t('photo.setupHint') : t('photo.disabledHint')}</p>
+          <p className="font-semibold mb-1">{s.personal ? t('photo.personal') : t('photo.disabled')}</p>
+          <p className="small muted mb-3">{s.personal ? t('photo.personalHint') : s.canConfigure ? t('photo.setupHint') : t('photo.disabledHint')}</p>
           <div className="grid gap-2">
             {s.canConfigure && <Link className="btn primary" href="/settings/photos#setup"><Icon name="sparkles" /> {t('photo.setup')}</Link>}
             <Link className="btn tinted" href={manualHref}><Icon name="magnifier" /> {t('photo.fallback')}</Link>

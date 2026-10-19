@@ -720,7 +720,21 @@ function PhotosPage() {
   )
 }
 
-type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; fromApp: boolean }
+type AiCfg = {
+  provider: 'none' | 'ollama' | 'openai-compatible' | 'claude' | 'mock'
+  ollamaBaseUrl: string
+  ollamaModel: string
+  baseUrl: string
+  model: string
+  claudeModel: string
+  thirdParty: boolean
+  hasKey: boolean
+  keyHint: string | null
+  fromApp: boolean
+  /** never the token itself: only whether one is there, when and whose */
+  claude: { connected: boolean; label: string | null; addedAt: string | null; bound: boolean; installed: boolean }
+}
+const CLAUDE_MODELS = ['sonnet', 'opus', 'haiku']
 const AI_PRESETS = [
   { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   { id: 'gemini', label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
@@ -730,14 +744,17 @@ const AI_PRESETS = [
 
 /** The admin points photo analysis at Ollama or an OpenAI-compatible service, then tests it. */
 function AiSetup({ onSaved }: { onSaved: () => void }) {
-  const { t } = useApp()
+  const { t, user } = useApp()
   const r = useApi<AiCfg>('/api/v1/admin/ai')
+  // kept out here: saving reloads the config, which remounts the form, and the test result must survive that
+  const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null)
   if (!r.data) return <div className="sect-b skeleton" style={{ height: 160 }} />
-  return <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />
+  return <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} locale={user.locale} result={result} setResult={setResult} />
 }
 
-function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {
-  const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible'>(cur.provider === 'mock' ? 'none' : cur.provider)
+type TestResult = { ok: boolean; message?: string } | null
+function AiSetupForm({ cur, onSaved, t, locale, result, setResult }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t']; locale: string; result: TestResult; setResult: (r: TestResult) => void }) {
+  const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible' | 'claude'>(cur.provider === 'mock' ? 'none' : cur.provider)
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState(cur.ollamaBaseUrl || 'http://ollama:11434')
   const [ollamaModel, setOllamaModel] = useState(cur.ollamaModel || 'gemma3:4b')
   // the address the model list was fetched for: updated when the field loses focus
@@ -759,9 +776,12 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   const [baseUrl, setBaseUrl] = useState(cur.baseUrl)
   const [model, setModel] = useState(cur.model)
   const [apiKey, setApiKey] = useState('')
+  const [claudeModel, setClaudeModel] = useState(cur.claudeModel || 'sonnet')
+  // write-only: typed here, sent once, never shown again
+  const [claudeToken, setClaudeToken] = useState('')
+  const [claudeLabel, setClaudeLabel] = useState('')
   const [remoteOllama, setRemoteOllama] = useState(cur.provider === 'ollama' && cur.thirdParty)
   const [busy, setBusy] = useState<string | null>(null)
-  const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null)
   const run = async (what: string, fn: () => Promise<void>) => {
     setBusy(what)
     try {
@@ -774,7 +794,11 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   }
   const save = () =>
     run('save', async () => {
-      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, thirdParty: provider === 'openai-compatible' || (provider === 'ollama' && remoteOllama) } })
+      if (provider === 'claude' && claudeToken.trim()) {
+        await api('/api/v1/admin/ai/claude', { method: 'PUT', body: { token: claudeToken.trim(), label: claudeLabel.trim() || null } })
+        setClaudeToken('')
+      }
+      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, claudeModel, thirdParty: provider === 'openai-compatible' || provider === 'claude' || (provider === 'ollama' && remoteOllama) } })
       setApiKey('')
       const test = await api<{ ok: boolean; message?: string }>('/api/v1/admin/ai/test', { method: 'POST' }).catch(() => null)
       setResult(provider === 'none' ? null : test)
@@ -786,7 +810,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
       <span className="sect-t">{t('ai.setup')}</span>
       <div className="sect-b p-4">
         <div className="mb-3">
-          <Segmented value={provider} onChange={setProvider} options={[{ value: 'none', label: t('ai.off') }, { value: 'ollama', label: 'Ollama' }, { value: 'openai-compatible', label: t('ai.online') }]} />
+          <Segmented value={provider} onChange={setProvider} options={[{ value: 'none', label: t('ai.off') }, { value: 'ollama', label: 'Ollama' }, { value: 'openai-compatible', label: t('ai.online') }, { value: 'claude', label: 'Claude' }]} />
         </div>
         {provider === 'ollama' && (
           <>
@@ -829,6 +853,39 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
             <label className="lbl" htmlFor="ai-key">{t('ai.key')}</label>
             <input id="ai-key" className="field on2 mb-1" type="password" autoComplete="off" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder={cur.hasKey ? t('ai.keyKept', { hint: cur.keyHint ?? '' }) : 'sk-…'} />
             <p className="small muted mb-3">{t('ai.onlineHint')}</p>
+          </>
+        )}
+        {provider === 'claude' && (
+          <>
+            <p className="small muted mb-3">{t('ai.claudeHint')}</p>
+            {!cur.claude.installed && <div className="banner bad"><Icon name="warning" /><span>{t('ai.claudeNotInstalled')}</span></div>}
+            {cur.claude.connected ? (
+              <div className="banner info">
+                <Icon name="checkCircle" />
+                <div>
+                  {t('ai.claudeConnected', { date: cur.claude.addedAt ? new Date(cur.claude.addedAt).toLocaleDateString(intlLocale(locale)) : '' })}
+                  {cur.claude.label && <span> · {cur.claude.label}</span>}
+                  {cur.claude.bound && <div className="small muted mt-1">{t('ai.claudeBound')}</div>}
+                </div>
+              </div>
+            ) : (
+              <>
+                <label className="lbl" htmlFor="ai-ctoken">{t('ai.claudeToken')}</label>
+                <input id="ai-ctoken" className="field on2 mb-3" type="password" autoComplete="off" autoCapitalize="off" spellCheck={false} value={claudeToken} onChange={(e) => setClaudeToken(e.target.value)} placeholder="sk-ant-oat01-…" />
+                <label className="lbl" htmlFor="ai-clabel">{t('ai.claudeLabel')}</label>
+                <input id="ai-clabel" className="field on2 mb-3" autoComplete="off" maxLength={60} value={claudeLabel} onChange={(e) => setClaudeLabel(e.target.value)} />
+              </>
+            )}
+            <label className="lbl" htmlFor="ai-cmodel">{t('ai.model')}</label>
+            <div className="chips mb-2">
+              {CLAUDE_MODELS.map((m) => (
+                <button key={m} className={'chip' + (claudeModel === m ? ' on' : '')} onClick={() => setClaudeModel(m)}>{m[0].toUpperCase() + m.slice(1)}</button>
+              ))}
+            </div>
+            <input id="ai-cmodel" className="field on2 mb-3" autoCapitalize="off" value={claudeModel} onChange={(e) => setClaudeModel(e.target.value)} />
+            {cur.claude.connected && (
+              <button className="btn plain sm !w-full mb-3" disabled={busy !== null} onClick={() => run('disconnect', async () => { await api('/api/v1/admin/ai/claude', { method: 'DELETE' }); setResult(null); onSaved() })}>{t('ai.claudeDisconnect')}</button>
+            )}
           </>
         )}
         {result && (
