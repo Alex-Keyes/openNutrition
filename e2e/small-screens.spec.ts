@@ -13,7 +13,7 @@ test('320 px: every main screen fits and keeps its values whole', async ({ page 
   await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true, profile: { goal: 'lose', sex: 'female', birthYear: 1994, heightCm: 168, everyday: 'mixed', trainingDays: 3 } } } })
   await page.request.put('/api/v1/me/targets', { data: { effectiveFrom: daysAgo(30), targets: { energy: 1900, protein: 120 } } })
   for (let i = 1; i <= 14; i++) {
-    await page.request.post('/api/v1/diary/entries', { data: { date: daysAgo(i), mealSlot: 'lunch', custom: { name: 'Chicken rice bowl', nutrients: { energy: 1800 + (i % 4) * 60, protein: 110 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+    await page.request.post('/api/v1/diary/entries', { data: { date: daysAgo(i), mealSlot: 'lunch', custom: { name: 'Chicken rice bowl', nutrients: { energy: 1800 + (i % 4) * 60, protein: 110.5, carbohydrate: 210.5, fat: 60.5 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
     await page.request.post('/api/v1/body-weights', { data: { date: daysAgo(i), weightKg: 70 + i * 0.05 } })
   }
 
@@ -33,4 +33,29 @@ test('320 px: every main screen fits and keeps its values whole', async ({ page 
     })
     expect.soft(problems, path).toEqual([])
   }
+
+  // the sheets: Track's four tiles, the drink kinds, the macros of an entry
+  const cut = (sel: string) =>
+    page.evaluate((sel) => {
+      const out: string[] = []
+      for (const el of document.querySelectorAll<HTMLElement>(sel)) {
+        const r = el.getBoundingClientRect()
+        const box = el.parentElement!.getBoundingClientRect()
+        if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2 || r.right > box.right + 1 || r.left < box.left - 1) out.push(el.innerText.trim())
+      }
+      return out
+    }, sel)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Track' }).click()
+  await expect(page.getByRole('dialog').getByText('Supplement', { exact: true })).toBeVisible()
+  expect.soft(await cut('[role=dialog] .grid-cols-4 button > span:last-child'), 'Track tiles').toEqual([])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Other' }).first().click()
+  await expect(page.getByRole('radio', { name: /Energy drink/ })).toBeVisible()
+  expect.soft(await cut('.dk-n'), 'drink kinds').toEqual([])
+  await page.keyboard.press('Escape')
+  await page.goto(`/?date=${daysAgo(1)}`)
+  await page.locator('section[aria-label="Lunch"]').getByText('Chicken rice bowl').click()
+  await expect(page.getByRole('dialog').locator('.fs-macro-v').first()).toBeVisible()
+  expect.soft(await cut('.fs-macro-v'), 'entry macros').toEqual([])
 })

@@ -113,13 +113,14 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
   return (
     <>
       <Sheet open={open} onClose={onClose} title={t('track.title')}>
-        <div className="grid grid-cols-4 gap-2 mb-4">
+        <div className="grid grid-cols-4 gap-2 max-[359px]:gap-1.5 mb-4">
           {items.map((i) => (
-            <button key={i.path} className="flex flex-col items-center gap-2 rounded-[var(--r-card)] bg-surface py-3.5 press" onClick={() => go(i.path)}>
+            <button key={i.path} className="flex flex-col items-center gap-2 min-w-0 rounded-[var(--r-card)] bg-surface py-3.5 press" onClick={() => go(i.path)}>
               <span className="qa-i" style={{ '--tint': i.tint } as React.CSSProperties}>
                 <Icon name={i.icon} />
               </span>
-              <span className="text-[13px]">{i.label}</span>
+              {/* "Supplement" and "Integratore" are wider than a quarter of a 320 px phone */}
+              <span className="text-[13px] max-[359px]:text-[11px] max-[359px]:tracking-[-0.02em] leading-tight text-center max-w-full">{i.label}</span>
             </button>
           ))}
         </div>
