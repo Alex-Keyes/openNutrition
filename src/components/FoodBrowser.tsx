@@ -19,6 +19,7 @@ import { nutrientsFor } from '@/lib/nutrients/calc'
 import { portionFor } from './units'
 import type { Food, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
+import { catLabel } from '@/lib/client/categories'
 
 type View = 'recent' | 'favourites' | 'recipes' | 'meals' | 'mine' | 'categories'
 
@@ -39,7 +40,7 @@ function useDebounced<T>(v: T, ms: number): T {
 }
 
 export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date: string; meal: string }) {
-  const { t, user } = useApp()
+  const { t } = useApp()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState<string | null>(null)
   const [view, setView] = useState<View>(mode === 'browse' ? 'categories' : 'recent')
@@ -135,7 +136,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
       {category && (
         <div className="mb-3">
           <button className="chip on inline-flex items-center gap-1.5" onClick={() => setCategory(null)}>
-            {user.locale === 'de' ? (CAT_DE[category] ?? category) : category} <Icon name="xmark" />
+            {catLabel(t, category)} <Icon name="xmark" />
           </button>
         </div>
       )}
@@ -385,31 +386,9 @@ const CAT_ICON: [RegExp, string, string][] = [
   [/spice|herb/i, 'leaf', 'var(--green)'],
 ]
 
-const CAT_DE: Record<string, string> = {
-  'Vegetables and Vegetable Products': 'Gemüse',
-  'Fruits and Fruit Juices': 'Obst und Fruchtsäfte',
-  'Dairy and Egg Products': 'Milchprodukte und Eier',
-  'Cereal Grains and Pasta': 'Getreide und Teigwaren',
-  'Legumes and Legume Products': 'Hülsenfrüchte',
-  'Finfish and Shellfish Products': 'Fisch und Meeresfrüchte',
-  'Nut and Seed Products': 'Nüsse und Samen',
-  'Beef Products': 'Rindfleisch',
-  'Poultry Products': 'Geflügel',
-  'Fats and Oils': 'Fette und Öle',
-  'Pork Products': 'Schweinefleisch',
-  'Sausages and Luncheon Meats': 'Wurstwaren',
-  'Restaurant Foods': 'Restaurantgerichte',
-  'Beverages': 'Getränke',
-  'Soups, Sauces, and Gravies': 'Suppen und Saucen',
-  'Spices and Herbs': 'Gewürze und Kräuter',
-  'Lamb, Veal, and Game Products': 'Lamm, Kalb und Wild',
-  'Sweets': 'Süsswaren',
-  'Baked Products': 'Backwaren',
-}
 
 function Categories({ onPick }: { onPick: (c: string) => void }) {
-  const { t, user } = useApp()
-  const label = (c: string) => (user.locale === 'de' ? (CAT_DE[c] ?? c) : c)
+  const { t } = useApp()
   const r = useApi<{ items: { name: string; count: number }[] }>('/api/v1/foods/categories')
   if (r.error) return <ErrorBox error={r.error} onRetry={r.reload} t={t} />
   if (!r.data) return <><Skeleton h={56} /><Skeleton h={56} /></>
@@ -421,7 +400,7 @@ function Categories({ onPick }: { onPick: (c: string) => void }) {
         return (
           <button key={c.name} className="lrow tap" onClick={() => onPick(c.name)}>
             <span className="lrow-i" style={{ '--tint': tint } as React.CSSProperties}><Icon name={icon} /></span>
-            <span className="lrow-m"><span className="lrow-t truncate">{label(c.name)}</span></span>
+            <span className="lrow-m"><span className="lrow-t">{catLabel(t, c.name)}</span></span>
             <span className="lrow-v num">{c.count}</span>
             <span className="lrow-c"><Icon name="chevronRight" /></span>
           </button>
