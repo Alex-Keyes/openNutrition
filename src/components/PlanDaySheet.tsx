@@ -6,6 +6,7 @@ import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { Sheet, Skeleton, errorText, toast } from './ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
+import { localISO } from '@/lib/client/format'
 
 interface Plan {
   left: { energy: number; protein: number }
@@ -22,14 +23,14 @@ export function PlanDaySheet({ open, onClose, date }: { open: boolean; onClose: 
   const { t, fmt, user } = useApp()
   const [variant, setVariant] = useState(0)
   const [busy, setBusy] = useState(false)
-  const r = useApi<Plan>(open ? `/api/v1/diary/autoplan?date=${date}&variant=${variant}` : null)
+  const r = useApi<Plan>(open ? `/api/v1/diary/autoplan?date=${date}&variant=${variant}&today=${localISO()}` : null)
   const slotName = (id: string) => user.settings.mealSlots.find((s) => s.id === id)?.name ?? id
   const p = r.data?.plan
 
   async function log() {
     setBusy(true)
     try {
-      const r = await api<{ entries: { id: string }[] }>('/api/v1/diary/autoplan', { body: { date, variant } })
+      const r = await api<{ entries: { id: string }[] }>('/api/v1/diary/autoplan', { body: { date, variant, today: localISO() } })
       invalidate('/api/v1/diary', '/api/v1/analytics/')
       toast(t('autoplan.done'), false, {
         label: t('common.undo'),

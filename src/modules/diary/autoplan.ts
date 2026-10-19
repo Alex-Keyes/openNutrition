@@ -25,6 +25,8 @@ const MIN_SCALE = 0.75;
 export const autoplanSchema = z.object({
   date: z.iso.date(),
   variant: z.coerce.number().int().min(0).max(50).default(0),
+  /** the client's own date; the server's UTC day is a different one around midnight */
+  today: z.iso.date().optional(),
 });
 
 interface Meal {
