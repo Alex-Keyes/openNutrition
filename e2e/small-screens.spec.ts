@@ -59,3 +59,29 @@ test('320 px: every main screen fits and keeps its values whole', async ({ page 
   await expect(page.getByRole('dialog').locator('.fs-macro-v').first()).toBeVisible()
   expect.soft(await cut('.fs-macro-v'), 'entry macros').toEqual([])
 })
+
+test('320 px in German and French: the longer words still fit', async ({ page }) => {
+  const r = await page.request.post('/api/v1/auth/register', { data: { email: `lang-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Lang' } })
+  expect(r.status()).toBe(201)
+  await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
+  await page.request.post('/api/v1/body-weights', { data: { date: daysAgo(1), weightKg: 70 } })
+  for (const locale of ['de', 'fr']) {
+    await page.request.patch('/api/v1/me', { data: { locale } })
+    for (const path of ['/', '/stats', '/foods', '/settings', '/supplements']) {
+      await page.goto(path)
+      await page.waitForLoadState('networkidle')
+      const wide = await page.evaluate(() => {
+        const vw = document.documentElement.clientWidth
+        // anything past the right edge that is not inside a sideways scroller (chips, heatmap)
+        const scrolls = (el: HTMLElement) => {
+          for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true
+          return false
+        }
+        return [...document.querySelectorAll<HTMLElement>('main *')]
+          .filter((el) => el.getBoundingClientRect().right > vw + 1 && getComputedStyle(el).position !== 'fixed' && !scrolls(el))
+          .map((el) => el.innerText.trim().slice(0, 40))
+      })
+      expect.soft(wide, `${locale} ${path}`).toEqual([])
+    }
+  }
+})
