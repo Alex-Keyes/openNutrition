@@ -18,17 +18,19 @@ test('split the day by meal', async ({ page }) => {
 })
 
 test('the week so far', async ({ page }) => {
+  // the browser lives on last week's Thursday, so Monday to Wednesday are always there to count
+  // (on a real Monday or Tuesday this test used to skip itself)
   const now = new Date()
-  const sinceMonday = (now.getDay() + 6) % 7
-  test.skip(sinceMonday < 2, 'needs two full days this week')
+  const thursday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 + 3, 12)
+  await page.clock.install({ time: thursday })
   const r = await page.request.post('/api/v1/auth/register', { data: { email: `week-${Date.now()}@example.test`, password: 'correct horse battery staple', displayName: 'Week' } })
   expect(r.status()).toBe(201)
   await page.request.patch('/api/v1/me', { data: { settings: { onboarded: true } } })
-  const iso = (n: number) => { const d = new Date(Date.now() + n * 86400_000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const iso = (n: number) => { const d = new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate() + n, 12); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
   await page.request.put('/api/v1/me/targets', { data: { effectiveFrom: iso(-14), targets: { energy: 2000 } } })
-  for (let n = -sinceMonday; n <= -1; n++) await page.request.post('/api/v1/diary/entries', { data: { date: iso(n), mealSlot: 'lunch', custom: { name: 'Day', nutrients: { energy: 1800 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+  for (const n of [-3, -2, -1]) await page.request.post('/api/v1/diary/entries', { data: { date: iso(n), mealSlot: 'lunch', custom: { name: 'Day', nutrients: { energy: 1800 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
   await page.goto('/')
-  await expect(page.getByRole('link', { name: `This week: ${(sinceMonday * 200).toLocaleString('en')} kcal under so far` })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'This week: 600 kcal under so far' })).toBeVisible()
 })
 
 test('macro presets fill the grams', async ({ page }) => {
