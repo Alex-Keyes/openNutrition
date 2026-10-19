@@ -179,7 +179,9 @@ npm run db:seed               # optional: bundled data
 npm run dev                   # http://localhost:3000
 ```
 
-After pulling a new migration, restart the dev server (PGlite migrates on start).
+After pulling a new migration, restart the dev server (PGlite migrates on start). In a git worktree, give it a real
+`node_modules` (copy or install): `next build` (Turbopack) refuses a `node_modules` symlink that points outside
+the project.
 
 | Command | What it does |
 | --- | --- |
@@ -207,20 +209,23 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 319 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+- `npm test` runs 328 unit and integration tests: adaptive expenditure on simulated people, the check-in,
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
   values, recipes, barcode normalisation and provider failures (timeouts, outages, caching, concurrent scans),
   AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
-  link, import idempotency, search ranking, CSV export, migrations on existing rows, translations.
-- `npm run test:e2e` runs 47 flows on a production build in mobile Chromium: passkey sign-up and sign-in
+  link, import idempotency, search ranking, CSV export, migrations on existing rows, translations, text contrast
+  of the light theme, the client's date around midnight.
+- `npm run test:e2e` runs 50 flows on a production build in mobile Chromium: passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
   supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
   tap-count budgets, your own portions, picking several foods, the check-in, imports, describe-your-meal,
-  the label scanner, the nutrient report, the fasting timer, coach links and the fixes from the October 2026 review.
+  the label scanner, the nutrient report, the fasting timer, coach links, the fixes from the October 2026 review,
+  320 px phones in English, German and French (nothing sideways, no value cut to "…") and a title, heading and
+  landmarks on every screen.
   Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
   `PW_CHROMIUM_PATH` to reuse an installed Chromium.
 

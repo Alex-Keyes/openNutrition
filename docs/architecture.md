@@ -8,10 +8,10 @@ src/
   app/                 UI routes ((app) signed-in, (auth), (public)) and api/v1 route handlers
   components/          design system and shared UI (openGym idiom)
   db/                  schema.ts (all tables) and the Postgres / PGlite client
-  i18n/                en.ts, de.ts (German must define every key; the compiler checks)
+  i18n/                en.ts plus de, fr, it, es, pt (every pack defines every key; the compiler checks)
   lib/nutrients/       registry (codes + canonical units), units, calculation engine  <- pure
   lib/barcode.ts       GTIN normalisation (EAN-13/8, UPC-A/E)
-  lib/client/          browser API client, cache, formatting
+  lib/client/          browser API client, cache, formatting, food category names
   modules/
     account/           register, sign-in, profile, targets, export, deletion
     foods/             catalogue storage, search, barcode lookup, duplicates, contributions
@@ -22,12 +22,19 @@ src/
     ai/                vision providers, strict schema, image handling, confirm workflow
     analytics/         history, averages, body weight
     integration/       scoped API tokens, versioned summary for other apps
-  server/              config, sessions, password hashing, rate limiting, HTTP helpers
+  server/              config, sessions, password hashing, rate limiting, HTTP helpers, the client's "today"
 scripts/               migrate, seed, import/*
 ```
 
 Route handlers are thin: parse with Zod, authenticate, call a module function, return JSON. Module functions
 take `(db, user, input)` and are tested directly and through the handlers.
+
+## Dates
+
+A diary day is the person's local calendar day, never the server's. The client sends its own date
+(`date` or `today`); the server takes it when it is within a day and a half of its UTC date
+(`src/server/today.ts`) and falls back to UTC otherwise. Between midnight and 02:00 in Zurich the two
+disagree, which is exactly when a UTC fallback would leave yesterday out.
 
 ## Nutrient rules
 
