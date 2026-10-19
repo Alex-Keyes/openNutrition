@@ -14,7 +14,7 @@ const ratio = (a: string, b: string) => {
 }
 
 describe('text colour tokens', () => {
-  const tokens = ['--red-t', '--orange-t', '--green-t', '--blue-t', '--yellow-t']
+  const tokens = ['--red-t', '--orange-t', '--green-t', '--blue-t', '--yellow-t', '--grey-t']
 
   it('are defined for dark and for both ways of getting light mode', () => {
     for (const t of tokens) {

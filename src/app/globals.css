@@ -30,7 +30,7 @@
   --grey: #8e8e93; --pink: #ff375f;
   /* status colours for text: the fills above are fine on black, but iOS red, orange and green fail as
      small text on white (2 to 3.5:1); light mode swaps in deeper ones that reach 4.5:1 */
-  --red-t: var(--red); --orange-t: var(--orange); --green-t: var(--green); --blue-t: var(--blue); --yellow-t: var(--yellow);
+  --red-t: var(--red); --orange-t: var(--orange); --green-t: var(--green); --blue-t: var(--blue); --yellow-t: var(--yellow); --grey-t: var(--grey);
 
   --acc: var(--green);
   --acc-2: #248a3d;
@@ -68,7 +68,7 @@
   --label-4: rgba(60, 60, 67, 0.16);
   --sep: rgba(60, 60, 67, 0.29);
   --sep-op: rgba(60, 60, 67, 0.2);
-  --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100;
+  --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100; --grey-t: #6c6c70;
   --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500;
   --yellow: #ffcc00; --teal: #30b0c7; --indigo: #5856d6; --purple: #af52de;
   --acc-2: #248a3d;
@@ -90,7 +90,7 @@
     --label: #000000; --label-2: rgba(60, 60, 67, 0.6); --label-3: rgba(60, 60, 67, 0.3); --label-4: rgba(60, 60, 67, 0.16);
     --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
     --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
-    --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100;
+    --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100; --grey-t: #6c6c70;
     --protein: #e11d48; --carbs: #2563eb; --fat: #0d9488;
     --acc: #1a7832; --on-acc: #ffffff;
     --rc-pearl: #4a4440; --rc-coral: #e2533f; --rc-amber: #c98700; --rc-lime: #6c9f12; --rc-jade: #119a6c;
@@ -264,7 +264,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 #tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; display: flex; justify-content: space-around; align-items: flex-end; padding: 7px 6px calc(6px + var(--sab)); background: color-mix(in srgb, var(--bg-el) 94%, transparent); -webkit-backdrop-filter: saturate(180%) blur(10px); backdrop-filter: saturate(180%) blur(10px); border-top: 0.5px solid var(--sep-op); }
 :root[data-theme="light"] #tabbar { background: rgba(249, 249, 251, 0.94); }
 #tabbar > * { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 500; letter-spacing: 0.005em; padding-top: 3px; transition: color var(--fast); max-width: 120px; }
-#tabbar > * { color: var(--grey); }
+#tabbar > * { color: var(--grey-t); }
 #tabbar .icn { font-size: 25px; stroke-width: 1.8; color: var(--grey); }
 #tabbar .on { color: var(--acc); }
 #tabbar .on .icn { stroke-width: 2; color: inherit; opacity: 1; }
