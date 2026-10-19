@@ -136,3 +136,14 @@ describe('integration tokens (future openGym link)', () => {
     expect((await call(summary, 'GET', '/api/v1/integration/summary?from=2026-10-05&to=2026-10-08', { headers: { authorization: 'Bearer on_forged' } })).status).toBe(401)
   })
 })
+
+describe('history over a year', () => {
+  it('gives every day of the year and the same totals as a short range', async () => {
+    const year = await call(historyRoute, 'GET', '/api/v1/analytics/history?from=2025-10-09&to=2026-10-08', { cookie: alice.cookie })
+    const week = await call(historyRoute, 'GET', '/api/v1/analytics/history?from=2026-10-04&to=2026-10-08', { cookie: alice.cookie })
+    expect(year.status).toBe(200)
+    expect(year.json.days).toHaveLength(365)
+    const pick = (days: { date: string; food: unknown; logged: boolean }[]) => days.filter((d) => d.logged).map((d) => [d.date, d.food])
+    expect(pick(year.json.days)).toEqual(pick(week.json.days))
+  })
+})

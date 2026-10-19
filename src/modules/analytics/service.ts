@@ -79,6 +79,17 @@ function averages(days: DayRow[], key: (d: DayRow) => string) {
   })
 }
 
+/** Rows by day, so a year of entries is walked once instead of once per day. */
+function byDate<T extends { date: string }>(rows: T[]) {
+  const m = new Map<string, T[]>()
+  for (const r of rows) {
+    const list = m.get(r.date)
+    if (list) list.push(r)
+    else m.set(r.date, [r])
+  }
+  return m
+}
+
 export async function history(db: Db, user: User, from: string, to: string) {
   const entries = await db
     .select({ date: diaryEntries.date, mealSlot: diaryEntries.mealSlot, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, estimated: diaryEntries.estimated, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
@@ -91,10 +102,12 @@ export async function history(db: Db, user: User, from: string, to: string) {
   const targets = await targetHistory(db, user.id)
   const forDay = await dayTargetsResolver(db, user)
 
+  const entriesBy = byDate(entries)
+  const intakesBy = byDate(intakes)
   const days: DayRow[] = eachDate(from, to).map((date) => {
-    const list = entries.filter((e) => e.date === date)
+    const list = entriesBy.get(date) ?? []
     const t = sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
-    const supp = sumNutrients(intakes.filter((i) => i.date === date && i.countsTowardTotals).map((i) => ({ nutrients: i.nutrients })))
+    const supp = sumNutrients((intakesBy.get(date) ?? []).filter((i) => i.countsTowardTotals).map((i) => ({ nutrients: i.nutrients })))
     const partial = (Object.keys(t.flags) as NutrientCode[]).filter((c) => t.flags[c] === 'partial' && TRACKED.includes(c))
     return {
       date,
@@ -189,16 +202,8 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
     .from(userSupplements)
     .where(eq(userSupplements.userId, user.id))
   const targets = await targetHistory(db, user.id)
-  const group = <T extends { date: string }>(rows: T[]) => {
-    const m = new Map<string, T[]>()
-    for (const r of rows) {
-      if (!m.has(r.date)) m.set(r.date, [])
-      m.get(r.date)!.push(r)
-    }
-    return m
-  }
-  const foodBy = group(entries)
-  const suppBy = group(intakes)
+  const foodBy = byDate(entries)
+  const suppBy = byDate(intakes)
   const forDay = await dayTargetsResolver(db, user)
   return eachDate(from, to).map((date) => {
     const food = foodBy.get(date) ?? []
