@@ -14,6 +14,7 @@ import type { FoodSourceAdapter, NormalizedFood } from './types'
 import { ProviderError } from './types'
 import { allergensFromTags } from '@/lib/allergens'
 import type { FoodScores } from '@/db/schema'
+import { SODIUM_TO_SALT } from '@/lib/nutrients/units'
 
 /** OFF nutriment key -> [our code, factor from OFF's stored unit]. OFF stores _100g values in grams (energy in kcal/kJ). */
 const OFF_MAP: Record<string, [NutrientCode, number]> = {
@@ -127,7 +128,7 @@ function readNutrients(nm: Record<string, any>, suffix: '_100g' | '_serving'): {
   if (nutrients.sodium === undefined) {
     const salt = num(nm['salt' + suffix])
     if (salt !== null) {
-      nutrients.sodium = (salt / 2.5) * 1000
+      nutrients.sodium = (salt / SODIUM_TO_SALT) * 1000
       flags.sodium = 'derived'
     }
   }

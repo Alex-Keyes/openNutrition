@@ -11,6 +11,7 @@ import { api, ApiError, useApi } from '@/lib/client/api'
 import { localISO, goBack } from '@/lib/client/format'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
+import { SODIUM_TO_SALT } from '@/lib/nutrients/units'
 
 // EU labels state salt; we store sodium (salt / 2.5).
 const FIELDS: { key: string; unit: string }[] = [
@@ -55,7 +56,7 @@ export default function ContributePage() {
       const n = label.nutrients
       const next: Record<string, number | null> = {}
       for (const f of FIELDS) {
-        const v = f.key === 'salt' ? (n.sodium !== undefined ? (n.sodium * 2.5) / 1000 : undefined) : f.key === 'energy' && n.energy !== undefined && kj ? n.energy * 4.184 : n[f.key]
+        const v = f.key === 'salt' ? (n.sodium !== undefined ? (n.sodium * SODIUM_TO_SALT) / 1000 : undefined) : f.key === 'energy' && n.energy !== undefined && kj ? n.energy * 4.184 : n[f.key]
         next[f.key] = v === undefined ? null : Math.round(v * 10) / 10
       }
       setVals(next)

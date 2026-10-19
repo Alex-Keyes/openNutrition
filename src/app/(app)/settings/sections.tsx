@@ -19,6 +19,7 @@ import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingCo
 import type { Targets, User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { ALLERGENS } from '@/lib/allergens'
+import { DEFAULT_DAY_TARGETS } from '@/lib/dayTargets'
 import { intlLocale } from '@/i18n/locales'
 
 export const PAGES = {
@@ -106,7 +107,7 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
   const { t, fmt, user } = useApp()
   const patch = usePatchMe()
   const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
-  const c = user.settings.dayTargets ?? { enabled: false, source: 'weekdays' as const, weekdays: [1, 3, 5], extraKcal: 200 }
+  const c = user.settings.dayTargets ?? DEFAULT_DAY_TARGETS
   const set = (next: Partial<typeof c>) => patch({ settings: { dayTargets: { ...c, ...next } } }).then(() => invalidate('/api/v1/me/targets', '/api/v1/analytics/'))
   const perWeek = c.source === 'weekdays' ? c.weekdays.length : user.settings.profile?.trainingDays ?? 3
   const restLess = perWeek > 0 && perWeek < 7 ? Math.round((c.extraKcal * perWeek) / (7 - perWeek)) : 0

@@ -88,7 +88,6 @@ export type NutrientMap = Partial<Record<NutrientCode, number>>
 export type NutrientFlag = 'trace' | 'estimated' | 'derived' | 'calculated' | 'partial'
 export type NutrientFlags = Partial<Record<NutrientCode, NutrientFlag>>
 
-export const MACROS = ['protein', 'carbohydrate', 'fat'] as const satisfies readonly NutrientCode[]
 export const CORE_CODES = defs.filter((d) => 'core' in d && d.core).map((d) => d.code) as NutrientCode[]
 
 export function isNutrientCode(code: string): code is NutrientCode {

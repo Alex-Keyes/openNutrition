@@ -211,11 +211,6 @@ export async function removePasskey(db: Db, user: User, id: string) {
   await db.delete(passkeys).where(and(eq(passkeys.id, id), eq(passkeys.userId, user.id)))
 }
 
-export async function passkeyCount(db: Db, userId: string): Promise<number> {
-  const [{ n }] = await db.select({ n: count() }).from(passkeys).where(eq(passkeys.userId, userId))
-  return n
-}
-
 // ------------------------------------------------------------------- shared --
 
 interface NewCredential {
