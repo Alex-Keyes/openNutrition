@@ -4,7 +4,8 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { appConfig } from '@/db/schema'
-import { envAiConfig, visionProvider, type AiConfig } from './providers'
+import { claudeStatus } from './claude'
+import { AiProviderError, envAiConfig, visionProvider, type AiConfig } from './providers'
 
 // only the stored row is cached; the environment is read fresh, so a config change applies at once
 let cache: { at: number; db: Db; saved: Partial<AiConfig> | undefined } | null = null
@@ -20,7 +21,7 @@ export async function loadAiConfig(db: Db): Promise<{ cfg: AiConfig; fromApp: bo
 }
 
 export const aiConfigSchema = z.object({
-  provider: z.enum(['none', 'ollama', 'openai-compatible']),
+  provider: z.enum(['none', 'ollama', 'openai-compatible', 'claude']),
   ollamaBaseUrl: z.string().trim().max(300).default(''),
   ollamaModel: z.string().trim().max(120).default(''),
   baseUrl: z.string().trim().max(300).default(''),
@@ -28,6 +29,8 @@ export const aiConfigSchema = z.object({
   apiKey: z.string().trim().max(400).default(''),
   clearKey: z.boolean().default(false),
   model: z.string().trim().max(120).default(''),
+  /** an alias (sonnet, opus, haiku) or a full model id; the token has its own route */
+  claudeModel: z.string().trim().max(80).regex(/^[a-z0-9.\-[\]]*$/i).default(''),
   thirdParty: z.boolean().default(true),
 })
 
@@ -36,7 +39,9 @@ export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>
   const { clearKey, ...rest } = input
   // a stored key is only kept for the same address: it never goes to a host it was not made for
   const keep = !clearKey && (rest.baseUrl || cfg.baseUrl) === cfg.baseUrl
-  const value: AiConfig = { ...cfg, ...rest, apiKey: rest.apiKey || (keep ? cfg.apiKey : '') }
+  const value: AiConfig = { ...cfg, ...rest, apiKey: rest.apiKey || (keep ? cfg.apiKey : ''), claudeModel: rest.claudeModel || cfg.claudeModel }
+  // photos to Anthropic always leave the server, whatever the form said
+  if (value.provider === 'claude') value.thirdParty = true
   await db.insert(appConfig).values({ key: 'ai', value }).onConflictDoUpdate({ target: appConfig.key, set: { value, updatedAt: new Date() } })
   cache = null
   return publicAiConfig(db)
@@ -52,7 +57,7 @@ export async function resetAiConfig(db: Db) {
 export async function publicAiConfig(db: Db) {
   const { cfg, fromApp } = await loadAiConfig(db)
   const { apiKey, ...rest } = cfg
-  return { ...rest, hasKey: !!apiKey, keyHint: apiKey ? '…' + apiKey.slice(-4) : null, fromApp }
+  return { ...rest, hasKey: !!apiKey, keyHint: apiKey ? '…' + apiKey.slice(-4) : null, fromApp, claude: await claudeStatus() }
 }
 
 /** Can the configured provider be reached with the configured model? */
@@ -60,6 +65,14 @@ export async function testAiConfig(db: Db): Promise<{ ok: boolean; message?: str
   const { cfg } = await loadAiConfig(db)
   const p = visionProvider(cfg)
   if (!p) return { ok: false, message: 'No provider chosen' }
+  if (p.test) {
+    // a real round trip (Claude: the runtime has to start and ask Anthropic), so more time
+    try {
+      return { ok: await p.test(AbortSignal.timeout(60_000)) }
+    } catch (e) {
+      return { ok: false, message: e instanceof AiProviderError ? e.message : 'The provider did not answer' }
+    }
+  }
   const ok = await p.ping(AbortSignal.timeout(6000))
   return ok ? { ok } : { ok, message: cfg.provider === 'ollama' ? `Ollama did not answer at ${cfg.ollamaBaseUrl}, or the model ${cfg.ollamaModel} is not pulled` : 'The provider did not accept the address or key' }
 }

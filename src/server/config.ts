@@ -42,17 +42,21 @@ const schema = z.object({
   COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
   COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
 
-  AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'mock']).default('none'),
+  AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'claude', 'mock']).default('none'),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
   OLLAMA_MODEL: z.string().default('gemma3:4b'),
   OPENAI_COMPAT_BASE_URL: z.string().optional(),
   OPENAI_COMPAT_API_KEY: z.string().optional(),
   OPENAI_COMPAT_MODEL: z.string().optional(),
+  /** model or alias for AI_PROVIDER=claude (the token itself is only ever pasted in the app) */
+  CLAUDE_MODEL: z.string().default('sonnet'),
   AI_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120000),
   /** how long the upload waits for the answer before the page switches to polling */
   AI_INLINE_WAIT_MS: z.coerce.number().int().min(0).default(20000),
   AI_IS_THIRD_PARTY: bool(false),
 
+  /** server-only files that are not photos, such as the Claude subscription token (mode 0600) */
+  DATA_DIR: z.string().default('./data'),
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().min(1).max(50).default(10),
 })

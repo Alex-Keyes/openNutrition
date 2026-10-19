@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Native / WASM packages are loaded from node_modules at runtime instead of being bundled.
   serverExternalPackages: ['web-push', 'sharp', '@electric-sql/pglite', 'postgres'],
+  // The Claude Agent SDK is imported at runtime only (src/modules/ai/claude.ts) and must never
+  // ride into the default image: the app-claude Docker target copies it in on purpose.
+  outputFileTracingExcludes: { '*': ['node_modules/@anthropic-ai/**'] },
   async redirects() {
     return [{ source: '/insights', destination: '/stats', permanent: true }]
   },

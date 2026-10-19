@@ -9,7 +9,7 @@ import type { User } from '@/server/session'
 import { processMealPhoto } from './image'
 import { AiProviderError, visionProvider } from './providers'
 import { loadAiConfig } from './settings'
-import { timeoutFor } from './service'
+import { assertMayUse, timeoutFor } from './service'
 
 const num = z.number().min(0).max(100000).nullable()
 const labelSchema = z.object({
@@ -106,7 +106,7 @@ export function labelToNutrients(raw: unknown): LabelReading | null {
 export async function readLabel(db: Db, user: User, file: Buffer): Promise<LabelReading> {
   const provider = visionProvider((await loadAiConfig(db)).cfg)
   if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo reading is not set up on this server. Type the values in instead.')
-  if (provider.thirdParty && !user.settings.aiPhotoConsent) throw new HttpError(412, 'consent_required', 'This server sends photos to an external AI provider. Confirm in Settings first.')
+  await assertMayUse(provider, user, 'This server sends photos to an external AI provider. Confirm in Settings first.')
   const jpeg = await processMealPhoto(file, config().MAX_UPLOAD_MB * 1048576)
   try {
     const out = labelToNutrients(await provider.analyze(jpeg.toString('base64'), AbortSignal.timeout(timeoutFor(provider.id)), user.locale, { kind: 'label', prompt: PROMPT, schema: labelJsonSchema }))

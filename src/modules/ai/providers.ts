@@ -4,10 +4,13 @@
 //  - ollama:            local/self-hosted Ollama with a vision model (default, free)
 //  - openai-compatible: any /chat/completions endpoint that accepts image_url parts
 //                       (vLLM, LM Studio, llama.cpp server, or a hosted API you choose)
+//  - claude:            the owner's own Claude Pro/Max subscription through the Claude Agent SDK
+//                       (see claude.ts; personal, bound to one account)
 //  - mock:              deterministic answer for tests and demos; never use in production
 
 import { config } from '@/server/config'
 import { analysisJsonSchema, promptFor } from './schema'
+import { claudeProvider } from './claude'
 
 export interface VisionProvider {
   id: string
@@ -16,7 +19,12 @@ export interface VisionProvider {
   thirdParty: boolean
   /** a meal photo by default; `task` asks something else of the same model (a nutrition label) */
   analyze(jpegBase64: string, signal: AbortSignal, locale?: string, task?: VisionTask): Promise<unknown>
+  /** cheap "can it work?" for the status screen; may not cost anything */
   ping(signal: AbortSignal): Promise<boolean>
+  /** the admin's Test button when ping is not a real round trip; no user data goes in */
+  test?(signal: AbortSignal): Promise<boolean>
+  /** one person's own subscription: only the account it is bound to may spend it */
+  personal?: boolean
 }
 
 export interface VisionTask {
@@ -55,12 +63,14 @@ async function post(url: string, body: unknown, signal: AbortSignal, headers: Re
 
 /** Where photos go. From the environment, or set by the admin in the app (which then wins). */
 export interface AiConfig {
-  provider: 'none' | 'ollama' | 'openai-compatible' | 'mock'
+  provider: 'none' | 'ollama' | 'openai-compatible' | 'claude' | 'mock'
   ollamaBaseUrl: string
   ollamaModel: string
   baseUrl: string
   apiKey: string
   model: string
+  /** Claude model or alias (sonnet, opus, haiku, claude-sonnet-5, ...) for the claude provider */
+  claudeModel: string
   /** images leave this server; users must agree first */
   thirdParty: boolean
 }
@@ -74,7 +84,8 @@ export function envAiConfig(): AiConfig {
     baseUrl: c.OPENAI_COMPAT_BASE_URL ?? '',
     apiKey: c.OPENAI_COMPAT_API_KEY ?? '',
     model: c.OPENAI_COMPAT_MODEL ?? '',
-    thirdParty: c.AI_PROVIDER === 'openai-compatible' ? true : c.AI_IS_THIRD_PARTY,
+    claudeModel: c.CLAUDE_MODEL,
+    thirdParty: c.AI_PROVIDER === 'openai-compatible' || c.AI_PROVIDER === 'claude' ? true : c.AI_IS_THIRD_PARTY,
   }
 }
 
@@ -210,6 +221,8 @@ export function visionProvider(c: AiConfig = envAiConfig()): VisionProvider | nu
       return ollama(c)
     case 'openai-compatible':
       return openaiCompatible(c)
+    case 'claude':
+      return claudeProvider(c)
     case 'mock':
       return mock()
     default:
