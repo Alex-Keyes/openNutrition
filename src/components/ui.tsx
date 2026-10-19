@@ -173,6 +173,8 @@ export function NumberInput({
   )
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+
 /**
  * Bottom sheet. Swipe it down to close (from the grab bar, the title, or anywhere once the
  * content is scrolled to the top). It rides above the on-screen keyboard: the visual viewport
@@ -190,7 +192,32 @@ export function Sheet({ open, onClose, title, children, labelledBy, full }: { op
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close.current()
+    // Escape closes and Tab stays inside, but only for the sheet on top: a drink sheet opened from
+    // Track closes alone, and the keyboard cannot wander into the page behind the scrim
+    const onKey = (e: KeyboardEvent) => {
+      const el = ref.current
+      const sheets = document.querySelectorAll('.sheet[role=dialog]')
+      if (!el || sheets[sheets.length - 1] !== el) return
+      if (e.key === 'Escape') return close.current()
+      if (e.key !== 'Tab') return
+      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.getClientRects().length > 0)
+      const active = document.activeElement
+      if (!items.length) {
+        e.preventDefault()
+        return el.focus()
+      }
+      const [first, last] = [items[0], items[items.length - 1]]
+      if (!el.contains(active)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      } else if (e.shiftKey && (active === first || active === el)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     const prev = document.activeElement as HTMLElement | null
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true })

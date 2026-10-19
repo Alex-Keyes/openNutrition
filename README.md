@@ -218,14 +218,14 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations, text contrast
   of the light theme, the client's date around midnight.
-- `npm run test:e2e` runs 50 flows on a production build in mobile Chromium: passkey sign-up and sign-in
+- `npm run test:e2e` runs 51 flows on a production build in mobile Chromium: passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
   supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
   tap-count budgets, your own portions, picking several foods, the check-in, imports, describe-your-meal,
   the label scanner, the nutrient report, the fasting timer, coach links, the fixes from the October 2026 review,
-  320 px phones in English, German and French (nothing sideways, no value cut to "…") and a title, heading and
-  landmarks on every screen.
+  320 px phones in English, German and French (nothing sideways, no value cut to "…"), a title, heading and
+  landmarks on every screen, and a keyboard that stays inside an open sheet.
   Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
   `PW_CHROMIUM_PATH` to reuse an installed Chromium.
 
