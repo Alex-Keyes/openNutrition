@@ -21,7 +21,8 @@ services:
       retries: 5
 
   app:
-    build: { context: ., target: app }
+    # APP_TARGET=app-claude adds the Claude Agent SDK for the "Claude (subscription)" photo provider
+    build: { context: ., target: "${APP_TARGET:-app}" }
     image: opennutrition:latest
     restart: unless-stopped
     depends_on:

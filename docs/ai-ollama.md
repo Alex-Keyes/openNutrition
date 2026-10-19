@@ -57,4 +57,7 @@ switch on "Send meal photos to the AI provider" in Settings before photos are se
 the provider. If you run Ollama on a machine you do not control, set `AI_IS_THIRD_PARTY=true` for the same
 behaviour.
 
+`AI_PROVIDER=claude` uses your own Claude Pro or Max subscription through the Claude Agent SDK, for one person
+only: [ai-claude.md](ai-claude.md).
+
 `AI_PROVIDER=mock` returns a canned answer and is meant for tests and demos only.

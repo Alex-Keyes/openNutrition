@@ -19,7 +19,7 @@ src/
     diary/             entries, snapshots, copy/repeat, favourites, saved meals
     recipes/           recipes computed from ingredients
     supplements/       products, compound chemistry, stack, schedule, intakes
-    ai/                vision providers, strict schema, image handling, confirm workflow
+    ai/                vision providers (Ollama, OpenAI-compatible, Claude subscription), strict schema, image handling, confirm workflow
     analytics/         history, averages, body weight
     integration/       scoped API tokens, versioned summary for other apps
   server/              config, sessions, password hashing, rate limiting, HTTP helpers
@@ -70,6 +70,9 @@ published limits; results are stored so they get stable ids.
 - Uploads: size checked before and after reading, decoded by sharp (real format check, pixel limit),
   re-encoded to JPEG without metadata, resized to 1280 px.
 - API tokens for integrations are scoped (`summary:read`), shown once, stored hashed, revocable.
+- AI provider secrets stay on the server: an API key is never returned (only `…1234`); the Claude
+  subscription token lives in a 0600 file under `DATA_DIR`, is never returned or logged, and the Claude runtime
+  runs with no tools and a clean environment ([ai-claude.md](ai-claude.md)).
 - No telemetry; Next.js telemetry is disabled in the image.
 
 Single-process assumptions: the rate limiter, barcode miss cache and in-flight de-duplication live in memory.

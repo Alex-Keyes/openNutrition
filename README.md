@@ -28,7 +28,7 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | Barcode scanner | paid | free | paid app | **free** |
 | Adaptive expenditure + weekly check-in | no | no | yes (paid) | **yes** |
 | Vitamins and minerals report | partial | yes | yes (paid) | **yes, and says when data is missing** |
-| AI meal photo | paid, cloud | paid, cloud | paid, cloud | **on your own server (Ollama)** |
+| AI meal photo | paid, cloud | paid, cloud | paid, cloud | **on your own server (Ollama), or your own Claude plan** |
 | Import from other apps | | | | **MyFitnessPal, Cronometer, Lose It!, any CSV, with undo** |
 | Plan a day from your own meals | paid (Premium+) | no | no | **yes, scaled to your target** |
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
@@ -50,7 +50,8 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   Italian, Spanish and Portuguese.
 - **Barcode scanner** with the camera, local catalogue first, then Open Food Facts, with **Nutri-Score and NOVA**.
 - **Label scanner**: photograph a nutrition table and the server's own AI fills in "Add a product".
-- **AI meal photos** (optional): local Ollama or an OpenAI-compatible endpoint; you confirm everything.
+- **AI meal photos** (optional): local Ollama, an OpenAI-compatible endpoint or your own Claude Pro/Max
+  subscription; you confirm everything.
 - **Usually with**: the butter that always comes with your toast is offered in the meal, at your usual amount.
 - **Most protein per kcal**: one chip sorts any search by protein density.
 - **Quick entry from macros**: type protein, carbs and fat off a label, the energy is worked out.
@@ -124,6 +125,14 @@ AI photos). Set `REGISTRATION_OPEN=false` afterwards if the server is just for y
 Optional local AI: `docker compose --profile ai up -d`, pull a vision model (`gemma3:4b` runs on a plain CPU,
 about 1 to 3 minutes per photo), then pick it in Settings, AI meal photos. Details: [docs/ai-ollama.md](docs/ai-ollama.md).
 
+| Photo provider | Where photos go | What it needs | Image |
+| --- | --- | --- | --- |
+| Ollama | your own hardware | a vision model pulled (`gemma3:4b`) | default |
+| Online service | the endpoint you choose (OpenAI, Gemini, Anthropic API, OpenRouter, vLLM, ...) | an API key | default |
+| Claude (subscription) | Anthropic, on your own Claude Pro/Max plan, **one person only** | a token from `claude setup-token` | `app-claude` |
+
+Each user confirms once before photos leave the server. Claude setup: [docs/ai-claude.md](docs/ai-claude.md).
+
 ### More foods
 
 The seed is small on purpose (363 USDA Foundation foods, 14 supplement labels). For everyday use, download
@@ -159,10 +168,13 @@ Everything is in [`.env.example`](.env.example) with a comment per line. The one
 | `OFF_ENABLED`, `OFF_USER_AGENT` | `true`, placeholder | Open Food Facts lookups; put a real contact in the user agent |
 | `USDA_ENABLED`, `USDA_API_KEY` | `false` | Live USDA search (bulk import needs no key) |
 | `DSLD_ENABLED` | `true` | NIH supplement label search |
-| `AI_PROVIDER` | `none` | `ollama`, `openai-compatible` or `mock`; the admin can also set it in the app |
+| `AI_PROVIDER` | `none` | `ollama`, `openai-compatible`, `claude` or `mock`; the admin can also set it in the app |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `localhost:11434`, `gemma3:4b` | Local vision model |
+| `CLAUDE_MODEL` | `sonnet` | Model for `claude` (`sonnet`, `opus`, `haiku` or a full id). The token is only ever pasted in the app |
+| `APP_TARGET` | `app` | Compose build target; `app-claude` adds the Claude runtime (about +250 MB) |
 | `OPENGYM_URL` | guessed | openGym server offered when linking (else `gym.<your domain>`) |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | `./uploads`, `10` | Kept meal photos (default retention: deleted right after analysis) |
+| `DATA_DIR` | `./data` (`/data` in the image) | Server-only files such as the Claude token (mode 0600) |
 
 Push reminders (water, supplements) need HTTPS; the VAPID keys are created on first start and stored in the
 database.
@@ -207,12 +219,13 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 319 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+- `npm test` runs 337 unit and integration tests: adaptive expenditure on simulated people, the check-in,
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
   values, recipes, barcode normalisation and provider failures (timeouts, outages, caching, concurrent scans),
-  AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
+  AI response validation and the photo job, the Claude subscription provider against an SDK stand-in (locked-down
+  options, clean child environment, the token in no response, one account per subscription), supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations.
 - `npm run test:e2e` runs 47 flows on a production build in mobile Chromium: passkey sign-up and sign-in
@@ -239,6 +252,7 @@ who runs the server.
 - [Architecture](docs/architecture.md): modules, data model, calculation rules, security
 - [Data sources and licensing](docs/data-sources.md)
 - [AI setup with Ollama](docs/ai-ollama.md)
+- [AI with your Claude subscription](docs/ai-claude.md)
 - [openGym integration](docs/integration-opengym.md): what is linked today
 - [Backup and restore](docs/backup-restore.md)
 - [Known limitations and manual setup](docs/limitations.md)
