@@ -1146,13 +1146,13 @@ function deviceName(ua: string | null): string {
   return os ? `${browser} · ${os}` : browser
 }
 
-export function SettingsLink({ id, value }: { id: PageId; value?: React.ReactNode }) {
+export function SettingsLink({ id, value, subtitle }: { id: PageId; value?: React.ReactNode; subtitle?: string }) {
   const { t } = useApp()
   const p = PAGES[id]
   return (
     <Link className="lrow tap" href={`/settings/${id}`}>
       <span className="lrow-i" style={{ '--tint': p.tint } as React.CSSProperties}><Icon name={p.icon} /></span>
-      <span className="lrow-m"><span className="lrow-t">{t(p.title)}</span></span>
+      <span className="lrow-m"><span className="lrow-t">{t(p.title)}</span>{subtitle && <span className="lrow-s">{subtitle}</span>}</span>
       {value && <span className="lrow-v">{value}</span>}
       <span className="lrow-c"><Icon name="chevronRight" /></span>
     </Link>
