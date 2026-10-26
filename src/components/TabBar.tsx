@@ -5,14 +5,28 @@ import { useState } from 'react'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
 import { AddSheet } from './AddSheet'
+import { tabOf } from '@/lib/client/pageStack'
 
 export function TabBar() {
   const { t } = useApp()
   const path = usePathname()
   const [adding, setAdding] = useState(false)
-  const on = (p: string) => (p === '/' ? path === '/' : path.startsWith(p))
+  // a screen without a tab of its own lights the one it is opened from (Settings under Today)
+  const cur = tabOf(path)
   const tab = (href: string, icon: string, label: string) => (
-    <Link href={href} className={on(href) ? 'on' : ''} aria-current={on(href) ? 'page' : undefined}>
+    // Tabs are peers, not levels: switching replaces the entry (as in openGym), so Back never walks
+    // through every tab visited. The tab you are on takes you to the top of its page instead.
+    <Link
+      href={href}
+      replace
+      className={cur === href ? 'on' : ''}
+      aria-current={path === href ? 'page' : undefined}
+      onClick={(e) => {
+        if (path !== href || window.location.search) return
+        e.preventDefault()
+        window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      }}
+    >
       <Icon name={icon} />
       <span>{label}</span>
     </Link>
