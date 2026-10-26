@@ -206,7 +206,7 @@ the project.
 All importers upsert by `(source, source_id)` and record a row in `import_runs`; rerunning updates records
 instead of duplicating them.
 
-Project layout and rules: [docs/architecture.md](docs/architecture.md). The short version: one Next.js 16 app
+Project layout and rules: [docs/architecture.md](docs/architecture.md). The short version: one Next.js 16.4.3 app
 (App Router, `src/proxy.ts` instead of middleware) with the UI and a versioned JSON API under `/api/v1`,
 PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/modules/*` services that take
 `(db, user, input)`.

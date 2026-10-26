@@ -3,6 +3,8 @@ import type { NextConfig } from 'next'
 const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
+  // Upgrade reminders in next dev/build and the default for `next upgrade --agent` (security advisories only).
+  experimental: { agentUpgrade: 'security' },
   // Native / WASM packages are loaded from node_modules at runtime instead of being bundled.
   serverExternalPackages: ['web-push', 'sharp', '@electric-sql/pglite', 'postgres'],
   async redirects() {
