@@ -37,7 +37,7 @@ export default function SettingsPage() {
   }
   return (
     <>
-      <Header title={t('settings.title')} />
+      <Header title={t('settings.title')} back={{ label: t('tab.today'), to: '/' }} />
       <Link href="/settings/account" className="acct press">
         <span className="acct-av" aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase() || '?'}</span>
         <span className="lrow-m">

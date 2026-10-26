@@ -1,14 +1,13 @@
 'use client'
 // The weekly check-in: what you really burn, why the number is what it is, and new targets to
 // accept, edit or skip. Nothing changes until you say so.
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { LineChart } from '@/components/LineChart'
 import { Empty, ErrorBox, Header, NumberInput, Section, SelectRow, Sheet, Skeleton, Switch, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { addDays, goBack, localISO } from '@/lib/client/format'
+import { addDays, localISO } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import { intlLocale } from '@/i18n/locales'
 
@@ -46,7 +45,6 @@ const ms = (d: string) => Date.parse(d + 'T12:00:00Z')
 
 export default function CheckInPage() {
   const { t, fmt, user, setUser } = useApp()
-  const router = useRouter()
   const today = localISO()
   const r = useApi<CheckInState>(`/api/v1/checkin?date=${today}`)
   const [busy, setBusy] = useState(false)
@@ -82,7 +80,7 @@ export default function CheckInPage() {
 
   return (
     <>
-      <Header title={t('checkin.title')} back={{ label: t('tab.insights'), onClick: () => goBack(router, '/stats') }} />
+      <Header title={t('checkin.title')} back={{ label: t('tab.insights'), to: '/stats' }} />
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} t={t} />}
       {!s && !r.error && <><Skeleton h={160} /><Skeleton h={120} /></>}
 

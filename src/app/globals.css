@@ -125,7 +125,7 @@
 }
 
 * { -webkit-tap-highlight-color: transparent; }
-html { background: var(--bg); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html { background: var(--bg); overscroll-behavior: none; -webkit-text-size-adjust: 100%; overflow-x: clip; }
 body {
   background: var(--bg);
   color: var(--label);
@@ -136,6 +136,7 @@ body {
   min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
+  overflow-x: clip;
 }
 :focus { outline: none; }
 :focus-visible { outline: 2.5px solid var(--acc); outline-offset: 2px; border-radius: 6px; }
@@ -163,8 +164,49 @@ body {
    Class vocabulary shared with openGym, so the two apps read as one family. */
 
 .app { padding: calc(var(--sat) + 8px) 16px calc(96px + var(--sab)); max-width: 640px; margin: 0 auto; }
+/* ========================================================== page stack ==
+   components/PageStack.tsx: one .page per route, padded like .app. Pushes slide in from the side
+   over the old page (a kept copy, drifting left in the shade), backs slide the old page off over
+   the one they return to, like openGym's settings and the iPhone. The copies live in
+   .page-layers, fixed, inert, and gone once the real page is in place. */
+.app.app-stack { padding: 0; max-width: none; }
+.app-stack > .page, .page-layer > .page { padding: calc(var(--sat) + 8px) 16px calc(96px + var(--sab)); max-width: 640px; margin: 0 auto; }
+.app-stack > .page.vfade { animation: viewfade var(--med) var(--ease); }
+@keyframes viewpush { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes viewpop { from { transform: translateX(-28%); opacity: .7; } to { transform: none; opacity: 1; } }
+.app-stack > .page.vpush { animation: viewpush .38s var(--ease); }
+.app-stack > .page.vpop { animation: viewpop .34s var(--ease); }
+/* the sliding page carries its own ground out to the screen's edges, so nothing shows around it */
+.app-stack > .page.vpush, .app-stack > .page.edge-back-page { position: relative; z-index: 1; will-change: transform; }
+.app-stack > .page.vpush::before, .app-stack > .page.edge-back-page::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none; background: var(--bg);
+  top: -200px; bottom: -100vh; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  box-shadow: 0 0 28px rgba(0, 0, 0, .28);
+}
+.page-layer { position: fixed; inset: 0; overflow: hidden; background: var(--bg); pointer-events: none; }
+.page-layer > .page > .page-in { will-change: transform; }
+/* under the current page: the edge swipe shows it (inline styles), a push lets it drift away */
+.page-layer.under { z-index: 0; visibility: hidden; will-change: transform; }
+.page-layer.under.drift { visibility: visible; animation: underdrift .38s var(--ease) forwards; }
+.page-layer.drift::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; animation: shadein .38s var(--ease) forwards; }
+@keyframes underdrift { to { transform: translateX(-30%); } }
+@keyframes shadein { to { opacity: .35; } }
+/* a back: the page it returns to, on top until the real one is scrolled into place (it takes the
+   taps meanwhile, so none lands on the page that is leaving) */
+.page-layer.cover { z-index: 45; pointer-events: auto; }
+.page-layer.cover.slide-in { animation: coverin .34s var(--ease); }
+.page-layer.cover.slide-in::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; animation: shadeout .34s var(--ease); }
+@keyframes coverin { from { transform: translateX(-30%); } to { transform: none; } }
+@keyframes shadeout { from { opacity: .35; } to { opacity: 0; } }
+.page-layer.leaving { z-index: 46; box-shadow: 0 0 28px rgba(0, 0, 0, .28); animation: leaveright .34s var(--ease) forwards; }
+@keyframes leaveright { to { transform: translateX(100%); } }
+.edge-back-shade { position: fixed; inset: 0; background: #000; opacity: .35; pointer-events: none; z-index: 0; }
+
 .hdr { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 8px 0 18px; }
 .hdr > div { min-width: 0; }
+/* the way up, above the title: plain accent text, with a hit area of 44 px */
+.hdr .hdr-back { padding: 4px 0; margin-bottom: 6px; margin-inline-start: -4px; position: relative; }
+.hdr .hdr-back::after { content: ''; position: absolute; inset: -8px -8px; }
 .hdr h1 { font-size: 34px; line-height: 1.06; font-weight: 700; letter-spacing: -0.028em; overflow-wrap: break-word; }
 @media (max-width: 420px) { .hdr h1 { font-size: 30px; } }
 .hdr .sub { color: var(--label-2); font-size: 15px; margin-top: 4px; }
@@ -693,7 +735,7 @@ button.hm-c { cursor: pointer; }
 .multi-bar { position: fixed; left: 0; right: 0; bottom: calc(72px + var(--sab)); z-index: 40; padding: 0 16px; max-width: 560px; margin: 0 auto; }
 .multi-bar .btn { box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
 .multi-bar p { background: var(--bg); border-radius: 8px; }
-body:has(.multi-bar) .app { padding-bottom: calc(170px + var(--sab)); }
+body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab)); }
 
 /* weekly check-in */
 .ci-table { width: 100%; border-collapse: collapse; font-size: 15px; }

@@ -11,7 +11,7 @@ src/
   i18n/                en.ts plus de, fr, it, es, pt (every pack defines every key; the compiler checks)
   lib/nutrients/       registry (codes + canonical units), units, calculation engine  <- pure
   lib/barcode.ts       GTIN normalisation (EAN-13/8, UPC-A/E)
-  lib/client/          browser API client, cache, formatting, food category names
+  lib/client/          browser API client, cache, formatting, food category names, page stack, edge swipe
   modules/
     account/           register, sign-in, profile, targets, export, deletion
     foods/             catalogue storage, search, barcode lookup, duplicates, contributions
@@ -28,6 +28,26 @@ scripts/               migrate, seed, import/*
 
 Route handlers are thin: parse with Zod, authenticate, call a module function, return JSON. Module functions
 take `(db, user, input)` and are tested directly and through the handlers.
+
+## Navigation and the page stack
+
+Next renders one route at a time, so the page a back gesture returns to no longer exists by the time the
+finger touches the edge. The signed-in shell (`components/PageStack.tsx`) does what iOS does with a
+screenshot: every route renders in its own `.page`, and when one leaves, a copy of its DOM is kept with its
+scroll position (`lib/client/pageStack.ts`, at most eight, inert and `aria-hidden`). Every history entry
+carries its index (`__onIdx` in `history.state`, written by a wrapper around `pushState`/`replaceState`, the
+same way react-router keeps `idx`), so the app knows which page is "before" this one and where it was
+scrolled. With that:
+
+- a push into a deeper page slides it in over the copy of the old one, as in openGym's settings;
+- a back (header button, Android back, the edge swipe of `lib/client/edgeSwipeBack.ts`) lands on the page
+  where it was left; if the route is still loading, its copy covers the screen until it is there;
+- the edge swipe (home-screen app on iOS, Android) shows that copy underneath, follows the finger, springs
+  back or lands. It only acts where the Header shows a back button (`data-back`), never behind a sheet.
+- tabs replace each other in history (peers, not levels), and `goBack` only walks entries of this app.
+
+With reduced motion nothing slides; the scroll restoration stays. Playwright runs with reduced motion so a
+locator never meets a page twice; `e2e/swipe-back.spec.ts` turns motion on and swipes with CDP touch events.
 
 ## Dates
 

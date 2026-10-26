@@ -2,6 +2,7 @@
 // converts for display only, following the user's locale, unit system and energy unit.
 import { NUTRIENT_BY_CODE, type NutrientCode } from '@/lib/nutrients/registry'
 import { kcalToKj, kgToLb } from '@/lib/nutrients/units'
+import { canGoBack, historyTracker } from './pageStack'
 import { intlLocale } from '@/i18n/locales'
 
 export interface Prefs {
@@ -74,9 +75,15 @@ export function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
-/** Back to where the user came from, or to `fallback` when this page was opened directly. */
-export function goBack(router: { back: () => void; push: (href: string) => void }, fallback = '/') {
-  if (typeof window !== 'undefined' && window.history.length > 1) router.back()
+/**
+ * Back to where the user came from, or up to `fallback` when this page was opened directly. Only
+ * entries of this app count (lib/client/pageStack.ts): a page opened from a link elsewhere goes up
+ * to its parent instead of leaving the app, and replaces itself so Back does not return to it.
+ */
+export function goBack(router: { back: () => void; push: (href: string) => void; replace?: (href: string) => void }, fallback = '/') {
+  if (canGoBack()) return router.back()
+  historyTracker()?.expectBack()
+  if (router.replace) router.replace(fallback)
   else router.push(fallback)
 }
 

@@ -18,6 +18,10 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     ...devices['Pixel 7'],
+    // The page stack keeps inert copies of pages for its slides (components/PageStack.tsx); with
+    // reduced motion there are no slides, so a locator never meets a page twice. The swipe-back
+    // spec turns motion back on.
+    reducedMotion: 'reduce',
     launchOptions: {
       // PW_CHROMIUM_PATH lets you reuse an installed Chromium instead of `npx playwright install`
       executablePath: process.env.PW_CHROMIUM_PATH || undefined,

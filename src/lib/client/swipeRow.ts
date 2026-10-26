@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-
-const vibrate = (ms: number) => {
-  try {
-    navigator.vibrate?.(ms)
-  } catch {}
-}
+import { haptic as vibrate } from './haptics'
 
 
 // openGym's swipe gesture (frontend/src/lib/use-swipe-row.js), ported to TypeScript as is. In

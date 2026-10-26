@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import type { BarcodeFormat } from '@/lib/barcode'
+import { haptic } from '@/lib/client/haptics'
 
 type ScanError = 'denied' | 'unavailable' | 'insecure'
 
@@ -43,7 +44,7 @@ export function BarcodeScanner({ onDetected, paused, rearm = 0 }: { onDetected: 
       // once, and not while paused; it becomes reportable again only after `rearm` changes
       if (pausedRef.current || code === last.current) return
       last.current = code
-      if (navigator.vibrate) navigator.vibrate(30)
+      haptic(30)
       cb.current(code, (NATIVE_FORMATS.includes(format) ? format : 'unknown') as BarcodeFormat)
     }
 

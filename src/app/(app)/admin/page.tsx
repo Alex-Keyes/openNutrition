@@ -1,6 +1,4 @@
 'use client'
-import { goBack } from '@/lib/client/format'
-import { useRouter } from 'next/navigation'
 import { useApp } from '@/components/AppProvider'
 import { NutrientRows } from '@/components/NutrientRows'
 import { Empty, ErrorBox, Header, Skeleton, toast, errorText } from '@/components/ui'
@@ -10,7 +8,6 @@ import type { Food } from '@/lib/client/types'
 
 export default function AdminPage() {
   const { t, fmt, user } = useApp()
-  const router = useRouter()
   const r = useApi<{ items: Food[] }>(user.role === 'admin' ? '/api/v1/admin/contributions' : null)
   async function review(id: string, decision: 'approve' | 'reject') {
     try {
@@ -23,7 +20,7 @@ export default function AdminPage() {
   }
   return (
     <>
-      <Header title={t('admin.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/settings') }} />
+      <Header title={t('admin.title')} back={{ label: t('common.back'), to: '/settings' }} />
       {user.role !== 'admin' && <Empty icon="lock" title={t('common.notFound')} />}
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} t={t} />}
       {r.loading && <Skeleton h={160} />}

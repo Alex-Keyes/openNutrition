@@ -2,16 +2,25 @@
 // Shared UI primitives in the openGym idiom.
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useRouter } from 'next/navigation'
+import { goBack } from '@/lib/client/format'
+import { haptic } from '@/lib/client/haptics'
 import Icon from './Icon'
 import { ApiError } from '@/lib/client/api'
 import { TipQueue } from '@/lib/client/tips'
 
-export function Header({ title, sub, right, back }: { title: string; sub?: ReactNode; right?: ReactNode; back?: { label: string; onClick: () => void } }) {
+/**
+ * The page title, openGym style. `back` is the way up: a tap goes back where the user came from
+ * (or to `back.to` when the page was opened directly), and its `data-back` lets the edge swipe
+ * (lib/client/edgeSwipeBack.ts) do the same from the screen's edge.
+ */
+export function Header({ title, sub, right, back }: { title: string; sub?: ReactNode; right?: ReactNode; back?: { label: string; to: string; onClick?: () => void } }) {
+  const router = useRouter()
   return (
     <header className="hdr">
       <div>
         {back && (
-          <button className="btn plain sm" style={{ padding: '4px 0', marginBottom: 6, marginInlineStart: -4 }} onClick={back.onClick}>
+          <button type="button" className="btn plain sm hdr-back" data-back={back.to} onClick={back.onClick ?? (() => goBack(router, back.to))}>
             <Icon name="chevronLeft" />
             <span>{back.label}</span>
           </button>
@@ -290,6 +299,7 @@ export function Sheet({ open, onClose, title, children, labelledBy, full }: { op
       tracking = dragging = false
       if (dy > 120 || (v > 0.5 && dy > 30)) {
         setY(el.offsetHeight + 40)
+        haptic(8)
         setTimeout(() => close.current(), 200)
       } else setY(0)
     }

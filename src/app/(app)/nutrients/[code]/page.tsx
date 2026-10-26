@@ -1,14 +1,14 @@
 'use client'
 // Where to get more of one vitamin or mineral: what your usual portions already bring, then plain
 // foods that are rich in it, per 100 g or per 100 kcal. Tap one to log it.
-import { useParams, useRouter } from 'next/navigation'
+import { useParams } from 'next/navigation'
 import { useState } from 'react'
 import { defaultMeal } from '@/components/AddSheet'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodSheet'
 import { ErrorBox, Header, Section, Segmented, Skeleton, errorText, toast } from '@/components/ui'
 import { api, useApi } from '@/lib/client/api'
-import { goBack, localISO } from '@/lib/client/format'
+import { localISO } from '@/lib/client/format'
 import { foodName } from '@/lib/client/foodName'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -22,7 +22,6 @@ interface Sources {
 
 export default function NutrientSourcesPage() {
   const { t, fmt, user } = useApp()
-  const router = useRouter()
   const { code } = useParams<{ code: string }>()
   const [per, setPer] = useState<'100g' | '100kcal'>('100g')
   const r = useApi<Sources>(`/api/v1/analytics/sources?nutrient=${encodeURIComponent(code)}&per=${per}&date=${localISO()}`)
@@ -42,7 +41,7 @@ export default function NutrientSourcesPage() {
 
   return (
     <>
-      <Header title={t('nutr.sourcesTitle', { name })} back={{ label: t('nutr.title'), onClick: () => goBack(router, '/nutrients') }} />
+      <Header title={t('nutr.sourcesTitle', { name })} back={{ label: t('nutr.title'), to: '/nutrients' }} />
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} t={t} />}
       {!r.data && !r.error && <><Skeleton h={80} /><Skeleton h={240} /></>}
       {r.data && (

@@ -8,7 +8,7 @@ import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodS
 import Icon from '@/components/Icon'
 import { Header, NumberInput, Segmented } from '@/components/ui'
 import { api, ApiError, useApi } from '@/lib/client/api'
-import { localISO, goBack } from '@/lib/client/format'
+import { localISO } from '@/lib/client/format'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { SODIUM_TO_SALT } from '@/lib/nutrients/units'
@@ -108,7 +108,7 @@ export default function ContributePage() {
 
   return (
     <>
-      <Header title={t('contribute.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
+      <Header title={t('contribute.title')} back={{ label: t('common.back'), to: '/' }} />
       <p className="small muted mb-4">{t('contribute.hint')}</p>
       {ai.data?.enabled && !ai.data.consentRequired && (
         <section className="card">

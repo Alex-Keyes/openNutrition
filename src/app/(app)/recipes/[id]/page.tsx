@@ -6,7 +6,6 @@ import { useMemo, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodPicker } from '@/components/FoodPicker'
 import { NutrientRows } from '@/components/NutrientRows'
-import { goBack } from '@/lib/client/format'
 import Icon from '@/components/Icon'
 import { ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { defaultAmount, unitOptions } from '@/components/units'
@@ -133,7 +132,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
 
   return (
     <>
-      <Header title={recipe ? recipe.name : t('recipe.new')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
+      <Header title={recipe ? recipe.name : t('recipe.new')} back={{ label: t('common.back'), to: '/' }} />
       <div className="card">
         <label className="lbl" htmlFor="r-name">{t('recipe.name')}</label>
         <input id="r-name" className="field on2 mb-3" value={name} onChange={(e) => setName(e.target.value)} />

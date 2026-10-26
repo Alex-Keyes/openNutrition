@@ -2,14 +2,13 @@
 // Vitamins and minerals: your average over a week or a month against the reference for someone of
 // your sex and age. Where most of your food does not say, we say "not enough data", not "low".
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { Fragment, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Bar, ErrorBox, Header, NumberInput, Section, Segmented, Skeleton, errorText, toast } from '@/components/ui'
 import { api, useApi } from '@/lib/client/api'
 import type { User } from '@/lib/client/types'
-import { addDays, goBack, localISO } from '@/lib/client/format'
+import { addDays, localISO } from '@/lib/client/format'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 
@@ -36,7 +35,6 @@ const COLOR: Record<Status, string> = { low: 'var(--orange)', close: 'var(--yell
 
 export default function NutrientsPage() {
   const { t, fmt } = useApp()
-  const router = useRouter()
   const [range, setRange] = useState<'7' | '30'>('7')
   // today is not over yet, so the average stops at yesterday
   const to = addDays(localISO(), -1)
@@ -48,7 +46,7 @@ export default function NutrientsPage() {
 
   return (
     <>
-      <Header title={t('nutr.title')} back={{ label: t('tab.insights'), onClick: () => goBack(router, '/stats') }} />
+      <Header title={t('nutr.title')} back={{ label: t('tab.insights'), to: '/stats' }} />
       <div className="seg-range mb-3">
         <Segmented value={range} onChange={setRange} options={[{ value: '7', label: t('nutr.week') }, { value: '30', label: t('nutr.month') }]} />
       </div>

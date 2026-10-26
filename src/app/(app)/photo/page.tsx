@@ -10,7 +10,7 @@ import { FoodPicker } from '@/components/FoodPicker'
 import Icon from '@/components/Icon'
 import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { localISO, goBack, relDay } from '@/lib/client/format'
+import { localISO, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -234,7 +234,7 @@ export default function PhotoPage() {
 
   return (
     <>
-      <Header title={t('photo.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
+      <Header title={t('photo.title')} back={{ label: t('common.back'), to: '/' }} />
       {status.loading && <Skeleton h={120} />}
       {status.error && <ErrorBox error={status.error} onRetry={status.reload} t={t} stale={!!status.data} />}
       {s && !s.enabled && (

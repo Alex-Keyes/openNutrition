@@ -2,7 +2,7 @@
 // Barcode flow: scan or type -> local catalogue -> Open Food Facts (server side) -> log.
 // Missing products lead to name search or the contribution form.
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { defaultMeal } from '@/components/AddSheet'
@@ -11,7 +11,7 @@ import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodS
 import Icon from '@/components/Icon'
 import { Header } from '@/components/ui'
 import { api, ApiError } from '@/lib/client/api'
-import { localISO, goBack } from '@/lib/client/format'
+import { localISO } from '@/lib/client/format'
 import { normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
 import type { Food, Supplement } from '@/lib/client/types'
 
@@ -26,7 +26,6 @@ type State =
 export default function ScanPage() {
   const { t, user } = useApp()
   const params = useSearchParams()
-  const router = useRouter()
   const date = params.get('date') ?? localISO()
   const meal = params.get('meal') ?? defaultMeal(user.settings.mealSlots)
   const [state, setState] = useState<State>({ kind: 'idle' })
@@ -76,7 +75,7 @@ export default function ScanPage() {
 
   return (
     <>
-      <Header title={t('scan.title')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} />
+      <Header title={t('scan.title')} back={{ label: t('common.back'), to: '/' }} />
       <BarcodeScanner onDetected={lookup} paused={paused} rearm={rearm} />
       <p className="small muted mb-4">{t('scan.permission')}</p>
 

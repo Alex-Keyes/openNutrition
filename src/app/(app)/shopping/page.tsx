@@ -1,12 +1,11 @@
 'use client'
 // The shopping list for the planned days ahead: tick things off in the shop, copy it to a note.
-import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Empty, ErrorBox, Header, Segmented, Skeleton, toast } from '@/components/ui'
 import { useApi } from '@/lib/client/api'
-import { addDays, goBack, localISO, PLAN_DAYS } from '@/lib/client/format'
+import { addDays, localISO, PLAN_DAYS } from '@/lib/client/format'
 
 interface Item {
   name: string
@@ -18,7 +17,6 @@ interface Item {
 
 export default function ShoppingPage() {
   const { t, fmt } = useApp()
-  const router = useRouter()
   const [range, setRange] = useState<'3' | '7'>('7')
   const today = localISO()
   const from = addDays(today, 1)
@@ -37,7 +35,7 @@ export default function ShoppingPage() {
   }
   return (
     <>
-      <Header title={t('plan.shopping')} back={{ label: t('common.back'), onClick: () => goBack(router, '/') }} right={r.data?.items.length ? <button className="btn tinted xs" onClick={() => void copy()}><Icon name="copy" /> {t('common.copy')}</button> : undefined} />
+      <Header title={t('plan.shopping')} back={{ label: t('common.back'), to: '/' }} right={r.data?.items.length ? <button className="btn tinted xs" onClick={() => void copy()}><Icon name="copy" /> {t('common.copy')}</button> : undefined} />
       <div className="seg-range mb-3">
         <Segmented value={range} onChange={setRange} options={[{ value: '3', label: t('plan.next3') }, { value: '7', label: t('plan.next7') }]} />
       </div>

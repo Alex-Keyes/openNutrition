@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { invalidate } from '@/lib/client/api'
 import { flush } from '@/lib/client/outbox'
+import { haptic } from '@/lib/client/haptics'
 
 const MARK = 72
 
@@ -47,7 +48,7 @@ export function PullRefresh() {
       if (!was) return
       setBusy(true)
       try {
-        navigator.vibrate?.(10)
+        haptic(10)
       } catch {}
       invalidate('/api/v1/')
       void flush(true)
