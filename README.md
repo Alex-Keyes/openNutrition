@@ -213,7 +213,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 340 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+- `npm test` runs 364 unit and integration tests: adaptive expenditure on simulated people, the check-in,
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
@@ -221,7 +221,8 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
   AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations, text contrast
-  of the light theme, the client's date around midnight, the page stack's history index and the edge swipe's decisions.
+  of the light theme, the client's date around midnight, the page stack's history index and the edge swipe's decisions, and the iPhone app's side (server picker addresses, Apple Health
+  values, dose reminders, the native bridge).
 - `npm run test:e2e` runs 55 flows on a production build in mobile Chromium (with reduced motion, except the swipe-back spec): passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
@@ -233,6 +234,24 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
   events (the page you came from shows underneath, a short swipe springs back, a long one lands at the old scroll position).
   Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
   `PW_CHROMIUM_PATH` to reuse an installed Chromium.
+
+## iPhone app
+
+`mobile/` is an iPhone app (Capacitor 8) for your own server, made for TestFlight and the App Store the way
+openGym's is. On the first start it asks for your server's address (checked against `/api/v1/health`), then opens
+your server in the app; offline it shows its own "server not answering" screen. Inside the app you get a
+**native barcode scanner** (ML Kit), **Apple Health** (the day's energy, macros and water written as dietary
+samples, behind a switch, nothing read), **supplement reminders as local notifications** and haptics; the same
+pages in a browser are unchanged. Passkeys are not available in the app (a web view only allows them for the
+app's own domains), so it signs in with your password.
+
+```bash
+cd mobile && npm ci && npm run build:mobile   # shell into www/, then cap sync ios (pod install runs on a Mac)
+```
+
+The `iOS` workflow (`.github/workflows/ios.yml`) compiles it on a macOS runner and leaves an unsigned IPA; signing
+(`mobile/scripts/finish-ipa.sh`, rcodesign on Linux), the upload and the one-time App Store Connect steps are in
+[docs/APP_STORES.md](docs/APP_STORES.md).
 
 ## Deployment
 
@@ -252,6 +271,7 @@ who runs the server.
 - [openGym integration](docs/integration-opengym.md): what is linked today
 - [Backup and restore](docs/backup-restore.md)
 - [Known limitations and manual setup](docs/limitations.md)
+- [iPhone app: TestFlight and the App Store](docs/APP_STORES.md)
 
 ## Licence
 

@@ -1,0 +1,61 @@
+'use client'
+// Settings → iPhone app: only inside the openNutrition iPhone app (mobile/). Which server this phone
+// talks to and the way to another one, and Apple Health (write only, a switch on this phone).
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useApp } from '@/components/AppProvider'
+import Icon from '@/components/Icon'
+import { Row, Section, Switch, toast } from '@/components/ui'
+import { appInfo, openServerPicker, useHasPlugin } from '@/lib/client/native'
+import { appleHealthEnabled, disableAppleHealth, enableAppleHealth } from '@/lib/client/appleHealth'
+
+const noSubscribe = () => () => {}
+
+export function IphoneSection() {
+  const { t } = useApp()
+  const inApp = useHasPlugin('OnServer')
+  const health = useHasPlugin('OnHealth')
+  const [info, setInfo] = useState<{ url: string | null; version: string; build: string } | null>(null)
+  const savedOn = useSyncExternalStore(noSubscribe, appleHealthEnabled, () => false)
+  const [healthOn, setHealthOn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (inApp) appInfo().then(setInfo, () => {})
+  }, [inApp])
+  if (!inApp) return null
+  const on = healthOn ?? savedOn
+
+  async function toggleHealth(v: boolean) {
+    if (!v) {
+      disableAppleHealth()
+      setHealthOn(false)
+      return
+    }
+    setBusy(true)
+    try {
+      const r = await enableAppleHealth()
+      if (r === 'on') {
+        setHealthOn(true)
+        toast(t('iphone.healthOn'))
+      } else toast(t(r === 'denied' ? 'iphone.healthDenied' : 'iphone.healthUnavailable'), true)
+    } catch {
+      toast(t('iphone.healthUnavailable'), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const host = info?.url ? info.url.replace(/^https?:\/\//, '') : '…'
+  return (
+    <Section title={t('iphone.section')} footer={health ? t('iphone.healthHint') : undefined}>
+      <Row icon="globe" tint="var(--blue)" title={t('iphone.server')} value={host} subtitle={info?.version ? t('iphone.version', { v: `${info.version} (${info.build})` }) : undefined} />
+      <Row icon="phone" tint="var(--grey)" title={t('iphone.changeServer')} chevron onClick={() => void openServerPicker()} />
+      {health && (
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--pink, #ff375f)' } as React.CSSProperties}><Icon name="heart" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('iphone.health')}</span></span>
+          <Switch checked={on} onChange={(v) => void toggleHealth(v)} label={t('iphone.health')} disabled={busy} />
+        </div>
+      )}
+    </Section>
+  )
+}

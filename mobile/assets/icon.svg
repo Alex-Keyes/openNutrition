@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512" role="img" aria-label="openNutrition">
+  <!-- openNutrition concept 1 "Sprout". Full-bleed square, no transparency: the OS applies the corner mask. -->
+  <rect width="512" height="512" fill="#0c0e12"/>
+  <defs><mask id="m1" maskUnits="userSpaceOnUse" x="-100" y="-100" width="712" height="712"><rect x="-100" y="-100" width="712" height="712" fill="#fff"/><g fill="#000"></g></mask></defs><g transform="translate(0 -14)"><g mask="url(#m1)" fill="#fb923c"><rect x="242" y="266" width="28" height="154"/><rect x="160" y="414" width="192" height="28"/><path d="M256 290 A122.26 122.26 0 0 1 106 190 A122.26 122.26 0 0 1 256 290 Z"/><path d="M256 262 A145.79 145.79 0 0 1 410 112 A145.79 145.79 0 0 1 256 262 Z"/></g></g>
+</svg>

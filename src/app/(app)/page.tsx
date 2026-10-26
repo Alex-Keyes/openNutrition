@@ -29,6 +29,7 @@ import { ringColor, ringSpecs, userRings, type RingMetric, type RingValues } fro
 import type { Day, Entry, Food, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
+import { syncDayToHealth } from '@/lib/client/appleHealth'
 
 /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
 async function logAgain(e: Entry) {
@@ -73,6 +74,14 @@ export default function TodayPage() {
   // neighbours preloaded, so a swipe lands on a filled card
   const prev = useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
   const prevMeals = prev.data?.meals.reduce((a, m) => a + m.entries.length, 0) ?? 0
+  // the iPhone app with Apple Health switched on: the day shown (and the one before, often edited
+  // the morning after) go there whenever they change; does nothing anywhere else
+  useEffect(() => {
+    if (day.data) void syncDayToHealth(day.data)
+  }, [day.data])
+  useEffect(() => {
+    if (prev.data) void syncDayToHealth(prev.data)
+  }, [prev.data])
   const lastDay = addDays(today, PLAN_DAYS)
   useApi<Day>(date < lastDay ? `/api/v1/diary/${addDays(date, 1)}` : null)
   const card = useRef<HTMLDivElement>(null)

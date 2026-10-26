@@ -1183,6 +1183,19 @@ const en = {
   'push.water.done': 'Logged: 250 ml water',
   'push.water.doneBody': '{drank} of {goal} l today.',
   'common.undo': 'Undo',
+  // the iPhone app (mobile/, lib/client/native.ts)
+  'scan.deniedApp': 'Camera access is off for openNutrition. Turn it on in iPhone Settings, or type the barcode.',
+  'iphone.section': 'iPhone app',
+  'iphone.server': 'Server',
+  'iphone.changeServer': 'Use another server',
+  'iphone.version': 'App {v}',
+  'iphone.health': 'Apple Health',
+  'iphone.healthHint': 'Saves what you eat each day to Apple Health: energy, protein, carbohydrates, fat, fibre, sugar, sodium, caffeine and water. Nothing is read.',
+  'iphone.healthOn': 'Apple Health is on. Your days go in as you log them.',
+  'iphone.healthDenied': 'Apple Health did not allow it. Open the Health app, Sharing, Apps, openNutrition, and turn the values on.',
+  'iphone.healthUnavailable': 'Apple Health is not available on this device.',
+  'iphone.notifyDenied': 'Notifications are off for openNutrition. Turn them on in iPhone Settings.',
+  'iphone.remindersLocal': 'In the iPhone app your dose reminders come from the phone itself, at the planned times.',
   'weekday.short': 'Sun,Mon,Tue,Wed,Thu,Fri,Sat',
 } as const
 

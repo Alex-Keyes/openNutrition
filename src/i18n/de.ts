@@ -1184,6 +1184,19 @@ const de: Record<MessageKey, string> = {
   'push.water.done': 'Eingetragen: 250 ml Wasser',
   'push.water.doneBody': 'Heute {drank} von {goal} l.',
   'common.undo': 'Rückgängig',
+  // the iPhone app (mobile/, lib/client/native.ts)
+  'scan.deniedApp': 'Die Kamera ist für openNutrition aus. Schalte sie in den iPhone-Einstellungen ein oder tipp den Barcode ab.',
+  'iphone.section': 'iPhone-App',
+  'iphone.server': 'Server',
+  'iphone.changeServer': 'Anderen Server nehmen',
+  'iphone.version': 'App {v}',
+  'iphone.health': 'Apple Health',
+  'iphone.healthHint': 'Speichert, was du pro Tag isst, in Apple Health: Energie, Protein, Kohlenhydrate, Fett, Ballaststoffe, Zucker, Natrium, Koffein und Wasser. Gelesen wird nichts.',
+  'iphone.healthOn': 'Apple Health ist an. Deine Tage kommen rein, sobald du sie einträgst.',
+  'iphone.healthDenied': 'Apple Health hat es nicht erlaubt. Öffne die Health-App, Teilen, Apps, openNutrition, und schalte die Werte ein.',
+  'iphone.healthUnavailable': 'Apple Health gibt es auf diesem Gerät nicht.',
+  'iphone.notifyDenied': 'Mitteilungen sind für openNutrition aus. Schalte sie in den iPhone-Einstellungen ein.',
+  'iphone.remindersLocal': 'In der iPhone-App kommen deine Einnahme-Erinnerungen vom Handy selbst, zur geplanten Zeit.',
   'weekday.short': 'So,Mo,Di,Mi,Do,Fr,Sa',
 }
 

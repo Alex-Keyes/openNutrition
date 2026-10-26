@@ -1184,6 +1184,19 @@ const es: Record<MessageKey, string> = {
   'push.water.done': 'Registrado: 250 ml de agua',
   'push.water.doneBody': '{drank} de {goal} l hoy.',
   'common.undo': 'Deshacer',
+  // the iPhone app (mobile/, lib/client/native.ts)
+  'scan.deniedApp': 'La cámara está desactivada para openNutrition. Actívala en los Ajustes del iPhone o escribe el código.',
+  'iphone.section': 'App de iPhone',
+  'iphone.server': 'Servidor',
+  'iphone.changeServer': 'Usar otro servidor',
+  'iphone.version': 'App {v}',
+  'iphone.health': 'Apple Salud',
+  'iphone.healthHint': 'Guarda en Apple Salud lo que comes cada día: energía, proteínas, hidratos, grasas, fibra, azúcar, sodio, cafeína y agua. No lee nada.',
+  'iphone.healthOn': 'Apple Salud está activado. Tus días llegan a medida que los registras.',
+  'iphone.healthDenied': 'Apple Salud no lo permitió. Abre la app Salud, Compartir, Apps, openNutrition, y activa los valores.',
+  'iphone.healthUnavailable': 'Apple Salud no está disponible en este dispositivo.',
+  'iphone.notifyDenied': 'Las notificaciones están desactivadas para openNutrition. Actívalas en los Ajustes del iPhone.',
+  'iphone.remindersLocal': 'En la app de iPhone, los avisos de tus tomas salen del propio teléfono, a la hora prevista.',
   'weekday.short': 'dom,lun,mar,mié,jue,vie,sáb',
 }
 

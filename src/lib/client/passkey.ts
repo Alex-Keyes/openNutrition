@@ -1,8 +1,12 @@
 // Browser side of passkeys: the WebAuthn prompts, wrapped around the server's two-step routes.
 import { browserSupportsWebAuthn, startAuthentication, startRegistration, type PublicKeyCredentialCreationOptionsJSON, type PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser'
 import { api } from './api'
+import { isNativeApp } from './native'
 
-export const passkeysSupported = () => typeof window !== 'undefined' && browserSupportsWebAuthn()
+// Not in the iPhone app: a web view may only use passkeys for the domains the app itself lists
+// (Associated Domains), and a self-hosted server is never one of them, so the app signs in with
+// the password (docs/APP_STORES.md, "Passkeys").
+export const passkeysSupported = () => typeof window !== 'undefined' && !isNativeApp() && browserSupportsWebAuthn()
 
 /** The person closed the prompt or the device said no: not an error worth a red banner. */
 export const passkeyCancelled = (e: unknown) => e instanceof Error && (e.name === 'NotAllowedError' || e.name === 'AbortError')

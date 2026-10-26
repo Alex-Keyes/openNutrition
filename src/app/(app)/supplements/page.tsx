@@ -9,6 +9,8 @@ import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
 import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText, Tip } from '@/components/ui'
 import { ensurePush } from '@/lib/client/push'
+import { allowNativeReminders, nativeRemindersAvailable, syncNativeReminders } from '@/lib/client/nativeReminders'
+import { useHasPlugin } from '@/lib/client/native'
 import { usePatchMe } from '../settings/sections'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
@@ -16,7 +18,7 @@ import type { Intake, StackItem, Supplement } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
 export default function SupplementsPage() {
-  const { t, fmt } = useApp()
+  const { t, fmt, user } = useApp()
   const params = useSearchParams()
   const router = useRouter()
   const date = params.get('date') ?? localISO()
@@ -27,6 +29,12 @@ export default function SupplementsPage() {
   const [findMode, setFindMode] = useState<'log' | 'manage'>('manage')
   const productParam = params.get('product')
   const [picking, setPicking] = useState(params.get('log') === '1' && !productParam)
+  // the iPhone app schedules dose reminders on the phone (no web push in a web view): rebuilt
+  // from the stack every time it loads, so a changed schedule is what the phone has
+  const remindersOn = !!user.settings.supplementReminders
+  useEffect(() => {
+    if (stack.data && nativeRemindersAvailable()) void syncNativeReminders(stack.data.items, t('tab.supplements'), remindersOn)
+  }, [stack.data, remindersOn, t])
 
   useEffect(() => {
     if (!productParam) return
@@ -194,10 +202,13 @@ function ReminderRow() {
   const patch = usePatchMe()
   const [busy, setBusy] = useState(false)
   const on = !!user.settings.supplementReminders
+  const native = useHasPlugin('LocalNotifications')
   async function toggle(v: boolean) {
     setBusy(true)
     try {
-      if (v) await ensurePush(t)
+      if (v && native) {
+        if (!(await allowNativeReminders())) throw new Error(t('iphone.notifyDenied'))
+      } else if (v) await ensurePush(t)
       await patch({ settings: { supplementReminders: v } })
       if (v) toast(t('supp.remindOn'))
     } catch (e) {
@@ -210,7 +221,7 @@ function ReminderRow() {
     <section className="sect-b mb-3">
       <div className="lrow">
         <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="bell" /></span>
-        <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('supp.remindHint')}</span></span>
+        <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('supp.remindHint')}{native ? ` ${t('iphone.remindersLocal')}` : ''}</span></span>
         <Switch checked={on} onChange={(v) => void toggle(v)} label={t('supp.remind')} disabled={busy} />
       </div>
     </section>

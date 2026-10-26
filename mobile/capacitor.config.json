@@ -1,0 +1,19 @@
+{
+  "appId": "ch.duartesantos.opennutrition",
+  "appName": "openNutrition",
+  "webDir": "www",
+  "backgroundColor": "#0c0e12",
+  "appendUserAgent": "openNutritionApp/1",
+  "server": {
+    "errorPath": "offline.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#30d158"
+    }
+  }
+}

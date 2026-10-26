@@ -24,6 +24,8 @@ src/
     integration/       scoped API tokens, versioned summary for other apps
   server/              config, sessions, password hashing, rate limiting, HTTP helpers, the client's "today"
 scripts/               migrate, seed, import/*
+mobile/                the iPhone app (Capacitor shell around your own server, docs/APP_STORES.md);
+                       its native side is reached from lib/client/native.ts, which does nothing in a browser
 ```
 
 Route handlers are thin: parse with Zod, authenticate, call a module function, return JSON. Module functions

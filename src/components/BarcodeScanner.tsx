@@ -1,5 +1,6 @@
 'use client'
-// Live camera barcode scanner. Uses the browser's BarcodeDetector where it exists (Chrome on
+// Live camera barcode scanner. In the iPhone app it opens the phone's own scanner (ML Kit,
+// lib/client/nativeScan.ts); in a browser it uses BarcodeDetector where it exists (Chrome on
 // Android, Safari 17+) and ZXing everywhere else. The camera is requested only while this
 // component is mounted and is released on unmount. Errors are shown in place; the parent
 // always offers manual entry as well.
@@ -8,6 +9,8 @@ import { useApp } from './AppProvider'
 import Icon from './Icon'
 import type { BarcodeFormat } from '@/lib/barcode'
 import { haptic } from '@/lib/client/haptics'
+import { useHasPlugin } from '@/lib/client/native'
+import { scanCancelled, scanNative } from '@/lib/client/nativeScan'
 
 type ScanError = 'denied' | 'unavailable' | 'insecure'
 
@@ -18,7 +21,53 @@ interface DetectorLike {
 const NATIVE_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e']
 
 /** `rearm` changes when the user asks to scan again; until then a code that was already reported is ignored. */
-export function BarcodeScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: string, format: BarcodeFormat) => void; paused: boolean; rearm?: number }) {
+export function BarcodeScanner(props: { onDetected: (code: string, format: BarcodeFormat) => void; paused: boolean; rearm?: number }) {
+  const native = useHasPlugin('BarcodeScanner')
+  return native ? <NativeScanner {...props} /> : <WebScanner {...props} />
+}
+
+/** The iPhone app: the native scanner opens by itself, and again after "Scan another" (`rearm`). */
+function NativeScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: string, format: BarcodeFormat) => void; paused: boolean; rearm?: number }) {
+  const { t } = useApp()
+  const [error, setError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const cb = useRef(onDetected)
+  const pausedRef = useRef(paused)
+  useEffect(() => {
+    cb.current = onDetected
+    pausedRef.current = paused
+  }, [onDetected, paused])
+  const open = useRef(async () => {
+    if (pausedRef.current) return
+    setBusy(true)
+    setError(false)
+    try {
+      const found = await scanNative()
+      if (found && !pausedRef.current) {
+        haptic(30)
+        cb.current(found.code, found.format)
+      }
+    } catch (e) {
+      if (!scanCancelled(e)) setError(true)
+    } finally {
+      setBusy(false)
+    }
+  })
+  useEffect(() => {
+    void open.current()
+  }, [rearm])
+  return (
+    <div className="card text-center mb-3">
+      <span className="text-[34px] dim inline-block mb-2"><Icon name="camera" /></span>
+      {error && <p className="mb-3">{t('scan.deniedApp')}</p>}
+      <button className="btn tinted sm" disabled={busy || paused} onClick={() => void open.current()}>
+        {t('scan.start')}
+      </button>
+    </div>
+  )
+}
+
+function WebScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: string, format: BarcodeFormat) => void; paused: boolean; rearm?: number }) {
   const { t } = useApp()
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<ScanError | null>(null)

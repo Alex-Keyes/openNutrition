@@ -12,3 +12,4 @@ imports
 .env.*
 !.env.example
 scripts/.*
+mobile

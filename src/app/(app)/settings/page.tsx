@@ -11,6 +11,7 @@ import { api, useApi } from '@/lib/client/api'
 import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { SettingsLink } from './sections'
+import { IphoneSection } from './IphoneSection'
 import { ringColor, userRings } from '@/lib/client/rings'
 
 export default function SettingsPage() {
@@ -59,6 +60,7 @@ export default function SettingsPage() {
         <SettingsLink id="look" value={t(`settings.theme.${user.theme}` as MessageKey)} />
         <SettingsLink id="photos" value={ai.data ? (ai.data.enabled ? t('settings.on') : t('settings.off')) : undefined} />
       </Section>
+      <IphoneSection />
       <Section>
         <SettingsLink id="data" value={og.data?.linked ? 'openGym' : undefined} />
         <SettingsLink id="import" subtitle="MyFitnessPal · Cronometer · Lose It!" />
