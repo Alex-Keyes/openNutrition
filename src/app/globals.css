@@ -319,7 +319,17 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 #tabbar .tab-add .add-dot .icn { color: var(--on-acc); opacity: 1; stroke-width: 2.2; font-size: 26px; }
 #tabbar .tab-add > span:last-child { color: var(--acc); font-weight: 600; }
 
-.toast { position: fixed; inset-inline: 16px; margin-inline: auto; width: fit-content; bottom: calc(92px + var(--sab)); z-index: 80; background: var(--surface-2); color: var(--label); padding: 10px 16px; border-radius: 99px; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,.25); display: flex; gap: 8px; align-items: center; animation: fadein var(--med) var(--ease); max-width: calc(100vw - 32px); }
+/* the toast, as openGym draws it: frosted, as wide as its text, a rounded box rather than a pill
+   once it wraps; with an action it takes taps and carries a × at the start and the action at the end */
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + var(--sab)); z-index: 80; background: color-mix(in srgb, var(--surface-2) 88%, transparent); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); color: var(--label); padding: 11px 18px; border-radius: var(--r-xl); font-size: 15px; font-weight: 500; box-shadow: 0 10px 30px -6px rgba(0,0,0,.5); display: flex; gap: 8px; align-items: center; animation: toastin var(--med) var(--ease); width: max-content; max-width: 88vw; }
+@keyframes toastin { from { opacity: 0; transform: translateX(-50%) translateY(6px); } to { opacity: 1; transform: translateX(-50%); } }
+.toast > .icn { flex: none; font-size: 18px; }
+.toast-msg { min-width: 0; }
+.toast.has-action { padding: 4px 6px; }
+.toast.has-action .toast-msg { flex: 1; padding: 7px 0; }
+.toast .toast-x { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--label-2); cursor: pointer; }
+.toast .toast-x .icn { font-size: 15px; }
+.toast .toast-x:active, .toast .toast-act:active { background: color-mix(in srgb, var(--label) 10%, transparent); }
 .toast.bad { background: color-mix(in srgb, var(--red) 22%, var(--surface-2)); }
 
 .banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r); background: color-mix(in srgb, var(--yellow) 14%, var(--surface)); font-size: 14px; line-height: 1.35; margin-bottom: 12px; }
@@ -658,7 +668,8 @@ button.hm-c { cursor: pointer; }
 .swpane.armed .lab .icn { transform: scale(1); }
 .swpane.armed .lab b { font-weight: 800; }
 .swrow + .swrow .lrow::before { content: ''; position: absolute; inset-inline-start: 14px; inset-inline-end: 0; top: 0; height: 0.5px; background: var(--sep); }
-.toast button.toast-act { margin-inline-start: 6px; color: var(--acc); font-weight: 600; pointer-events: auto; cursor: pointer; }
+.toast .toast-act { flex: none; display: inline-flex; align-items: center; gap: 5px; color: var(--acc); font-weight: 700; padding: 8px 12px; border-radius: 14px; min-height: 36px; cursor: pointer; }
+.toast .toast-act .icn { font-size: 16px; }
 
 /* offline / sync status */
 .sync-pill-wrap { position: fixed; inset-inline: 0; bottom: calc(86px + var(--sab)); z-index: 44; display: flex; justify-content: center; pointer-events: none; }

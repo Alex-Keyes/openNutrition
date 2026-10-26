@@ -8,6 +8,7 @@ import { haptic } from '@/lib/client/haptics'
 import Icon from './Icon'
 import { ApiError } from '@/lib/client/api'
 import { TipQueue } from '@/lib/client/tips'
+import { translator } from '@/i18n'
 
 /**
  * The page title, openGym style. `back` is the way up: a tap goes back where the user came from
@@ -298,8 +299,8 @@ export function Sheet({ open, onClose, title, children, labelledBy, full }: { op
       el.classList.add('settle')
       tracking = dragging = false
       if (dy > 120 || (v > 0.5 && dy > 30)) {
-        setY(el.offsetHeight + 40)
         haptic(8)
+        setY(el.offsetHeight + 40)
         setTimeout(() => close.current(), 200)
       } else setY(0)
     }
@@ -405,17 +406,34 @@ export function Bar({ value, max, color, label }: { value: number; max: number |
 type ToastMsg = { id: number; text: string; bad?: boolean; action?: { label: string; run: () => void } }
 let toasts: ToastMsg[] = []
 const toastSubs = new Set<() => void>()
+const toastTimers = new Map<number, { timer: number | undefined; ms: number }>()
 let tid = 0
+const emitToasts = () => toastSubs.forEach((f) => f())
+const removeToast = (id: number) => {
+  window.clearTimeout(toastTimers.get(id)?.timer)
+  toastTimers.delete(id)
+  toasts = toasts.filter((x) => x.id !== id)
+  emitToasts()
+}
+const armToast = (id: number) => {
+  const t = toastTimers.get(id)
+  if (!t) return
+  window.clearTimeout(t.timer)
+  t.timer = window.setTimeout(() => removeToast(id), t.ms)
+}
 /** A short message at the bottom; with `action`, a button (Undo) and a little more time. */
 export function toast(text: string, bad = false, action?: { label: string; run: () => void }) {
   const t = { id: ++tid, text, bad, action }
   toasts = [...toasts, t]
-  toastSubs.forEach((f) => f())
-  setTimeout(() => {
-    toasts = toasts.filter((x) => x.id !== t.id)
-    toastSubs.forEach((f) => f())
-  }, action ? 5000 : 2600)
+  toastTimers.set(t.id, { timer: undefined, ms: action ? 5000 : 2600 })
+  armToast(t.id)
+  emitToasts()
 }
+/**
+ * The one toast, as openGym draws it. With an action (Undo) it takes taps, holds still while a
+ * finger or the mouse rests on it, and has a × at the far end from the action, so a thumb aiming
+ * for one never lands on the other.
+ */
 export function Toaster() {
   const list = useSyncExternalStore(
     (cb) => {
@@ -427,24 +445,50 @@ export function Toaster() {
   )
   const last = list.at(-1)
   if (!last) return null
+  const live = !!last.action
+  const hold = () => window.clearTimeout(toastTimers.get(last.id)?.timer)
+  const resume = () => armToast(last.id)
   return (
-    <div className={'toast' + (last.bad ? ' bad' : '')} role="status" aria-live="polite">
-      <Icon name={last.bad ? 'warning' : 'checkCircle'} />
-      {last.text}
+    <div
+      key={last.id}
+      className={'toast' + (last.bad ? ' bad' : '') + (live ? ' has-action' : '')}
+      role="status"
+      aria-live="polite"
+      onPointerEnter={live ? hold : undefined}
+      onPointerDown={live ? hold : undefined}
+      onPointerLeave={live ? resume : undefined}
+      onPointerCancel={live ? resume : undefined}
+      onPointerUp={live ? (e) => e.pointerType !== 'mouse' && resume() : undefined}
+    >
+      {live ? (
+        <button type="button" className="toast-x" aria-label={closeLabel()} onClick={() => removeToast(last.id)}>
+          <Icon name="xmark" />
+        </button>
+      ) : (
+        <Icon name={last.bad ? 'warning' : 'checkCircle'} />
+      )}
+      <span className="toast-msg">{last.text}</span>
       {last.action && (
         <button
+          type="button"
           className="toast-act"
           onClick={() => {
             last.action!.run()
-            toasts = toasts.filter((x) => x.id !== last.id)
-            toastSubs.forEach((f) => f())
+            removeToast(last.id)
           }}
         >
+          <Icon name="undo" />
           {last.action.label}
         </button>
       )}
     </div>
   )
+}
+
+// the toast is a module-level store with no context of its own: the page's language says which word
+function closeLabel() {
+  const lang = typeof document !== 'undefined' ? document.documentElement.lang : 'en'
+  return translator(lang)('common.close')
 }
 
 /** A compact date button ("Today", "Yesterday", "3 Oct 2026") that opens the native date picker. */
