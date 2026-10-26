@@ -106,6 +106,10 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 - **Food names in your language** where the source has them: the Swiss database comes in German, French,
   Italian and English (`npm run import:swiss-names`).
 - A **getting started** card walks a new account through the first meal, weigh-in, passkey and reminders.
+- **Looks and moves like openGym**: the same colours, type, cards, rows, sheets and toasts; pages slide in
+  like iPhone settings, and the **edge swipe back** (home-screen app on iPhone, Android) shows the page you
+  came from under your finger, then lands right where you had scrolled to. Back always returns to the spot
+  you left, tabs do not pile up in history, Increase Contrast and Reduce Motion are respected.
 - PWA, system/dark/light theme, **English, German, French, Italian, Spanish and Portuguese**, metric/imperial,
   kcal/kJ.
 
@@ -209,7 +213,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 328 unit and integration tests: adaptive expenditure on simulated people, the check-in,
+- `npm test` runs 340 unit and integration tests: adaptive expenditure on simulated people, the check-in,
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
@@ -217,15 +221,16 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
   AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations, text contrast
-  of the light theme, the client's date around midnight.
-- `npm run test:e2e` runs 51 flows on a production build in mobile Chromium: passkey sign-up and sign-in
+  of the light theme, the client's date around midnight, the page stack's history index and the edge swipe's decisions.
+- `npm run test:e2e` runs 55 flows on a production build in mobile Chromium (with reduced motion, except the swipe-back spec): passkey sign-up and sign-in
   through Chromium's virtual authenticator, register and sign in with a password, targets,
   search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
   supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
   tap-count budgets, your own portions, picking several foods, the check-in, imports, describe-your-meal,
   the label scanner, the nutrient report, the fasting timer, coach links, the fixes from the October 2026 review,
   320 px phones in English, German and French (nothing sideways, no value cut to "…"), a title, heading and
-  landmarks on every screen, and a keyboard that stays inside an open sheet.
+  landmarks on every screen, a keyboard that stays inside an open sheet, and the edge swipe back with real touch
+  events (the page you came from shows underneath, a short swipe springs back, a long one lands at the old scroll position).
   Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
   `PW_CHROMIUM_PATH` to reuse an installed Chromium.
 
