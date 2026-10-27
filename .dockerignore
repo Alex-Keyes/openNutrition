@@ -12,4 +12,6 @@ imports
 .env.*
 !.env.example
 scripts/.*
-mobile
+mobile/ios
+mobile/node_modules
+mobile/www
