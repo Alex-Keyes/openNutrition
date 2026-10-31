@@ -1150,10 +1150,15 @@ export function SettingsLink({ id, value, subtitle }: { id: PageId; value?: Reac
   const { t } = useApp()
   const p = PAGES[id]
   return (
-    <Link className="lrow tap" href={`/settings/${id}`}>
+    <Link className="lrow tap set-link" href={`/settings/${id}`}>
       <span className="lrow-i" style={{ '--tint': p.tint } as React.CSSProperties}><Icon name={p.icon} /></span>
-      <span className="lrow-m"><span className="lrow-t">{t(p.title)}</span>{subtitle && <span className="lrow-s">{subtitle}</span>}</span>
-      {value && <span className="lrow-v">{value}</span>}
+      <span className="lrow-m">
+        <span className="lrow-t">{t(p.title)}</span>
+        {subtitle && <span className="lrow-s">{subtitle}</span>}
+        {/* phones: the value moves under the title, so "Language & units" keeps one line (openGym P10) */}
+        {value && !subtitle && <span className="lrow-s set-v-under">{value}</span>}
+      </span>
+      {value && <span className="lrow-v set-v-side">{value}</span>}
       <span className="lrow-c"><Icon name="chevronRight" /></span>
     </Link>
   )

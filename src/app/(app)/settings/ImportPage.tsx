@@ -111,7 +111,7 @@ export function ImportPage() {
             <div className="sect-b !bg-surface-2 mt-3">
               {preview.sample.map((s, i) => (
                 <div key={i} className="lrow">
-                  <span className="lrow-m"><span className="lrow-t truncate">{s.name}</span><span className="lrow-s">{fmt.date(s.date)} · {s.meal}</span></span>
+                  <span className="lrow-m"><span className="lrow-t clamp2">{s.name}</span><span className="lrow-s">{fmt.date(s.date)} · {s.meal}</span></span>
                   <span className="lrow-v num">{s.energy !== undefined ? fmt.energyNum(s.energy) : '?'}</span>
                 </div>
               ))}

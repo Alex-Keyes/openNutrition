@@ -135,7 +135,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
               {due.slice(0, 4).map(({ i, x }) => (
                 <div key={i.id + x.time} className="lrow">
                   <span className="lrow-m">
-                    <span className="lrow-t truncate">{i.supplement.name}</span>
+                    <span className="lrow-t clamp2">{i.supplement.name}</span>
                     <span className="lrow-s">{x.time} · {x.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
                   </span>
                   <button className="btn tinted xs" onClick={() => take(i, x.time, x.servings)}>{t('supp.take')}</button>
@@ -169,7 +169,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
               {saved.data?.items.slice(0, 3).map((x) => (
                 <button key={x.id} className="lrow tap" onClick={() => logMeal(x.id, x.name)}>
                   <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bowl" /></span>
-                  <span className="lrow-m"><span className="lrow-t truncate">{x.name}</span><span className="lrow-s">{t('track.entries', { n: x.items.length })}</span></span>
+                  <span className="lrow-m"><span className="lrow-t clamp2">{x.name}</span><span className="lrow-s">{t('track.entries', { n: x.items.length })}</span></span>
                   <span className="lrow-v num">{x.totals.totals.energy !== undefined ? fmt.energyNum(x.totals.totals.energy) : ''}</span>
                   <span className="text-acc text-[20px]"><Icon name="plusCircle" /></span>
                 </button>

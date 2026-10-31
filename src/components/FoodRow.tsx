@@ -19,7 +19,7 @@ export function FoodRow({ food, onClick, onQuick, checked, showDensity }: { food
     <button className={'lrow tap' + (checked ? ' picked' : '')} onClick={onClick} aria-pressed={checked === undefined ? undefined : checked}>
       {checked !== undefined && <span className={'pick-box' + (checked ? ' on' : '')} aria-hidden="true">{checked && <Icon name="check" />}</span>}
       <span className="lrow-m">
-        <span className="lrow-t truncate" title={food.name}>{foodName(food, user.locale)}</span>
+        <span className="lrow-t clamp2" title={food.name}>{foodName(food, user.locale)}</span>
         <span className="lrow-s truncate">
           {food.brand ? `${food.brand} · ` : ''}
           {t(`source.${food.source}` as MessageKey)}

@@ -112,7 +112,7 @@ export default function SupplementsPage() {
               .map(({ i, d }) => (
                 <div key={i.id + d.time} className="lrow">
                   <span className="lrow-m">
-                    <span className="lrow-t truncate">{i.supplement.name}</span>
+                    <span className="lrow-t clamp2">{i.supplement.name}</span>
                     <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
                   </span>
                   {d.taken ? <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
@@ -160,7 +160,7 @@ export default function SupplementsPage() {
             <SwipeRow key={h.id} onDelete={() => removeIntake(h)} deleteLabel={t('common.delete')}>
             <div className="lrow">
               <span className="lrow-m">
-                <span className="lrow-t truncate">{h.snapshot.name}</span>
+                <span className="lrow-t clamp2">{h.snapshot.name}</span>
                 <span className="lrow-s">{fmt.date(h.date)} {fmt.time(h.takenAt)} · {h.servings} × {h.snapshot.servingQuantity} {unitWord(h.snapshot.servingUnit, t)}{!h.countsTowardTotals ? ` · ${t('supp.notCounted')}` : ''}</span>
               </span>
               <button className="iconbtn" aria-label={t('common.delete')} onClick={() => removeIntake(h)}><Icon name="trash" /></button>
@@ -179,7 +179,7 @@ export default function SupplementsPage() {
               <div key={i.id} className="lrow-quick">
                 <button className="lrow tap" onClick={() => { setPicking(false); openItem(i, 'log') }}>
                   <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
-                  <span className="lrow-m"><span className="lrow-t truncate">{i.supplement.name}</span><span className="lrow-s truncate">{(i.schedule?.servings ?? 1)} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span></span>
+                  <span className="lrow-m"><span className="lrow-t clamp2">{i.supplement.name}</span><span className="lrow-s truncate">{(i.schedule?.servings ?? 1)} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span></span>
                 </button>
                 {/* one tap: the usual servings, counted as the next open dose; the row opens the details */}
                 <span className="grid place-items-center pe-3">
@@ -267,7 +267,7 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
         <section className="sect-b mb-3">
           {r.data.items.map((s) => (
             <button key={s.id} className="lrow tap" onClick={() => onOpen(s)}>
-              <span className="lrow-m"><span className="lrow-t truncate">{s.name}</span><span className="lrow-s truncate">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`source.${s.source}` as MessageKey)].filter(Boolean).join(' · ')}</span></span>
+              <span className="lrow-m"><span className="lrow-t clamp2">{s.name}</span><span className="lrow-s truncate">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`source.${s.source}` as MessageKey)].filter(Boolean).join(' · ')}</span></span>
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
           ))}
@@ -282,7 +282,7 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
           {dsld.length === 0 && <div className="lrow muted">{t('add.noResults')}</div>}
           {dsld.map((d) => (
             <div key={d.id} className="lrow">
-              <span className="lrow-m"><span className="lrow-t truncate">{d.name}</span><span className="lrow-s truncate">{d.brand}{d.offMarket ? ` · ${t('supp.offMarket')}` : ''}</span></span>
+              <span className="lrow-m"><span className="lrow-t clamp2">{d.name}</span><span className="lrow-s truncate">{d.brand}{d.offMarket ? ` · ${t('supp.offMarket')}` : ''}</span></span>
               <button className="btn tinted xs" onClick={() => importLabel(d.id)}>{t('supp.import')}</button>
             </div>
           ))}

@@ -316,7 +316,7 @@ export default function TodayPage() {
             <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
             <button className={'lrow tap' + (e.pending ? ' opacity-70' : '')} onClick={() => (e.pending ? toast(t('sync.pending')) : setEditing(e))}>
               <span className="lrow-m">
-                <span className="lrow-t truncate">{e.pending && <span className="pending-dot me-1" title={t('sync.pending')}><Icon name="clock2" label={t('sync.pending')} /></span>}{e.name}</span>
+                <span className="lrow-t clamp2">{e.pending && <span className="pending-dot me-1" title={t('sync.pending')}><Icon name="clock2" label={t('sync.pending')} /></span>}{e.name}</span>
                 <span className="lrow-s truncate">
                   {formatAmount(e, fmt, t)}
                   {e.brand ? ` · ${e.brand}` : ''}
@@ -331,7 +331,7 @@ export default function TodayPage() {
             <button key={c.foodId} className="lrow tap meal-again" onClick={() => void addCompanion(m.id, c)}>
               <span className="meal-again-i" aria-hidden="true"><Icon name="plus" /></span>
               <span className="lrow-m">
-                <span className="lrow-t truncate">{c.name}</span>
+                <span className="lrow-t clamp2">{c.name}</span>
                 <span className="lrow-s truncate">{t('meal.usuallyWith', { name: c.with.split(',')[0], amount: c.unit === 'g' || c.unit === 'ml' ? fmt.grams(c.amount, c.unit) : `${fmt.num(c.amount)} ×` })}</span>
               </span>
               {c.energy !== null && <span className="lrow-v num muted">{fmt.energy(c.energy)}</span>}
@@ -651,7 +651,7 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
                 <SwipeRow key={i.id + d.time} className={d.taken ? 'swrow-off' : undefined} onCopy={d.taken ? undefined : () => take(i, d.time, d.servings)} copyIcon="check" copyLabel={t('supp.take')}>
                 <div className="lrow">
                   <span className="lrow-m">
-                    <span className="lrow-t truncate">{i.supplement.name}</span>
+                    <span className="lrow-t clamp2">{i.supplement.name}</span>
                     <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
                   </span>
                   {d.taken ? (
@@ -848,7 +848,7 @@ function WhatFits({ totals, targets, date }: { totals: Totals; targets: Targets;
         {picks.map((p) => (
           <div key={p.food.id} className="lrow">
             <span className="lrow-m">
-              <span className="lrow-t truncate">{p.food.name}</span>
+              <span className="lrow-t clamp2">{p.food.name}</span>
               <span className="lrow-s">{lastPortion(p.food.food, t, imperial)?.label}{p.food.protein !== undefined ? ` · ${fmt.num(p.food.protein, 0)} g ${t('nutrient.protein')}` : ''}{p.proteinShare !== null && left.protein! >= 15 ? ` · ${t('fits.closes', { pct: Math.round(p.proteinShare * 100) })}` : ''}</span>
             </span>
             <span className="lrow-v num">{p.food.energy !== undefined ? fmt.energyNum(p.food.energy) : ''}</span>

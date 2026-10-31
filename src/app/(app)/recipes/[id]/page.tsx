@@ -165,7 +165,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
         {ings.map((i) => (
           <div key={i.key} className="lrow flex-wrap">
             <span className="lrow-m basis-full">
-              <span className="lrow-t truncate">{i.name}</span>
+              <span className="lrow-t clamp2">{i.name}</span>
               {(i.brand || i.line) && <span className="lrow-s truncate">{[i.line ? `“${i.line}”` : null, i.brand].filter(Boolean).join(' · ')}</span>}
               {!i.amount && <span className="lrow-s miss">{t('recipe.setAmount')}</span>}
             </span>
