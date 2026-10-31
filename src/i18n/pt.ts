@@ -1234,6 +1234,14 @@ const pt: Record<MessageKey, string> = {
   'train.plannedAt': "{name} hoje, normalmente por volta das {time}",
   'train.fuel': "Hidratos 1 a 2 h antes ajudam o treino",
   'share.sets': "{n} séries",
+  'news.strength': "A força com esta dieta",
+  'news.strengthSub': "As tuas cargas do openGym ao lado do cut, no check-in semanal",
+  'news.pmeals': "Refeições com proteína",
+  'news.pmealsSub': "Um ponto em Hoje por cada refeição com proteína suficiente",
+  'news.fuel': "Dias de treino, com hora",
+  'news.fuelSub': "Quando costumas treinar, o que comer antes, quanto custa um treino",
+  'news.coachTrain': "O teu coach também vê o treino",
+  'news.coachTrainSub': "Treinos e evolução das cargas no link do coach",
 }
 
 export default pt

@@ -8,14 +8,12 @@ import { localISO, addDays } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
-export const NEWS_ID = '2026-10-17'
+export const NEWS_ID = '2026-10-31'
 const ITEMS: { icon: string; tint: string; key: MessageKey; href: string }[] = [
-  { icon: 'sparkles', tint: 'var(--green)', key: 'news.plan', href: 'tomorrow' },
-  { icon: 'chart', tint: 'var(--blue)', key: 'news.patterns', href: '/stats' },
-  { icon: 'target', tint: 'var(--orange)', key: 'news.measure', href: '/stats' },
-  { icon: 'leaf', tint: 'var(--purple)', key: 'news.sources', href: '/nutrients' },
-  { icon: 'warning', tint: 'var(--red)', key: 'news.allergens', href: '/settings/general' },
-  { icon: 'utensils', tint: 'var(--teal)', key: 'news.split', href: '/settings/targets' },
+  { icon: 'dumbbell', tint: 'var(--green)', key: 'news.strength', href: '/checkin' },
+  { icon: 'flame', tint: 'var(--pink)', key: 'news.pmeals', href: '/' },
+  { icon: 'clock2', tint: 'var(--orange)', key: 'news.fuel', href: '/settings/data' },
+  { icon: 'person', tint: 'var(--blue)', key: 'news.coachTrain', href: '/settings/data' },
 ]
 
 export function WhatsNew() {

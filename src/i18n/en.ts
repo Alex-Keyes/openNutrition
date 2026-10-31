@@ -1233,6 +1233,14 @@ const en = {
   'train.plannedAt': "{name} today, usually around {time}",
   'train.fuel': "Carbs 1 to 2 h before help the session",
   'share.sets': "{n} sets",
+  'news.strength': "Strength on this diet",
+  'news.strengthSub': "Your openGym lifts next to the cut, in the weekly check-in",
+  'news.pmeals': "Protein meals",
+  'news.pmealsSub': "A dot on Today for every meal with enough protein",
+  'news.fuel': "Training days, timed",
+  'news.fuelSub': "When you usually lift, what to eat before, what a session costs",
+  'news.coachTrain': "Your coach sees training too",
+  'news.coachTrainSub': "Sessions and lift trends on the coach link",
 } as const
 
 export type MessageKey = keyof typeof en
