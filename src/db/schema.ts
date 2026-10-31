@@ -643,6 +643,12 @@ export interface OpenGymWorkout {
   minutes: number | null
   sets: number
   prs: number
+  /** working sets only, kg × reps (added 2026-10-31; older rows lack it until the next sync) */
+  volumeKg?: number
+  /** best estimated one-rep max per recognised lift in this session */
+  lifts?: { id: string; key: string | null; name: string | null; e1rm: number }[]
+  /** when the session ended (epoch ms) */
+  endMs?: number
 }
 
 export const aiAnalyses = pgTable(

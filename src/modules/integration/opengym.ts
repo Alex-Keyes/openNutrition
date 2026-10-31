@@ -5,6 +5,7 @@
 // entered here yourself is never overwritten; imported rows follow openGym (changed values are
 // updated, weigh-ins removed there are removed here). openGym is never written to.
 
+import { LIFTS, e1rm, type LiftBest } from '@/lib/training'
 import { and, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
@@ -111,7 +112,8 @@ interface Remote {
     bodyweight?: { d?: unknown; w?: unknown }[]
     unit?: unknown
     targetW?: unknown
-    workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { sets?: { done?: unknown }[] }[] }[]
+    workouts?: { d?: unknown; name?: unknown; start?: unknown; end?: unknown; prs?: unknown; entries?: { id?: unknown; sets?: { done?: unknown; w?: unknown; r?: unknown; phase?: unknown }[] }[] }[]
+    customEx?: { id?: unknown; name?: unknown }[]
     routines?: { id?: unknown; name?: unknown }[]
     week?: Record<string, unknown>
     dayPlan?: Record<string, unknown>
@@ -122,11 +124,41 @@ interface Remote {
 export function remoteWorkouts(data: Remote, today = new Date().toISOString().slice(0, 10)): OpenGymWorkout[] {
   const cutoff = new Date(Date.parse(today + 'T12:00:00Z') - 400 * 86_400_000).toISOString().slice(0, 10)
   const out: OpenGymWorkout[] = []
+  const lb = data.state?.unit === 'lb'
+  const own = new Map<string, string>()
+  for (const c of data.state?.customEx ?? []) if (typeof c?.id === 'string' && typeof c.name === 'string' && c.name.trim()) own.set(c.id, c.name.trim().slice(0, 60))
   for (const w of data.state?.workouts ?? []) {
     if (typeof w?.d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.d) || w.d < cutoff) continue
     const minutes = typeof w.start === 'number' && typeof w.end === 'number' && w.end > w.start ? Math.round((w.end - w.start) / 60_000) : null
-    const sets = (w.entries ?? []).reduce((n, e) => n + (e.sets ?? []).filter((x) => x?.done !== false).length, 0)
-    out.push({ d: w.d, name: typeof w.name === 'string' && w.name.trim() ? w.name.trim().slice(0, 60) : 'Workout', minutes: minutes && minutes < 600 ? minutes : null, sets, prs: Array.isArray(w.prs) ? w.prs.length : 0 })
+    let sets = 0
+    let volume = 0
+    const best = new Map<string, LiftBest>()
+    for (const e of w.entries ?? []) {
+      const id = typeof e?.id === 'string' ? e.id : null
+      const key = id ? (LIFTS[id] ?? null) : null
+      const name = id && !key ? (own.get(id) ?? null) : null
+      for (const x of e?.sets ?? []) {
+        if (x?.done === false) continue
+        sets++
+        // working sets only: warm-ups are not training volume and not a strength estimate
+        if (x?.phase === 'warmup' || typeof x?.w !== 'number' || typeof x?.r !== 'number') continue
+        const kg = lb ? x.w * 0.45359237 : x.w
+        if (!(kg > 0) || !(x.r > 0) || kg > 1000 || x.r > 100) continue
+        volume += kg * x.r
+        const est = id && (key || name) ? e1rm(kg, x.r) : null
+        if (est && id && est > (best.get(id)?.e1rm ?? 0)) best.set(id, { id, key, name, e1rm: Math.round(est * 10) / 10 })
+      }
+    }
+    out.push({
+      d: w.d,
+      name: typeof w.name === 'string' && w.name.trim() ? w.name.trim().slice(0, 60) : 'Workout',
+      minutes: minutes && minutes < 600 ? minutes : null,
+      sets,
+      prs: Array.isArray(w.prs) ? w.prs.length : 0,
+      ...(volume > 0 ? { volumeKg: Math.round(volume) } : {}),
+      ...(best.size ? { lifts: [...best.values()] } : {}),
+      ...(typeof w.end === 'number' && w.end > 0 ? { endMs: w.end } : {}),
+    })
   }
   return out.sort((a, b) => a.d.localeCompare(b.d))
 }
