@@ -30,7 +30,7 @@ export interface CheckInState {
   ready: boolean
   due: boolean
   paused: boolean
-  estimate: { tdee: number; prior: number; confidence: number; basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null } | null; points: { date: string; tdee: number; trendKg: number | null }[] }
+  estimate: { tdee: number; prior: number; confidence: number; basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; observed?: number } | null; points: { date: string; tdee: number; trendKg: number | null }[] }
   trendKg: number | null
   pace: { kgPerWeek: number; reached: boolean }
   current: Macro
@@ -121,6 +121,11 @@ export default function CheckInPage() {
             <Section title={t('checkin.why')} footer={t('checkin.whyFoot')}>
               <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.ate')}</span><span className="lrow-s">{t('checkin.ateSub', { n: s.estimate.basis.completeDays, of: s.estimate.basis.days })}</span></span><span className="lrow-v num">{kcal(s.estimate.basis.meanIntake ?? undefined)}</span></div>
               <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.trend')}</span><span className="lrow-s">{t('checkin.trendSub', { n: s.estimate.basis.weighIns })}</span></span><span className="lrow-v num">{s.estimate.basis.trendChangeKg !== null ? `${s.estimate.basis.trendChangeKg > 0 ? '+' : ''}${fmt.weight(s.estimate.basis.trendChangeKg)}` : '–'}</span></div>
+              {/* the window alone can say something quite different from the smoothed estimate (a new
+                  account starts from the setup guess); saying so stops "ate 1,491, gained, burns 1,950" reading as a bug */}
+              {s.estimate.basis.observed !== undefined && Math.abs(s.estimate.basis.observed - s.estimate.tdee) > 0.05 * s.estimate.tdee && (
+                <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.alone')}</span><span className="lrow-s">{t('checkin.aloneSub', { from: kcal(s.estimate.prior) })}</span></span><span className="lrow-v num">{kcal(s.estimate.basis.observed)}</span></div>
+              )}
               <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.burn')}</span></span><span className="lrow-v num"><b>{kcal(s.estimate.tdee)}</b></span></div>
             </Section>
           )}
@@ -164,8 +169,8 @@ export default function CheckInPage() {
               <div className="grid gap-2 mt-4">
                 <button className="btn primary" disabled={busy} onClick={() => void decide('accept')}>{s.proposal.steady ? t('checkin.keep') : t('checkin.accept')}</button>
                 <div className="grid grid-cols-2 gap-2">
-                  <button className="btn tinted" disabled={busy} onClick={() => setEditing({ energy: s.proposal!.energy, protein: s.proposal!.protein, carbohydrate: s.proposal!.carbohydrate, fat: s.proposal!.fat })}>{t('checkin.edit')}</button>
-                  <button className="btn plain" disabled={busy} onClick={() => void decide('skip')}>{t('checkin.skip')}</button>
+                  <button className="btn" disabled={busy} onClick={() => setEditing({ energy: s.proposal!.energy, protein: s.proposal!.protein, carbohydrate: s.proposal!.carbohydrate, fat: s.proposal!.fat })}>{t('checkin.edit')}</button>
+                  <button className="btn plain dim" disabled={busy} onClick={() => void decide('skip')}>{t('checkin.skip')}</button>
                 </div>
               </div>
             </section>

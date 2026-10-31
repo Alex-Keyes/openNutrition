@@ -43,6 +43,13 @@ describe('adaptive expenditure', () => {
       expect(r.confidence).toBeGreaterThan(0.5)
     }
   })
+  it('says what the window alone points to, so the explanation can show the gap to a young estimate', () => {
+    const days = simulate({ days: 21, trueTdee: 1500, eat: 1500, startKg: 68, logShare: 1, weighShare: 1, noiseKg: 0.2, seed: 4 })
+    const r = estimateExpenditure(days, 2200)
+    expect(r.basis).not.toBeNull()
+    expect(Math.abs(r.basis!.observed - 1500)).toBeLessThan(250)
+    expect(r.tdee).toBeGreaterThan(r.basis!.observed + 200) // the estimate is still on its way down
+  })
   it('also works for a bulk', () => {
     const days = simulate({ days: 56, trueTdee: 2800, eat: 3100, startKg: 75, logShare: 0.85, weighShare: 0.8, noiseKg: 0.6, seed: 9 })
     expect(Math.abs(estimateExpenditure(days, 3200).tdee - 2800)).toBeLessThan(150)

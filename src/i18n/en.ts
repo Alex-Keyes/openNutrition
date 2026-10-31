@@ -968,6 +968,8 @@ const en = {
   'checkin.trend': 'Your weight changed by',
   'checkin.trendSub': 'from {n} weigh-ins, one odd morning cannot swing it',
   'checkin.burn': 'So you burn about',
+  'checkin.alone': 'These weeks alone say',
+  'checkin.aloneSub': 'We started from {from} and move toward it at most 1 % a day, so one odd stretch cannot yank your targets',
   'checkin.burnShort': 'burning {kcal}',
   'checkin.goal': 'Your goal',
   'checkin.pace': 'Pace',

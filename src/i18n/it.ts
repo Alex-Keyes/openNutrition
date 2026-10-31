@@ -969,6 +969,8 @@ const it: Record<MessageKey, string> = {
   'checkin.trend': 'Il tuo peso è cambiato di',
   'checkin.trendSub': 'da {n} pesate, una mattina strana non sposta niente',
   'checkin.burn': 'Quindi bruci circa',
+  'checkin.alone': 'Queste settimane da sole dicono',
+  'checkin.aloneSub': "Siamo partiti da {from} e ci avviciniamo al massimo dell'1 % al giorno, così un periodo strano non stravolge i tuoi obiettivi",
   'checkin.burnShort': 'consumo {kcal}',
   'checkin.goal': 'Il tuo obiettivo',
   'checkin.pace': 'Ritmo',

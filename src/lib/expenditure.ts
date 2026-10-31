@@ -34,7 +34,7 @@ export interface ExpResult {
   /** 0..1: how much of it comes from real data rather than the starting guess */
   confidence: number
   /** what went into the last update, for "why it changed" */
-  basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null } | null
+  basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; /** what this window alone says, before smoothing */ observed: number } | null
 }
 
 const DAY = 86_400_000
@@ -109,7 +109,7 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
       const step = Math.max(-0.01 * tdee, Math.min(0.01 * tdee, k * (observed - tdee)))
       tdee += step
       updated = true
-      basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round(kgPerDay * span * 100) / 100 }
+      basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round(kgPerDay * span * 100) / 100, observed: Math.round(observed) }
     }
     return { date: d.date, trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100, tdee: Math.round(tdee), updated }
   })
