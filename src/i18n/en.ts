@@ -1232,6 +1232,7 @@ const en = {
   'start.opengym.sub': "Weigh-ins, training days and your lifts come over by themselves",
   'train.plannedAt': "{name} today, usually around {time}",
   'train.fuel': "Carbs 1 to 2 h before help the session",
+  'share.sets': "{n} sets",
 } as const
 
 export type MessageKey = keyof typeof en

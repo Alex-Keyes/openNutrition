@@ -1233,6 +1233,7 @@ const es: Record<MessageKey, string> = {
   'start.opengym.sub': "Pesajes, días de entreno y tus levantamientos llegan solos",
   'train.plannedAt': "{name} hoy, normalmente hacia las {time}",
   'train.fuel': "Carbohidratos 1 a 2 h antes ayudan a la sesión",
+  'share.sets': "{n} series",
 }
 
 export default es

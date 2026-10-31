@@ -10,7 +10,8 @@ import { MEASURE_KINDS } from '@/lib/measurements'
 
 interface CoachView {
   name: string
-  days: { date: string; logged: boolean; note?: string | null; energy: number | null; protein: number | null; carbohydrate: number | null; fat: number | null; targets: { energy: number | null; protein: number | null } | null; foods: { meal: string; name: string; energy: number | null; protein: number | null }[] }[]
+  days: { date: string; logged: boolean; note?: string | null; energy: number | null; protein: number | null; carbohydrate: number | null; fat: number | null; targets: { energy: number | null; protein: number | null } | null; foods: { meal: string; name: string; energy: number | null; protein: number | null }[]; training?: { name: string; minutes: number | null; sets: number; volumeKg: number | null }[] }[]
+  lifts?: { key: string | null; name: string | null; before: number; now: number; pct: number }[]
   weights: { date: string; kg: number }[]
   measurements?: { date: string; kind: string; value: number }[]
   checkIns: { date: string; tdee: number; status: string; energy: number | null }[]
@@ -73,6 +74,17 @@ export default function SharePage() {
               </div>
             </section>
           )}
+          {data.lifts && data.lifts.length > 0 && (
+            <section className="sect">
+              <span className="sect-t">{t('str.title')}</span>
+              <div className="sect-b">
+                {data.lifts.map((l, i) => (
+                  <div key={i} className="lrow"><span className="lrow-m"><span className="lrow-t">{l.key ? t(`lift.${l.key}` as 'lift.bench') : l.name}</span><span className="lrow-s">{t('str.row', { before: `${n(l.before)} kg`, now: `${n(l.now)} kg` })}</span></span><span className={'lrow-v num ' + (l.pct <= -1 ? 'str-down' : l.pct >= 1 ? 'str-up' : '')}>{l.pct > 0 ? '+' : l.pct < 0 ? '−' : '±'}{Math.abs(l.pct).toFixed(1)} %</span></div>
+                ))}
+              </div>
+              <span className="sect-f">{t('str.how')}</span>
+            </section>
+          )}
           {data.checkIns.length > 0 && (
             <section className="sect">
               <span className="sect-t">{t('checkin.history')}</span>
@@ -89,7 +101,7 @@ export default function SharePage() {
               {[...data.days].reverse().map((d) => (
                 <div key={d.date}>
                   <button className="lrow tap w-full" disabled={!d.foods.length} aria-expanded={open === d.date} onClick={() => setOpen(open === d.date ? null : d.date)}>
-                    <span className="lrow-m"><span className="lrow-t">{day(d.date)}</span><span className="lrow-s">{d.logged ? `${n(d.protein)} g ${t('nutrient.protein')}${d.targets?.protein ? ` / ${n(d.targets.protein)}` : ''}` : t('share.notLogged')}</span>{d.note && <span className="lrow-s italic">“{d.note}”</span>}</span>
+                    <span className="lrow-m"><span className="lrow-t">{day(d.date)}</span><span className="lrow-s">{d.logged ? `${n(d.protein)} g ${t('nutrient.protein')}${d.targets?.protein ? ` / ${n(d.targets.protein)}` : ''}` : t('share.notLogged')}</span>{d.training?.map((w, i) => <span key={i} className="lrow-s"><Icon name="dumbbell" /> {w.name}{w.minutes ? ` · ${w.minutes} min` : ''} · {t('share.sets', { n: w.sets })}</span>)}{d.note && <span className="lrow-s italic">“{d.note}”</span>}</span>
                     <span className="lrow-v num">{d.logged ? `${n(d.energy)}${d.targets?.energy ? ` / ${n(d.targets.energy)}` : ''}` : ''}</span>
                   </button>
                   {d.foods.length > 0 && (

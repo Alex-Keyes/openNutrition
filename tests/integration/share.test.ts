@@ -34,6 +34,24 @@ describe('coach share link', () => {
     await call(revoke, 'DELETE', '/x', { cookie: alice.cookie, params: { id: tok.json.record.id } })
     expect((await call(share, 'GET', '/x', { headers: auth })).status).toBe(401)
   })
+  it('adds the openGym sessions of each day and the lift trends when linked', async () => {
+    const { opengymLinks } = await import('@/db/schema')
+    const bench = (e: number) => [{ id: '0025', key: 'bench', name: null, e1rm: e }]
+    await h.db.insert(opengymLinks).values({
+      userId: alice.id, baseUrl: 'http://127.0.0.1:9', token: 't',
+      workouts: [
+        { d: '2026-09-20', name: 'Push', minutes: 60, sets: 16, prs: 0, lifts: bench(100) },
+        { d: '2026-10-15', name: 'Push', minutes: 55, sets: 15, prs: 0, volumeKg: 4200, lifts: bench(104) },
+      ],
+    })
+    const tok = await call(createToken, 'POST', '/x', { cookie: alice.cookie, body: { name: 'Coach link', scopes: ['coach:read'] } })
+    const r = await call(share, 'GET', '/x?from=2026-10-14&to=2026-10-16', { headers: { authorization: `Bearer ${tok.json.token}` } })
+    expect(r.json.days[1].training).toEqual([{ name: 'Push', minutes: 55, sets: 15, volumeKg: 4200 }])
+    expect(r.json.days[0].training).toEqual([])
+    expect(r.json.lifts).toEqual([{ key: 'bench', name: null, before: 100, now: 104, pct: 4 }])
+    await h.db.delete(opengymLinks)
+  })
+
   it('a summary token is not a coach link', async () => {
     const tok = await call(createToken, 'POST', '/x', { cookie: alice.cookie, body: { name: 'app', scopes: ['summary:read'] } })
     expect((await call(share, 'GET', '/x', { headers: { authorization: `Bearer ${tok.json.token}` } })).status).toBe(403)
