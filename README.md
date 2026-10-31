@@ -35,9 +35,31 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
 | Calorie goals per meal | paid | – | – | **yes** |
 | Supplements with schedules | no | via custom foods | no | **first-class** |
+| Lifts next to the diet ("bench −4 % on this cut") | no | no | no (separate Workouts app, no link) | **yes, with openGym** |
+| Protein meals counted per day | no | no | no | **yes, 0.4 g/kg each** |
 | Ads, tracking, subscription | yes | ads/paid | paid | **none, self-hosted, AGPL** |
 
 (Prices and paywalls as researched in October 2026; they change.)
+
+### Better together with openGym
+
+Link your [openGym](https://github.com/DuarteSantos8/openGym) account once (a pairing code, openGym is only
+read) and the two apps start talking about the same person:
+
+- **Strength on this diet**: the weekly check-in puts the best estimated one-rep max of your three most
+  trained lifts (last two weeks against the three before) next to the energy maths, and says what it means:
+  lifts slipping on a cut ("a slower pace usually protects strength", one tap to slow down), holding while the
+  weight comes off, or climbing. No other app links strength to the diet; MacroFactor's two apps share only
+  weight and measurements.
+- **Protein meals**: Today shows a dot for every meal with at least 0.4 g of protein per kg of body weight,
+  out of four, and on a lift day suggests having one soon after training.
+- **Training days, timed**: "Push today, usually around 17:00" with a carbs-before hint, worked out from when you
+  really train, and each session's rough cost ("62 min · about 400 kcal"), shown but never eaten back: the
+  check-in already measures what you burn, training included, and says so.
+- **Training-day targets** from openGym's plan, weigh-ins and the goal weight coming over by themselves, and
+  "Link openGym" in the first-run checklist when openGym lives next door.
+- **Your coach sees both**: the read-only coach link lists each day's sessions under the food and the same lift
+  trends as the check-in.
 
 ### Logging, fast
 

@@ -289,6 +289,7 @@ footer a { color: var(--fg-2); }
             <tr><td>Plan a day for you</td><td class="us">yes, from meals you eat</td><td>paid (Premium+)</td><td class="no">no</td><td class="no">no</td></tr>
             <tr><td>AI meal photo</td><td class="us">on your own server</td><td>paid, cloud</td><td>paid, cloud</td><td>paid, cloud</td></tr>
             <tr><td>Import from other apps, with undo</td><td class="us">MyFitnessPal, Cronometer, Lose It!, with undo</td><td class="no">–</td><td class="no">–</td><td class="no">–</td></tr>
+            <tr><td>Your lifts next to the diet</td><td class="us">yes, with openGym</td><td class="no">no</td><td class="no">no</td><td class="no">no, its Workouts app shares only weight</td></tr>
             <tr><td>Supplements with schedules</td><td class="us">first-class</td><td class="no">no</td><td>via custom foods</td><td class="no">no</td></tr>
             <tr><td>Ads, tracking, subscription</td><td class="us">none</td><td>yes</td><td>ads or paid</td><td>paid</td></tr>
             <tr><td>Your data on your server, open source</td><td class="us">yes, AGPL</td><td class="no">no</td><td class="no">no</td><td class="no">no</td></tr>
@@ -336,16 +337,18 @@ footer a { color: var(--fg-2); }
         <div>
           <p class="eyebrow">Better together</p>
           <h2>Your training,<br>on your plate.</h2>
-          <p class="lead">Pair openNutrition with your openGym account with a one-time code. Weigh-ins, your goal weight, finished workouts and the training plan come over. openNutrition only reads: your workouts stay exactly where they are.</p>
+          <p class="lead">Pair openNutrition with your openGym account with a one-time code. Weigh-ins, your goal weight, finished workouts, your lifts and the training plan come over, and the check-in tells you if this cut is costing you your bench. openNutrition only reads: your workouts stay exactly where they are.</p>
           <p class="muted" style="margin-top:18px;font-size:15px">Both apps stay fully usable alone. No shared cloud, no shared database, no account you didn't make.</p>
         </div>
         <div class="flow">
           <div><span class="dot" style="background:var(--blue)"></span>Body weight and goal weight<span class="tag">live</span></div>
           <div><span class="dot" style="background:var(--orange)"></span>Training days on the calendar<span class="tag">live</span></div>
           <div><span class="dot" style="background:var(--purple)"></span>Finished workouts on Today<span class="tag">live</span></div>
+          <div><span class="dot" style="background:var(--red)"></span>More carbs on leg day, fewer on rest days<span class="tag">live</span></div>
+          <div><span class="dot" style="background:#30d158"></span>"Bench −4 % on this cut": lifts next to the diet<span class="tag">live</span></div>
+          <div><span class="dot" style="background:#ff375f"></span>Protein meals, one soon after training<span class="tag">live</span></div>
+          <div><span class="dot" style="background:var(--teal)"></span>Your coach sees sessions and lifts too<span class="tag">live</span></div>
           <div><span class="dot" style="background:var(--acc)"></span>Calories and protein inside openGym<span class="tag soon">planned</span></div>
-          <div><span class="dot" style="background:var(--red)"></span>More carbs on leg day, fewer on rest days<span class="tag soon">planned</span></div>
-          <div><span class="dot" style="background:var(--teal)"></span>"23 g protein since training. Shake?"<span class="tag soon">planned</span></div>
           <div><span class="dot" style="background:#8e8e93"></span>Apple Health and Health Connect bridge<span class="tag soon">planned</span></div>
         </div>
       </div>
@@ -393,9 +396,9 @@ docker compose --profile ai up -d</pre>
       </div>
       <div class="road">
         <div class="card rv"><h3><span class="chip" style="background:var(--acc-soft);color:var(--acc)">Done</span>Just shipped</h3>
-          <ul><li>Weekly check-in with adaptive expenditure</li><li>Training-day targets, from openGym too</li><li>Import from MyFitnessPal, Cronometer, Lose It!</li><li>Label scanner, recipe links, describe your meal</li><li>Plan a day from your own meals</li><li>Good sources for low vitamins, body measurements</li><li>Patterns, allergen warnings, calories per meal</li><li>Six languages</li></ul></div>
+          <ul><li>Weekly check-in with adaptive expenditure</li><li>Training-day targets, from openGym too</li><li>Import from MyFitnessPal, Cronometer, Lose It!</li><li>Label scanner, recipe links, describe your meal</li><li>Plan a day from your own meals</li><li>Good sources for low vitamins, body measurements</li><li>Patterns, allergen warnings, calories per meal</li><li>Six languages</li><li>Strength on this diet, protein meals, timed training days</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(255,159,10,.14);color:var(--orange)">Then</span>Closer to openGym</h3>
-          <ul><li>A safe, read-only link between the two apps</li><li>Calories and protein on openGym's home screen</li><li>A protein nudge after a workout</li></ul></div>
+          <ul><li>A scoped, read-only link between the two apps</li><li>Calories and protein on openGym's home screen</li><li>Cut, maintain or bulk set once for both apps</li></ul></div>
         <div class="card rv"><h3><span class="chip" style="background:rgba(191,90,242,.16);color:var(--purple)">Later</span>Native and connected</h3>
           <ul><li>iPhone and Android app with Health writes</li><li>Widgets for calories and protein left</li><li>Mealie connector for recipes</li></ul></div>
       </div>
