@@ -21,6 +21,9 @@
   --label-2: rgba(235, 235, 245, 0.6);
   --label-3: rgba(235, 235, 245, 0.32);
   --label-4: rgba(235, 235, 245, 0.18);
+  /* small real text that should sit back (footnotes, axis labels, legends): readable at 4.5:1, unlike
+     --label-3, which stays for placeholders, disabled controls and chevrons (as openGym's --label-dim) */
+  --label-dim: rgba(235, 235, 245, 0.52);
 
   --sep: rgba(84, 84, 88, 0.6);
   --sep-op: rgba(84, 84, 88, 0.34);
@@ -48,6 +51,14 @@
   --rc-sky: #72b8ff; --rc-violet: #ab8cff; --rc-rose: #ff92c2; --rc-slate: #a7b0bf;
   --ring-energy: var(--rc-pearl);
 
+  /* floating things (popovers, the chart tooltip, the toast) sit one material step above a card */
+  --surface-raised: #2c2c2e;
+  --raised-line: rgba(255, 255, 255, 0.08);
+  /* one press per tier, as openGym 1.4.5: rows fill, controls scale, cards scale a little */
+  --press-fill: var(--surface-2);
+  --press-scale: 0.97;
+  --press-scale-sm: 0.92;
+  --press-scale-card: 0.985;
   --r-sm: 8px; --r: 12px; --r-lg: 16px; --r-xl: 22px; --r-card: 14px;
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --fast: 140ms; --med: 220ms;
@@ -63,11 +74,14 @@
   --surface-2: #ececef;
   --surface-3: #e3e3e8;
   --label: #000000;
-  --label-2: rgba(60, 60, 67, 0.6);
+  --label-2: rgba(60, 60, 67, 0.75);
   --label-3: rgba(60, 60, 67, 0.3);
   --label-4: rgba(60, 60, 67, 0.16);
+  --label-dim: rgba(60, 60, 67, 0.75);
   --sep: rgba(60, 60, 67, 0.29);
   --sep-op: rgba(60, 60, 67, 0.2);
+  --surface-raised: #ffffff;
+  --raised-line: rgba(60, 60, 67, 0.14);
   --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100; --grey-t: #6c6c70;
   --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500;
   --yellow: #ffcc00; --teal: #30b0c7; --indigo: #5856d6; --purple: #af52de;
@@ -87,8 +101,9 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]):not([data-theme="light"]) {
     --bg: #f2f2f7; --bg-el: #f7f7fa; --surface: #ffffff; --surface-2: #ececef; --surface-3: #e3e3e8;
-    --label: #000000; --label-2: rgba(60, 60, 67, 0.6); --label-3: rgba(60, 60, 67, 0.3); --label-4: rgba(60, 60, 67, 0.16);
+    --label: #000000; --label-2: rgba(60, 60, 67, 0.75); --label-3: rgba(60, 60, 67, 0.3); --label-4: rgba(60, 60, 67, 0.16); --label-dim: rgba(60, 60, 67, 0.75);
     --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
+    --surface-raised: #ffffff; --raised-line: rgba(60, 60, 67, 0.14);
     --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
     --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100; --grey-t: #6c6c70;
     --protein: #e11d48; --carbs: #2563eb; --fat: #0d9488;
@@ -105,11 +120,11 @@
   :root {
     --blue: #5cb8ff; --green: #4ad968; --red: #ff6165; --orange: #ffa056; --yellow: #fedf43;
     --teal: #3bddec; --indigo: #a7aaff; --pink: #ff8ac4; --purple: #ea8dff; --grey: #aeaeb2;
-    --label-2: rgba(235, 235, 245, 0.78); --label-3: rgba(235, 235, 245, 0.55); --label-4: rgba(235, 235, 245, 0.36);
+    --label-2: rgba(235, 235, 245, 0.78); --label-3: rgba(235, 235, 245, 0.55); --label-4: rgba(235, 235, 245, 0.36); --label-dim: rgba(235, 235, 245, 0.7);
     --sep: rgba(84, 84, 88, 0.95); --sep-op: rgba(84, 84, 88, 0.8);
   }
   :root[data-theme="light"] {
-    --label-2: rgba(60, 60, 67, 0.82); --label-3: rgba(60, 60, 67, 0.6); --label-4: rgba(60, 60, 67, 0.4);
+    --label-2: rgba(60, 60, 67, 0.82); --label-3: rgba(60, 60, 67, 0.6); --label-4: rgba(60, 60, 67, 0.4); --label-dim: rgba(60, 60, 67, 0.82);
     --sep: rgba(60, 60, 67, 0.6); --sep-op: rgba(60, 60, 67, 0.5);
     --blue: #1e6ef4; --green: #008932; --red: #e9152d; --orange: #c55300; --grey: #6c6c70;
   }
@@ -125,6 +140,7 @@
   --color-label-2: var(--label-2);
   --color-label-3: var(--label-3);
   --color-label-4: var(--label-4);
+  --color-label-dim: var(--label-dim);
   --color-sep: var(--sep);
   --color-acc: var(--acc);
   --color-acc-2: var(--acc-2);
@@ -358,7 +374,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .empty b { display: block; color: var(--label); font-weight: 600; font-size: 17px; margin-bottom: 4px; }
 
 .muted { color: var(--label-2); }
-.dim { color: var(--label-3); }
+.dim { color: var(--label-dim); }
 .small { font-size: 13px; line-height: 1.38; }
 .num { font-variant-numeric: tabular-nums; }
 .est { color: var(--blue-t); }
@@ -416,7 +432,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .ov-stat dt { display: flex; align-items: center; gap: 5px; color: var(--label-2); font-size: 13px; white-space: nowrap; overflow: hidden; letter-spacing: -0.01em; }
 .ov-stat dt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ov-stat dt .icn { color: var(--c); font-size: 14px; flex: none; stroke-width: 2.2; }
-.ov-stat dt small { font-size: 12px; color: var(--label-3); }
+.ov-stat dt small { font-size: 12px; color: var(--label-dim); }
 /* the target drops to its own line when "1,633 /2,600" does not fit a third of a phone, never cut */
 .ov-v { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 2px; margin-top: 2px; white-space: nowrap; }
 .ov-v b { font-size: clamp(17px, 5.2vw, 21px); font-weight: 700; letter-spacing: -0.02em; }
@@ -553,7 +569,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .hm-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; overscroll-behavior-x: contain; }
 .hm-wrap::-webkit-scrollbar { display: none; }
 .hm-months { display: flex; margin-inline-start: 28px; margin-bottom: 5px; }
-.hm-months span { flex: none; width: 14px; font-size: 11px; color: var(--label-3); white-space: nowrap; overflow: visible; }
+.hm-months span { flex: none; width: 14px; font-size: 11px; color: var(--label-dim); white-space: nowrap; overflow: visible; }
 .hm-body { display: flex; }
 .hm-days { display: flex; flex-direction: column; gap: 3px; flex: none; width: 28px; }
 .hm-days span { height: 11px; font-size: 10px; color: var(--label-2); line-height: 11px; }
@@ -568,7 +584,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .hm-c.today { box-shadow: 0 0 0 1.5px var(--acc); }
 .hm-c.future { opacity: .3; }
 button.hm-c { cursor: pointer; }
-.hm-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 9px; font-size: 11px; color: var(--label-3); }
+.hm-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-end; margin-top: 9px; font-size: 11px; color: var(--label-dim); }
 .hm-legend .hm-c { width: 10px; height: 10px; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .tile { background: var(--surface); border-radius: var(--r-card); padding: 14px; }
@@ -735,7 +751,7 @@ button.train-chip::after { content: ''; position: absolute; inset: -9px 0; }
 .bar.goalbar { position: relative; overflow: visible; }
 .bar.goalbar b { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--yellow); transform: translateX(-1px); }
 
-.t-pct { width: 38px; flex: none; text-align: end; font-size: 13px; color: var(--label-3); }
+.t-pct { width: 38px; flex: none; text-align: end; font-size: 13px; color: var(--label-dim); }
 
 /* swipe sides in other colours (favourite, take, ...) */
 .swpane.t-yellow { background: color-mix(in srgb, var(--yellow) 22%, var(--surface)); }
