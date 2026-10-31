@@ -908,12 +908,13 @@ function TrainingChip({ date, weightKg }: { date: string; weightKg: number | nul
       {done.map((w, i) => {
         const kcal = sessionKcal(w.minutes, weightKg)
         return (
-          <span key={i} className="train-chip done" title={kcal ? t('train.kcalTitle') : undefined}>
+          // a tap explains the number (a tooltip alone never reaches a phone)
+          <button key={i} type="button" className="train-chip done" disabled={!kcal} onClick={() => toast(t('train.kcalTitle'))}>
             <Icon name="dumbbell" /> {w.name}
             {w.minutes ? ` · ${w.minutes} min` : ''}
             {kcal ? ` · ${t('train.kcal', { kcal: `${fmt.energyNum(kcal)} ${fmt.energyUnit}` })}` : ''}
             {w.prs ? ` · ${t('train.prs', { n: w.prs })}` : ''}
-          </span>
+          </button>
         )
       })}
       {!done.length && planned && (

@@ -79,7 +79,7 @@ export default function SharePage() {
               <span className="sect-t">{t('str.title')}</span>
               <div className="sect-b">
                 {data.lifts.map((l, i) => (
-                  <div key={i} className="lrow"><span className="lrow-m"><span className="lrow-t">{l.key ? t(`lift.${l.key}` as 'lift.bench') : l.name}</span><span className="lrow-s">{t('str.row', { before: `${n(l.before)} kg`, now: `${n(l.now)} kg` })}</span></span><span className={'lrow-v num ' + (l.pct <= -1 ? 'str-down' : l.pct >= 1 ? 'str-up' : '')}>{l.pct > 0 ? '+' : l.pct < 0 ? '−' : '±'}{Math.abs(l.pct).toFixed(1)} %</span></div>
+                  <div key={i} className="lrow"><span className="lrow-m"><span className="lrow-t">{l.key ? t(`lift.${l.key}` as 'lift.bench') : l.name}</span><span className="lrow-s">{t('str.row', { before: `${n(l.before)} kg`, now: `${n(l.now)} kg` })}</span></span><span className={'lrow-v num ' + (l.pct <= -1 ? 'str-down' : l.pct >= 1 ? 'str-up' : '')}>{l.pct > 0 ? '+' : l.pct < 0 ? '−' : '±'}{Math.abs(l.pct).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %</span></div>
                 ))}
               </div>
               <span className="sect-f">{t('str.how')}</span>
