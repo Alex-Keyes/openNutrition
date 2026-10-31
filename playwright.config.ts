@@ -32,6 +32,7 @@ export default defineConfig({
   projects: [{ name: 'chromium-mobile', use: { browserName: 'chromium' } }],
   webServer: [
     { command: 'node e2e/mock-off.mjs', url: 'http://localhost:3299/health', reuseExistingServer: false },
+    { command: 'node e2e/mock-opengym.mjs', url: 'http://localhost:3298/health', reuseExistingServer: false },
     {
       command: 'sh e2e/start-app.sh',
       url: `http://localhost:${PORT}/api/v1/health`,
@@ -41,6 +42,7 @@ export default defineConfig({
         E2E_PORT: String(PORT),
         AI_PROVIDER: 'mock',
         OFF_BASE_URL: 'http://localhost:3299',
+        OPENGYM_URL: 'http://localhost:3298',
         DSLD_ENABLED: 'false',
         USDA_ENABLED: 'false',
         UPLOAD_DIR: 'e2e/.tmp/uploads',
