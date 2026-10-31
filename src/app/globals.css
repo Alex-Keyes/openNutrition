@@ -845,3 +845,10 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
   .set-link .set-v-under { display: block; }
   .set-link:has(.set-v-under) .set-v-side { display: none; }
 }
+
+/* Strength on this diet (check-in): changes in words and colour, colour only where it matters */
+.str-up { color: var(--green-t); }
+.str-down { color: var(--red-t); }
+.str-verdict { align-items: flex-start; }
+.str-verdict > .icn { color: var(--label-2); font-size: 18px; margin-top: 1px; flex: none; }
+.str-verdict.bad > .icn { color: var(--orange-t); }

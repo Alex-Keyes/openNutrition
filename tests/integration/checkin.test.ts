@@ -77,4 +77,23 @@ describe('weekly check-in', () => {
     const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
     expect(r.json.pace).toEqual({ kgPerWeek: 0, reached: true })
   })
+
+  it('puts openGym lifts next to the diet: a slipping bench on a cut, sessions inside the burn', async () => {
+    const { opengymLinks } = await import('@/db/schema')
+    const bench = (e: number) => [{ id: '0025', key: 'bench', name: null, e1rm: e }]
+    await h.db.insert(opengymLinks).values({
+      userId: alice.id, baseUrl: 'http://127.0.0.1:9', token: 't',
+      workouts: [
+        { d: day(25), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(110) },
+        { d: day(18), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(111) },
+        { d: day(9), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(105) },
+        { d: day(2), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(106) },
+      ],
+    })
+    const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    expect(r.json.training.verdict).toBe('slipping')
+    expect(r.json.training.trends[0]).toMatchObject({ key: 'bench', before: 111, now: 106 })
+    expect(r.json.training.sessions).toBe(3) // the one 25 days ago is outside the 3 weeks
+    expect(r.json.training.kcal).toBeGreaterThan(0)
+  })
 })

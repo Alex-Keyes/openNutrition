@@ -10,6 +10,8 @@ import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import { intlLocale } from '@/i18n/locales'
+import type { MessageKey } from '@/i18n'
+import type { LiftTrend } from '@/lib/training'
 
 interface Macro {
   energy?: number
@@ -30,6 +32,7 @@ export interface CheckInState {
   ready: boolean
   due: boolean
   paused: boolean
+  training?: { sessions: number; kcal: number; trends: LiftTrend[]; verdict: 'slipping' | 'holding' | 'climbing' | null } | null
   estimate: { tdee: number; prior: number; confidence: number; basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; observed?: number } | null; points: { date: string; tdee: number; trendKg: number | null }[] }
   trendKg: number | null
   pace: { kgPerWeek: number; reached: boolean }
@@ -126,8 +129,15 @@ export default function CheckInPage() {
               {s.estimate.basis.observed !== undefined && Math.abs(s.estimate.basis.observed - s.estimate.tdee) > 0.05 * s.estimate.tdee && (
                 <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.alone')}</span><span className="lrow-s">{t('checkin.aloneSub', { from: kcal(s.estimate.prior) })}</span></span><span className="lrow-v num">{kcal(s.estimate.basis.observed)}</span></div>
               )}
+              {s.training && s.training.sessions > 0 && (
+                <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.training')}</span><span className="lrow-s">{t('checkin.trainingSub', { n: s.training.sessions, kcal: kcal(s.training.kcal) })}</span></span></div>
+              )}
               <div className="lrow"><span className="lrow-m"><span className="lrow-t">{t('checkin.burn')}</span></span><span className="lrow-v num"><b>{kcal(s.estimate.tdee)}</b></span></div>
             </Section>
+          )}
+
+          {s.training && s.training.trends.length > 0 && (
+            <StrengthCard training={s.training} pace={s.pace.reached ? 0 : (user.settings.checkIn?.kgPerWeek ?? s.pace.kgPerWeek)} onSlow={(v) => void patchCheckIn({ kgPerWeek: v })} paceLabel={paceLabel} />
           )}
 
           <Section title={t('checkin.goal')} footer={s.pace.reached ? t('checkin.reached') : undefined}>
@@ -209,5 +219,37 @@ export default function CheckInPage() {
         )}
       </Sheet>
     </>
+  )
+}
+
+/** openGym's lifts next to the diet: is strength holding on this cut? Only lifts trained in both windows. */
+function StrengthCard({ training, pace, onSlow, paceLabel }: { training: NonNullable<CheckInState['training']>; pace: number; onSlow: (kgPerWeek: number) => void; paceLabel: (kg: number) => string }) {
+  const { t, fmt } = useApp()
+  const cutting = pace < 0
+  const verdict = training.verdict
+  const line = verdict === 'slipping' ? (cutting ? t('str.slippingCut') : t('str.slipping')) : verdict === 'climbing' ? t('str.climbing') : cutting ? t('str.holdingCut') : t('str.holding')
+  // a slower pace, one step at a time and never below a quarter kilo a week
+  const slower = verdict === 'slipping' && pace < -0.25 ? Math.min(-0.25, Math.round((pace + 0.25) * 100) / 100) : null
+  return (
+    <Section title={t('str.title')} footer={t('str.how')}>
+      {training.trends.map((l) => (
+        <div key={l.id} className="lrow">
+          <span className="lrow-m">
+            <span className="lrow-t">{l.key ? t(`lift.${l.key}` as MessageKey) : l.name}</span>
+            <span className="lrow-s">{t('str.row', { before: fmt.weight(l.before), now: fmt.weight(l.now) })}</span>
+          </span>
+          <span className={'lrow-v num ' + (l.pct <= -1 ? 'str-down' : l.pct >= 1 ? 'str-up' : '')}>{l.pct > 0 ? '+' : l.pct < 0 ? '−' : '±'}{fmt.num(Math.abs(l.pct), 1)} %</span>
+        </div>
+      ))}
+      <div className={'lrow str-verdict' + (verdict === 'slipping' ? ' bad' : '')}>
+        <Icon name={verdict === 'slipping' ? 'info' : 'dumbbell'} />
+        <span className="lrow-m"><span className="lrow-s !text-[var(--label)]">{line}</span></span>
+      </div>
+      {slower !== null && (
+        <div className="px-3.5 pb-3.5">
+          <button className="btn sm" onClick={() => onSlow(slower)}>{t('str.slowTo', { pace: paceLabel(slower) })}</button>
+        </div>
+      )}
+    </Section>
   )
 }
