@@ -14,6 +14,7 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   <img src="docs/screenshots/today-dark.png" width="200" alt="Today in dark mode">
 </p>
 <p>
+  <img src="docs/screenshots/checkin-strength.png" width="200" alt="Weekly check-in: openGym lifts next to the diet, with a slower pace one tap away">
   <img src="docs/screenshots/calendar-light.png" width="200" alt="Month calendar with a ring per day">
   <img src="docs/screenshots/supplements-light.png" width="200" alt="Supplements: due today, stack, history">
   <img src="docs/screenshots/rings-light.png" width="200" alt="Choose up to four rings and their colours">
