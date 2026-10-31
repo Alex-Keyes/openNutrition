@@ -17,6 +17,7 @@ interface Progress {
   passkey: boolean
   reminder: boolean
   imported: boolean
+  opengym?: 'linked' | 'available' | null
 }
 
 export function GettingStarted() {
@@ -27,6 +28,8 @@ export function GettingStarted() {
   const p = r.data
   const steps: { key: string; done: boolean; href: string; icon: string }[] = [
     { key: 'meal', done: p.logged, href: '/add', icon: 'magnifier' },
+    // the sister app first among the setup steps: it fills weigh-ins, training days and the plan
+    ...(p.opengym ? [{ key: 'opengym', done: p.opengym === 'linked', href: '/settings/data', icon: 'dumbbell' }] : []),
     { key: 'weight', done: p.weighedIn, href: '/stats', icon: 'scale' },
     { key: 'passkey', done: p.passkey, href: '/settings/account', icon: 'key' },
     { key: 'reminder', done: p.reminder, href: '/settings/drinks', icon: 'bell' },

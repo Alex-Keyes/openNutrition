@@ -1229,6 +1229,8 @@ const es: Record<MessageKey, string> = {
   'pmeals.lift': "Día de entreno: una de ellas poco después de entrenar.",
   'train.kcal': "unas {kcal}",
   'train.kcalTitle': "Coste aproximado de la sesión. Ya forma parte de lo que gastas, así que no se suma a tu objetivo.",
+  'start.opengym': "Conecta openGym",
+  'start.opengym.sub': "Pesajes, días de entreno y tus levantamientos llegan solos",
 }
 
 export default es

@@ -1228,6 +1228,8 @@ const en = {
   'pmeals.lift': "Lift day: make one of them soon after training.",
   'train.kcal': "about {kcal}",
   'train.kcalTitle': "Rough cost of the session. It is already part of what you burn, so it is not added to your target.",
+  'start.opengym': "Link openGym",
+  'start.opengym.sub': "Weigh-ins, training days and your lifts come over by themselves",
 } as const
 
 export type MessageKey = keyof typeof en
