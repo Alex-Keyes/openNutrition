@@ -28,10 +28,10 @@ function state() {
     workouts.push({ d: iso(n), name: ['Push', 'Pull', 'Legs'][kind], start: at(n, 17), end: at(n, 17) + 62 * 60_000, prs: n === 0 ? ['0043'] : [], entries })
   }
   const bodyweight = []
-  for (let n = -34; n <= -1; n += 2) bodyweight.push({ d: iso(n), w: Math.round((78.4 + n * 0.03) * 10) / 10 })
+  for (let n = -34; n <= -1; n += 2) bodyweight.push({ d: iso(n), w: Math.round((68.6 + n * 0.035) * 10) / 10 })
   return {
     unit: 'kg',
-    targetW: 75,
+    targetW: 65,
     workouts,
     bodyweight,
     customEx: [{ id: 'c-landmine', name: 'Landmine press' }],

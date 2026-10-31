@@ -1209,7 +1209,7 @@ const en = {
   'str.holdingCut': "Strength is holding while the weight comes off. That is exactly the goal.",
   'str.holding': "Strength is holding steady.",
   'str.climbing': "Your lifts are going up. Whatever is on your plate, it works.",
-  'str.slowTo': "Slow to {pace}",
+  'str.slowTo': "Slower pace: {pace}",
   'lift.bench': "Bench press",
   'lift.squat': "Back squat",
   'lift.deadlift': "Deadlift",

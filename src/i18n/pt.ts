@@ -1210,7 +1210,7 @@ const pt: Record<MessageKey, string> = {
   'str.holdingCut': "A força aguenta enquanto o peso desce. É mesmo esse o objetivo.",
   'str.holding': "A força mantém-se.",
   'str.climbing': "As tuas cargas estão a subir. O que está no prato funciona.",
-  'str.slowTo': "Abrandar para {pace}",
+  'str.slowTo': "Mais devagar: {pace}",
   'lift.bench': "Supino",
   'lift.squat': "Agachamento",
   'lift.deadlift': "Peso morto",

@@ -37,6 +37,6 @@ test('pair openGym, see training on Today and strength in the check-in', async (
   await expect(page.locator('.lrow', { hasText: 'Bench press' })).toContainText('−')
   await expect(page.getByText('Training in openGym')).toBeVisible()
   await expect(page.getByText(/slipping on this cut/)).toBeVisible()
-  await page.getByRole('button', { name: /^Slow to/ }).click()
-  await expect(page.getByRole('button', { name: /^Slow to/ })).toHaveCount(0)
+  await page.getByRole('button', { name: /^Slower pace/ }).click()
+  await expect(page.getByRole('button', { name: /^Slower pace/ })).toHaveCount(0)
 })

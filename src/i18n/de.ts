@@ -1210,7 +1210,7 @@ const de: Record<MessageKey, string> = {
   'str.holdingCut': "Die Kraft hält, während das Gewicht runtergeht. Genau so soll es sein.",
   'str.holding': "Die Kraft hält sich.",
   'str.climbing': "Deine Lifts gehen hoch. Was auch immer auf deinem Teller liegt, es funktioniert.",
-  'str.slowTo': "Auf {pace} verlangsamen",
+  'str.slowTo': "Langsamer: {pace}",
   'lift.bench': "Bankdrücken",
   'lift.squat': "Kniebeuge",
   'lift.deadlift': "Kreuzheben",
