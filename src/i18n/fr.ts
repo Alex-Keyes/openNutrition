@@ -1231,6 +1231,8 @@ const fr: Record<MessageKey, string> = {
   'train.kcalTitle': "Coût approximatif de la séance. Il fait déjà partie de ta dépense, donc il ne s'ajoute pas à ton objectif.",
   'start.opengym': "Relier openGym",
   'start.opengym.sub': "Pesées, jours d'entraînement et charges arrivent tout seuls",
+  'train.plannedAt': "{name} aujourd'hui, d'habitude vers {time}",
+  'train.fuel': "Des glucides 1 à 2 h avant aident la séance",
 }
 
 export default fr

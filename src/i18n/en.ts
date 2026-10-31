@@ -1230,6 +1230,8 @@ const en = {
   'train.kcalTitle': "Rough cost of the session. It is already part of what you burn, so it is not added to your target.",
   'start.opengym': "Link openGym",
   'start.opengym.sub': "Weigh-ins, training days and your lifts come over by themselves",
+  'train.plannedAt': "{name} today, usually around {time}",
+  'train.fuel': "Carbs 1 to 2 h before help the session",
 } as const
 
 export type MessageKey = keyof typeof en

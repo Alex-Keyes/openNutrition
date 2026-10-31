@@ -30,7 +30,7 @@ import type { Day, Entry, Food, StackItem, Targets, Totals } from '@/lib/client/
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
-import { proteinFeedings, sessionKcal } from '@/lib/training'
+import { proteinFeedings, sessionKcal, usualStartMinutes } from '@/lib/training'
 
 /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
 async function logAgain(e: Entry) {
@@ -816,7 +816,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
 
 interface Training {
   linked: boolean
-  workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number; volumeKg?: number }[]
+  workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number; volumeKg?: number; endMs?: number }[]
   plan: Record<string, string>
 }
 
@@ -896,11 +896,13 @@ function WeekPill({ today }: { today: string }) {
 /** What openGym says about this day: the workout done, the one planned, or a rest day. */
 function TrainingChip({ date, weightKg }: { date: string; weightKg: number | null }) {
   const { t, fmt } = useApp()
-  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${date}&to=${date}`)
+  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${addDays(date, -28)}&to=${date}`)
   if (!r.data?.linked) return null
   const done = r.data.workouts.filter((w) => w.d === date)
   const planned = r.data.plan[date]
   if (!done.length && !planned) return null
+  // only today: "usually around 17:00" and the fuel hint make no sense for next Thursday
+  const usual = date === localISO() ? usualStart(r.data.workouts, fmt) : null
   return (
     <>
       {done.map((w, i) => {
@@ -916,9 +918,10 @@ function TrainingChip({ date, weightKg }: { date: string; weightKg: number | nul
       })}
       {!done.length && planned && (
         <span className={'train-chip' + (planned === 'rest' ? ' rest' : '')}>
-          <Icon name={planned === 'rest' ? 'moon' : 'dumbbell'} /> {planned === 'rest' ? t('train.rest') : t('train.planned', { name: planned })}
+          <Icon name={planned === 'rest' ? 'moon' : 'dumbbell'} /> {planned === 'rest' ? t('train.rest') : usual ? t('train.plannedAt', { name: planned, time: usual }) : t('train.planned', { name: planned })}
         </span>
       )}
+      {!done.length && planned && planned !== 'rest' && usual && <span className="train-chip"><Icon name="clock2" /> {t('train.fuel')}</span>}
     </>
   )
 }
@@ -929,7 +932,7 @@ function TrainingChip({ date, weightKg }: { date: string; weightKg: number | nul
  */
 function ProteinMeals({ day, weightKg, target, date }: { day: Day; weightKg: number | null; target?: number; date: string }) {
   const { t, fmt, user } = useApp()
-  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${date}&to=${date}`)
+  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${addDays(date, -28)}&to=${date}`)
   const meals = day.meals.filter((m) => m.entries.length)
   if (!meals.length || (!weightKg && !target)) return null
   const f = proteinFeedings(day.meals.map((m) => m.subtotal.totals.protein ?? 0), weightKg, target, user.settings.mealSlots.length)
@@ -946,4 +949,10 @@ function ProteinMeals({ day, weightKg, target, date }: { day: Day; weightKg: num
       <p className="small dim">{t('pmeals.per', { g: fmt.num(f.per) })}{lifted && f.count < f.goal ? ` ${t('pmeals.lift')}` : ''}</p>
     </div>
   )
+}
+
+/** The usual start time (lib/training) as a local clock time. */
+function usualStart(workouts: Training['workouts'], fmt: { time: (d: Date) => string }): string | null {
+  const m = usualStartMinutes(workouts)
+  return m === null ? null : fmt.time(new Date(2000, 0, 1, Math.floor(m / 60), m % 60))
 }

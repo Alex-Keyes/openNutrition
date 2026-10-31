@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { e1rm, liftTrends, proteinFeedings, sessionKcal, strengthVerdict, type WorkoutLike } from '@/lib/training'
+import { e1rm, liftTrends, proteinFeedings, sessionKcal, strengthVerdict, usualStartMinutes, type WorkoutLike } from '@/lib/training'
 
 describe('training maths', () => {
   it('estimates a one-rep max like openGym and refuses high reps', () => {
@@ -40,5 +40,14 @@ describe('training maths', () => {
     expect(proteinFeedings([40], null, 160).per).toBe(40)
     expect(proteinFeedings([40], null).per).toBe(25)
     expect(proteinFeedings([], 70, undefined, 3).goal).toBe(3)
+  })
+
+  it('finds the usual training time, or none without a habit', () => {
+    const end = (h: number, m: number) => new Date(2026, 9, 1, h, m).getTime()
+    const at = (h: number, m = 0) => ({ endMs: end(h, m), minutes: 60 })
+    expect(usualStartMinutes([at(18), at(18, 10), at(19), at(18, 20)])).toBe(17 * 60 + 15)
+    expect(usualStartMinutes([at(18), at(19)])).toBeNull()
+    expect(usualStartMinutes([at(8), at(8), at(20), at(20)])).toBeNull()
+    expect(usualStartMinutes([at(18), { endMs: undefined, minutes: 60 }, at(18), at(18)])).toBe(17 * 60)
   })
 })

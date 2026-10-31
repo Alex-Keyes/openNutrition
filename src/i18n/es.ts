@@ -1231,6 +1231,8 @@ const es: Record<MessageKey, string> = {
   'train.kcalTitle': "Coste aproximado de la sesión. Ya forma parte de lo que gastas, así que no se suma a tu objetivo.",
   'start.opengym': "Conecta openGym",
   'start.opengym.sub': "Pesajes, días de entreno y tus levantamientos llegan solos",
+  'train.plannedAt': "{name} hoy, normalmente hacia las {time}",
+  'train.fuel': "Carbohidratos 1 a 2 h antes ayudan a la sesión",
 }
 
 export default es
