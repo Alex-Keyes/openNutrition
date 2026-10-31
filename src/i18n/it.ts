@@ -1223,6 +1223,12 @@ const it: Record<MessageKey, string> = {
   'lift.dbIncline': "Panca inclinata con manubri",
   'lift.legPress': "Leg press",
   'lift.hipThrust': "Hip thrust",
+  'pmeals.title': "Pasti proteici",
+  'pmeals.count': "{n} su {goal}",
+  'pmeals.per': "Un pasto conta da {g} g. Distribuite nella giornata, le proteine costruiscono più di una cena abbondante.",
+  'pmeals.lift': "Giorno di allenamento: uno di questi poco dopo la sessione.",
+  'train.kcal': "circa {kcal}",
+  'train.kcalTitle': "Costo approssimativo della sessione. È già parte di ciò che bruci, quindi non si aggiunge all'obiettivo.",
 }
 
 export default it

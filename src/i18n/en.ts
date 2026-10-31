@@ -1222,6 +1222,12 @@ const en = {
   'lift.dbIncline': "Incline dumbbell press",
   'lift.legPress': "Leg press",
   'lift.hipThrust': "Hip thrust",
+  'pmeals.title': "Protein meals",
+  'pmeals.count': "{n} of {goal}",
+  'pmeals.per': "A meal counts from {g} g. Spread over the day, protein builds more than one big dinner.",
+  'pmeals.lift': "Lift day: make one of them soon after training.",
+  'train.kcal': "about {kcal}",
+  'train.kcalTitle': "Rough cost of the session. It is already part of what you burn, so it is not added to your target.",
 } as const
 
 export type MessageKey = keyof typeof en

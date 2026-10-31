@@ -30,6 +30,7 @@ import type { Day, Entry, Food, StackItem, Targets, Totals } from '@/lib/client/
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
+import { proteinFeedings, sessionKcal } from '@/lib/training'
 
 /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
 async function logAgain(e: Entry) {
@@ -59,6 +60,9 @@ export default function TodayPage() {
   const day = useApi<Day>(`/api/v1/diary/${date}`)
   const targets = useApi<{ current: Targets | null; day?: { training: boolean | null; delta: number } }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
+  // the latest weigh-in up to this day: protein per meal (0.4 g/kg) and a session's rough cost
+  const weights = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(date, -90)}&to=${date}`)
+  const lastKg = weights.data?.items.length ? weights.data.items[weights.data.items.length - 1].weightKg : null
   // the home-screen shortcut "Glass of water" opens /?water=250: log it once, then drop the query
   const shortcutMl = Number(params.get('water')) || 0
   const shortcutDone = useRef(false)
@@ -190,25 +194,22 @@ export default function TodayPage() {
         </div>
       </header>
 
-      {(planned || canPlan) && (
-        <div className="train-chips">
-          {planned && <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>}
-          {canPlan && <button className="train-chip" onClick={() => setPlanOpen(true)}><Icon name="sparkles" /> {t('autoplan.chip')}</button>}
-          {planned && <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>}
-        </div>
-      )}
-      <PlanDaySheet key={date} open={planOpen} onClose={() => setPlanOpen(false)} date={date} />
-      <TrainingChip date={date} />
       {date === today && <CheckInPill today={today} />}
-      {date === today && <WeekPill today={today} />}
-      {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (
-        <div className={'train-chips'}>
+      {/* one wrapping row of day chips instead of a stack of rows (design-taste app-screens §12) */}
+      <div className="train-chips">
+        {planned && <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>}
+        {canPlan && <button className="train-chip" onClick={() => setPlanOpen(true)}><Icon name="sparkles" /> {t('autoplan.chip')}</button>}
+        {planned && <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>}
+        <TrainingChip date={date} weightKg={lastKg} />
+        {date === today && <WeekPill today={today} />}
+        {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (
           <span className={'train-chip' + (targets.data.day.training ? ' done' : ' rest')}>
             <Icon name={targets.data.day.training ? 'dumbbell' : 'moon'} />
             {targets.data.day.training ? t('dayT.pillTrain', { kcal: fmt.num(targets.data.day.delta) }) : t('dayT.pillRest', { kcal: fmt.num(-targets.data.day.delta) })}
           </span>
-        </div>
-      )}
+        )}
+      </div>
+      <PlanDaySheet key={date} open={planOpen} onClose={() => setPlanOpen(false)} date={date} />
       <WeekStrip date={date} today={today} onPick={setDate} />
       <Tip id="swipe-day" icon="sparkles">{t('tip.swipeDay')}</Tip>
 
@@ -232,6 +233,7 @@ export default function TodayPage() {
           )}
         </h2>
         {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} doses={doses} water={day.data?.drinks.ml ?? 0} />}
+        {day.data && <ProteinMeals day={day.data} weightKg={lastKg} target={tg?.protein} date={date} />}
         {!tg && totals && (
           <Link href="/settings/targets" className="btn tinted sm mt-3">
             <Icon name="target" /> {t('dash.setGoals')}
@@ -814,7 +816,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
 
 interface Training {
   linked: boolean
-  workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number }[]
+  workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number; volumeKg?: number }[]
   plan: Record<string, string>
 }
 
@@ -885,36 +887,63 @@ function WeekPill({ today }: { today: string }) {
   if (!b) return null
   const v = `${fmt.energyNum(Math.abs(b.kcal))} ${fmt.energyUnit}`
   return (
-    <div className="train-chips">
-      <Link href="/stats" className={'train-chip' + (Math.abs(b.kcal) <= 100 ? ' done' : '')}>
-        <Icon name="calendar" /> {Math.abs(b.kcal) <= 100 ? t('week.onTarget') : b.kcal < 0 ? t('week.under', { v }) : t('week.over', { v })}
-      </Link>
-    </div>
+    <Link href="/stats" className={'train-chip' + (Math.abs(b.kcal) <= 100 ? ' done' : '')}>
+      <Icon name="calendar" /> {Math.abs(b.kcal) <= 100 ? t('week.onTarget') : b.kcal < 0 ? t('week.under', { v }) : t('week.over', { v })}
+    </Link>
   )
 }
 
 /** What openGym says about this day: the workout done, the one planned, or a rest day. */
-function TrainingChip({ date }: { date: string }) {
-  const { t } = useApp()
+function TrainingChip({ date, weightKg }: { date: string; weightKg: number | null }) {
+  const { t, fmt } = useApp()
   const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${date}&to=${date}`)
   if (!r.data?.linked) return null
   const done = r.data.workouts.filter((w) => w.d === date)
   const planned = r.data.plan[date]
   if (!done.length && !planned) return null
   return (
-    <div className="train-chips">
-      {done.map((w, i) => (
-        <span key={i} className="train-chip done">
-          <Icon name="dumbbell" /> {w.name}
-          {w.minutes ? ` · ${w.minutes} min` : ''}
-          {w.prs ? ` · ${t('train.prs', { n: w.prs })}` : ''}
-        </span>
-      ))}
+    <>
+      {done.map((w, i) => {
+        const kcal = sessionKcal(w.minutes, weightKg)
+        return (
+          <span key={i} className="train-chip done" title={kcal ? t('train.kcalTitle') : undefined}>
+            <Icon name="dumbbell" /> {w.name}
+            {w.minutes ? ` · ${w.minutes} min` : ''}
+            {kcal ? ` · ${t('train.kcal', { kcal: `${fmt.energyNum(kcal)} ${fmt.energyUnit}` })}` : ''}
+            {w.prs ? ` · ${t('train.prs', { n: w.prs })}` : ''}
+          </span>
+        )
+      })}
       {!done.length && planned && (
         <span className={'train-chip' + (planned === 'rest' ? ' rest' : '')}>
           <Icon name={planned === 'rest' ? 'moon' : 'dumbbell'} /> {planned === 'rest' ? t('train.rest') : t('train.planned', { name: planned })}
         </span>
       )}
+    </>
+  )
+}
+
+/**
+ * Protein meals: how many meals brought at least 0.4 g per kg (at least 20 g), out of four. Spreading
+ * protein beats one big dinner for people who train (Schoenfeld & Aragon 2018). A nudge, not a rule.
+ */
+function ProteinMeals({ day, weightKg, target, date }: { day: Day; weightKg: number | null; target?: number; date: string }) {
+  const { t, fmt, user } = useApp()
+  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${date}&to=${date}`)
+  const meals = day.meals.filter((m) => m.entries.length)
+  if (!meals.length || (!weightKg && !target)) return null
+  const f = proteinFeedings(day.meals.map((m) => m.subtotal.totals.protein ?? 0), weightKg, target, user.settings.mealSlots.length)
+  const lifted = !!r.data?.workouts.some((w) => w.d === date)
+  return (
+    <div className="pmeals" role="group" aria-label={`${t('pmeals.title')}: ${t('pmeals.count', { n: Math.min(f.count, f.goal), goal: f.goal })}`}>
+      <div className="pmeals-h">
+        <span>{t('pmeals.title')}</span>
+        <span className="pmeals-dots" aria-hidden="true">
+          {Array.from({ length: f.goal }, (_, i) => <i key={i} className={i < f.count ? 'on' : undefined} />)}
+        </span>
+        <span className="num muted">{t('pmeals.count', { n: Math.min(f.count, f.goal), goal: f.goal })}</span>
+      </div>
+      <p className="small dim">{t('pmeals.per', { g: fmt.num(f.per) })}{lifted && f.count < f.goal ? ` ${t('pmeals.lift')}` : ''}</p>
     </div>
   )
 }

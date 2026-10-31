@@ -1223,6 +1223,12 @@ const es: Record<MessageKey, string> = {
   'lift.dbIncline': "Press inclinado con mancuernas",
   'lift.legPress': "Prensa de piernas",
   'lift.hipThrust': "Hip thrust",
+  'pmeals.title': "Comidas con proteína",
+  'pmeals.count': "{n} de {goal}",
+  'pmeals.per': "Una comida cuenta desde {g} g. Repartida en el día, la proteína construye más que una gran cena.",
+  'pmeals.lift': "Día de entreno: una de ellas poco después de entrenar.",
+  'train.kcal': "unas {kcal}",
+  'train.kcalTitle': "Coste aproximado de la sesión. Ya forma parte de lo que gastas, así que no se suma a tu objetivo.",
 }
 
 export default es

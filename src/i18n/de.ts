@@ -1223,6 +1223,12 @@ const de: Record<MessageKey, string> = {
   'lift.dbIncline': "Schrägbankdrücken mit Kurzhanteln",
   'lift.legPress': "Beinpresse",
   'lift.hipThrust': "Hip Thrust",
+  'pmeals.title': "Protein-Mahlzeiten",
+  'pmeals.count': "{n} von {goal}",
+  'pmeals.per': "Eine Mahlzeit zählt ab {g} g. Über den Tag verteilt bringt Protein mehr als ein grosses Abendessen.",
+  'pmeals.lift': "Trainingstag: eine davon bald nach dem Training.",
+  'train.kcal': "etwa {kcal}",
+  'train.kcalTitle': "Grobe Kosten der Einheit. Sie stecken schon in deinem Verbrauch und kommen nicht aufs Ziel obendrauf.",
 }
 
 export default de

@@ -1223,6 +1223,12 @@ const fr: Record<MessageKey, string> = {
   'lift.dbIncline': "Développé incliné haltères",
   'lift.legPress': "Presse à cuisses",
   'lift.hipThrust': "Hip thrust",
+  'pmeals.title': "Repas protéinés",
+  'pmeals.count': "{n} sur {goal}",
+  'pmeals.per': "Un repas compte à partir de {g} g. Réparties sur la journée, les protéines construisent plus qu'un gros dîner.",
+  'pmeals.lift': "Jour d'entraînement : un de ces repas peu après la séance.",
+  'train.kcal': "environ {kcal}",
+  'train.kcalTitle': "Coût approximatif de la séance. Il fait déjà partie de ta dépense, donc il ne s'ajoute pas à ton objectif.",
 }
 
 export default fr
