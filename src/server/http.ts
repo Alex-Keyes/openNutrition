@@ -51,6 +51,63 @@ export function route<C = unknown>(fn: Handler<C>): Handler<C> {
 }
 
 /**
+ * The browser origins allowed on the integration routes: INTEGRATION_ORIGINS (comma separated),
+ * else the origin of OPENGYM_URL. Anything that is not a plain http(s) origin is dropped, and "*"
+ * never counts: those requests carry a bearer token.
+ */
+export function integrationOrigins(): Set<string> {
+  const c = config()
+  const raw = c.INTEGRATION_ORIGINS?.trim() ? c.INTEGRATION_ORIGINS : (c.OPENGYM_URL ?? '')
+  const out = new Set<string>()
+  for (const part of raw.split(',')) {
+    const s = part.trim()
+    if (!s || s === '*') continue
+    try {
+      const u = new URL(s.includes('://') ? s : 'https://' + s)
+      if (u.protocol === 'https:' || u.protocol === 'http:') out.add(u.origin)
+    } catch {
+      /* not an origin */
+    }
+  }
+  return out
+}
+
+function withCors(req: Request, res: Response): Response {
+  const origin = req.headers.get('origin')
+  const headers = new Headers(res.headers)
+  headers.append('vary', 'Origin')
+  if (origin && integrationOrigins().has(origin)) {
+    headers.set('access-control-allow-origin', origin)
+    headers.set('access-control-allow-headers', 'Authorization, Content-Type')
+    headers.set('access-control-allow-methods', 'GET, POST, OPTIONS')
+    headers.set('access-control-max-age', '600')
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+}
+
+/**
+ * A route another app's web page may call from its own origin (openGym reading the summary or
+ * redeeming a pairing code). It answers with CORS headers for the allowed origins only, without
+ * Allow-Credentials, so a browser never sends or reads a session cookie through it. These routes
+ * authenticate by bearer token or pairing code, so there is no cookie to protect and the
+ * same-origin check of route() does not apply.
+ */
+export function corsRoute<C = unknown>(fn: Handler<C>): Handler<C> {
+  return async (req, ctx) => {
+    let res: Response
+    try {
+      res = await fn(req, ctx)
+    } catch (e) {
+      res = errorResponse(e)
+    }
+    return withCors(req, res)
+  }
+}
+
+/** The OPTIONS preflight for a corsRoute. */
+export const corsPreflight = corsRoute(async () => new Response(null, { status: 204 }))
+
+/**
  * Cookie-authenticated writes must come from our own origin. SameSite=Lax already stops most
  * cross-site POSTs; this closes the rest. Requests with a bearer token are exempt because they
  * do not ride on ambient cookies.

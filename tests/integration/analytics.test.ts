@@ -123,7 +123,7 @@ describe('integration tokens (future openGym link)', () => {
     expect(s.json.days.map((d: { date: string }) => d.date)).toEqual(['2026-10-05', '2026-10-06', '2026-10-08'])
     expect(s.json.days[1].complete).toBe(false)
     expect(s.json.bodyWeights.length).toBe(2)
-    expect(JSON.stringify(s.json)).not.toContain('Meal') // no individual foods
+    expect(JSON.stringify(s.json)).not.toContain('"Meal"') // no individual foods (proteinMeals is a count)
 
     expect((await call(me, 'GET', '/x', { headers: auth })).status).toBe(403)
     expect((await call(createToken, 'POST', '/x', { headers: auth, body: { name: 'escalate', scopes: ['summary:read'] } })).status).toBe(403)

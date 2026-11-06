@@ -870,6 +870,7 @@ function DataPage() {
       </Section>
       <CoachShare />
       <Section title={t('settings.tokens')} footer={t('settings.tokensHint')}>
+        <LinkOpenGym />
         {tokens.data?.items.map((k) => (
           <div key={k.id} className="lrow">
             <span className="lrow-i" style={{ '--tint': 'var(--grey)' } as React.CSSProperties}><Icon name="key" /></span>
@@ -899,6 +900,91 @@ function DataPage() {
               setNewToken(r.token)
               invalidate('/api/v1/me/tokens')
             }}>{t('settings.newToken')}</button>
+          </>
+        )}
+      </Sheet>
+    </>
+  )
+}
+
+/**
+ * "Link openGym": a short code openGym redeems for a summary:read token (POST
+ * /api/v1/integration/pair/redeem), so nobody copies a token by hand. The sheet shows the address
+ * and the code big, counts the ten minutes down and says "Linked" once openGym used it.
+ */
+function LinkOpenGym() {
+  const { t } = useApp()
+  const [open, setOpen] = useState(false)
+  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null)
+  const [linked, setLinked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(0)
+  const make = async () => {
+    setBusy(true)
+    try {
+      setLinked(false)
+      setCode(await api<{ code: string; expiresAt: string }>('/api/v1/integration/pair', { method: 'POST' }))
+      setNow(Date.now())
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const left = code ? Math.max(0, Date.parse(code.expiresAt) - now) : 0
+  const waiting = open && !!code && !linked && left > 0
+  useEffect(() => {
+    if (!waiting) return
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    // openGym redeems it from the other device: look every few seconds
+    const poll = setInterval(async () => {
+      const r = await api<{ state: string }>('/api/v1/integration/pair').catch(() => null)
+      if (r?.state === 'used') {
+        setLinked(true)
+        invalidate('/api/v1/me/tokens')
+      }
+    }, 3000)
+    return () => {
+      clearInterval(tick)
+      clearInterval(poll)
+    }
+  }, [waiting])
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const mmss = `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')}`
+  return (
+    <>
+      <Row icon="dumbbell" tint="var(--acc)" title={t('pair.row')} subtitle={t('pair.rowSub')} chevron onClick={() => { setOpen(true); if (!code || left <= 0 || linked) void make() }} />
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('pair.row')}>
+        {linked ? (
+          <div className="pair-done" role="status">
+            <Icon name="checkCircle" />
+            <p>{t('pair.done')}</p>
+          </div>
+        ) : (
+          <>
+            <p className="small muted mb-4">{t('pair.steps')}</p>
+            <div className="pair-box">
+              <span className="pair-l">{t('pair.address')}</span>
+              <button className="pair-addr" onClick={() => navigator.clipboard?.writeText(origin).then(() => toast(t('common.copy')))}>
+                {origin.replace(/^https?:\/\//, '')} <Icon name="copy" />
+              </button>
+              <span className="pair-l mt-3">{t('pair.code')}</span>
+              {code && left > 0 ? (
+                <>
+                  <span className="pair-code num" aria-live="polite" aria-label={code.code.split('').join(' ')}>{code.code.slice(0, 4)}<span aria-hidden="true">&thinsp;</span>{code.code.slice(4)}</span>
+                  <span className="small muted num">{t('pair.valid', { time: mmss })}</span>
+                </>
+              ) : (
+                <span className="pair-code pair-code-off" aria-hidden="true">{busy ? '········' : '–'}</span>
+              )}
+            </div>
+            {code && left <= 0 && !busy && (
+              <>
+                <p className="small muted mt-3">{t('pair.expired')}</p>
+                <button className="btn tinted mt-2" onClick={() => void make()}>{t('pair.new')}</button>
+              </>
+            )}
+            <p className="small muted mt-4">{t('pair.scope')}</p>
           </>
         )}
       </Sheet>

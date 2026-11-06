@@ -864,3 +864,17 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .pmeals-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface-3); }
 .pmeals-dots i.on { background: var(--protein); }
 .pmeals p { margin-top: 3px; }
+
+/* Link openGym: the address and the pairing code, read across the room from the other phone */
+.pair-box { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 16px; border-radius: var(--r-card); background: var(--surface); text-align: center; }
+.pair-l { font-size: 13px; font-weight: 600; color: var(--label-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.pair-addr { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); font-size: 17px; font-weight: 500; color: var(--label); }
+.pair-addr svg { width: 16px; height: 16px; color: var(--label-2); }
+.pair-code { font: 700 40px/1.1 ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: 0.08em; color: var(--label); margin: 4px 0 2px; }
+.pair-code-off { color: var(--label-3, var(--label-2)); }
+.pair-done { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 28px 16px; text-align: center; font-size: 17px; }
+.pair-done svg { width: 44px; height: 44px; color: var(--acc); }
+@media (prefers-reduced-motion: no-preference) {
+  .pair-done svg { animation: pair-pop 320ms var(--ease, cubic-bezier(0.32, 0.72, 0, 1)); }
+  @keyframes pair-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+}

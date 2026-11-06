@@ -25,6 +25,9 @@ const schema = z.object({
 
   /** openGym server to suggest when linking body weight; otherwise guessed from APP_URL (gym.<domain>). */
   OPENGYM_URL: z.string().optional(),
+  /** Browser origins allowed to call the integration routes (summary, pairing redeem), comma
+   * separated, e.g. the openGym web app. Defaults to the origin of OPENGYM_URL. Never "*". */
+  INTEGRATION_ORIGINS: z.string().optional(),
 
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),

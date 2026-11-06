@@ -1,4 +1,4 @@
-# Future openGym integration
+# openGym integration
 
 openNutrition and openGym stay separate applications with separate databases and deployments. Neither reads
 the other's database. They may talk later through documented, versioned HTTP APIs with explicit user consent.
@@ -29,10 +29,74 @@ the other's database. They may talk later through documented, versioned HTTP API
 Only logged days appear. `complete: false` means at least one entry lacked energy, so the value is a lower
 bound. No food names, photos or supplement details are exposed.
 
+### Additive fields (v1 stays v1)
+
+- `days[].proteinMeals` (integer 0 to 12): the meals that day (drinks left out) that reached the protein-meal
+  threshold, the same count as the dots on Today: 0.4 g per kg of the latest weigh-in in the 90 days before
+  that day, at least 20 g; without a weight a quarter of that day's protein target. The field is **left out**
+  (never `null`) when neither is known, so a client never reads "no weight" as "no protein meals".
+- `fasting` (top level), only while the fasting timer is on, left out otherwise:
+
+```json
+"fasting": {
+  "enabled": true, "goalHours": 16,
+  "startedAt": "2026-11-03T20:00:00.000Z",
+  "last": { "start": "2026-11-02T20:00:00.000Z", "end": "2026-11-03T12:00:00.000Z" },
+  "window": { "opensAt": "2026-11-03T12:00:00.000Z", "closesAt": "2026-11-03T20:00:00.000Z" }
+}
+```
+
+  `startedAt` is the running fast (`null` when none runs), `last` the most recent finished one (or `null`).
+  `window` is only sent while no fast runs and the goal is under 24 hours: the end of the last fast plus
+  `24 - goalHours` hours.
+
+## Linking openGym with a code
+
+openGym (1.4.5 and later, `frontend/src/lib/sister-nutrition.js`; contract in openGym's
+`docs/dev/SISTER_APPS.md`) reads the summary above. Instead of copying a token:
+
+1. openNutrition, Settings → Your data → Connected apps → **Link openGym** calls
+   `POST /api/v1/integration/pair` (session only) and shows the answer `{ code, expiresAt, scopes }`: 8
+   characters from `ABCDEFGHJKLMNPQRSTUVWXYZ23456789`, valid 10 minutes, single use, scope `summary:read`,
+   stored as SHA-256 in `pair_codes` (migration 0016). A new code replaces the person's unused one.
+   `GET /api/v1/integration/pair` answers `{ state: none | waiting | used | expired }` for the latest code,
+   so the sheet says "Linked" by itself.
+2. openGym, Settings → Integrations → Sister apps → openNutrition, takes the address and the code and sends
+
+   ```http
+   POST /api/v1/integration/pair/redeem
+   Content-Type: application/json
+
+   { "code": "GYM12345", "app": "opengym", "scopes": ["summary:read"] }
+   ```
+
+   Spaces and dashes are ignored, case too. A valid code answers `200 { "token": "on_…", "scopes": ["summary:read"] }`
+   and creates an `api_tokens` row named "openGym" (listed under Connected apps, revocable). A wrong, used
+   or expired code answers **401**; asking for scopes the code does not carry answers **400** and leaves the
+   code usable. The route is public and rate limited per address (10 tries per 15 minutes).
+3. openGym reads the summary with that token. Pasting a token from "Create token" still works the same.
+
+## CORS
+
+The openGym phone apps call from native code, no CORS involved. The openGym **web** app runs on its own origin,
+so `GET /api/v1/integration/summary` and `POST /api/v1/integration/pair/redeem` (and their `OPTIONS`
+preflight) answer with
+
+```
+Access-Control-Allow-Origin: <the request's Origin, when it is on the allow-list>
+Access-Control-Allow-Headers: Authorization, Content-Type
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Max-Age: 600
+Vary: Origin
+```
+
+The allow-list is `INTEGRATION_ORIGINS` (comma separated origins), else the origin of `OPENGYM_URL`. `*` is
+ignored, and there is no `Allow-Credentials`: a browser never sends or reads a session cookie through these
+routes. Errors carry the headers too, so openGym can tell "revoked" (401) from "unreachable".
+
 ## Possible flows
 
-1. **openGym reads nutrition** (first step): the user creates a token in openNutrition and pastes it into
-   openGym (or approves an OAuth-style flow later). openGym shows protein and energy next to training load,
+1. **openGym reads nutrition** (built, see above): a pairing code or a pasted token. openGym shows protein and energy next to training load,
    and can use body weight for bodyweight exercises. Revoking the token ends access.
 2. **openNutrition reads training summaries**: the mirror image, with openGym exposing a
    `workout.summary.v1` (date, duration, volume, estimated energy) behind its own scoped token. openNutrition

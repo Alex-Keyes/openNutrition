@@ -159,6 +159,26 @@ export const apiTokens = pgTable(
   (t) => [index('api_tokens_user_idx').on(t.userId)],
 )
 
+/**
+ * Short pairing codes for linking another app (openGym) without copying a token by hand:
+ * shown once in Settings, valid ten minutes, single use, stored hashed. Redeeming one creates an
+ * api_tokens row with the code's scopes.
+ */
+export const pairCodes = pgTable(
+  'pair_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull().unique(),
+    scopes: jsonb('scopes').$type<string[]>().notNull(),
+    expiresAt: ts('expires_at').notNull(),
+    usedAt: ts('used_at'),
+    tokenId: uuid('token_id').references(() => apiTokens.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('pair_codes_user_idx').on(t.userId)],
+)
+
 export interface MacroTargets {
   energy?: number
   protein?: number

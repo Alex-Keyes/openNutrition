@@ -2,18 +2,20 @@
 // access token with explicit scopes, created by the user in Settings. Tokens are shown once
 // and stored hashed. See docs/integration-opengym.md for the contract.
 
-import { and, desc, eq, gte, isNull, lte } from 'drizzle-orm'
+import { randomInt } from 'node:crypto'
+import { and, asc, desc, eq, gt, gte, isNull, lt, lte, ne, or } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { apiTokens, checkIns, dayNotes, diaryEntries } from '@/db/schema'
-import { notFound } from '@/server/http'
+import { apiTokens, bodyWeights, checkIns, dayNotes, diaryEntries, pairCodes } from '@/db/schema'
+import { HttpError, notFound } from '@/server/http'
 import { newToken, sha256, type User } from '@/server/session'
 import { history, listMeasurements } from '../analytics/service'
 import { training } from './opengym'
-import { liftTrends } from '@/lib/training'
+import { liftTrends, proteinFeedings } from '@/lib/training'
+import { DRINKS_SLOT } from '../diary/service'
 
 export const SCOPES = {
-  'summary:read': 'Daily nutrition totals and body weight (no individual foods, no photos)',
+  'summary:read': 'Daily nutrition totals, protein meals per day, body weight and your fasting timer (start and goal only; no individual foods, no photos)',
   'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements, check-ins and openGym sessions with lift trends (no photos, nothing can be changed)',
 } as const
 export type Scope = keyof typeof SCOPES
@@ -48,9 +50,138 @@ export async function revokeToken(db: Db, userId: string, id: string) {
   if (!r.length) throw notFound('token')
 }
 
+/* ------------------------------------------------------------------ pairing codes ---- */
+
+/** Same alphabet as openGym's own pairing codes: no 0/O, 1/I. */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const PAIR_CODE_TTL_MS = 10 * 60_000
+const PAIR_SCOPES: Scope[] = ['summary:read']
+
+const normalizeCode = (raw: string) => raw.replace(/[\s-]/g, '').toUpperCase()
+
+/**
+ * A fresh pairing code for linking openGym: 8 characters, ten minutes, single use, scope
+ * summary:read. Stored hashed; a new code replaces this person's earlier unused ones.
+ */
+export async function createPairCode(db: Db, userId: string, now = new Date()) {
+  // codes that can no longer be used are only noise: drop them (used ones keep their token link
+  // until they expire, then they go too)
+  await db.delete(pairCodes).where(or(lt(pairCodes.expiresAt, now), and(eq(pairCodes.userId, userId), isNull(pairCodes.usedAt))))
+  for (let attempt = 0; ; attempt++) {
+    const code = Array.from({ length: 8 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
+    const expiresAt = new Date(now.getTime() + PAIR_CODE_TTL_MS)
+    const [row] = await db.insert(pairCodes).values({ userId, codeHash: sha256(code), scopes: PAIR_SCOPES, expiresAt }).onConflictDoNothing().returning({ id: pairCodes.id })
+    if (row) return { code, expiresAt: expiresAt.toISOString(), scopes: PAIR_SCOPES }
+    if (attempt > 4) throw new HttpError(503, 'busy', 'Try again')
+  }
+}
+
+export const redeemSchema = z.object({
+  code: z.string().trim().min(1).max(40),
+  app: z.string().trim().min(1).max(40).default('opengym'),
+  scopes: z.array(z.string().max(40)).max(8).optional(),
+})
+
+const APP_NAMES: Record<string, string> = { opengym: 'openGym', openrunning: 'openRunning' }
+
+/**
+ * Trade a pairing code for a token. Wrong, expired or used codes answer 401 (openGym says "the
+ * code did not work"); asking for more than the code allows answers 400. The code is marked used
+ * in the same statement that checks it, so two redeems of one code cannot both win.
+ */
+export async function redeemPairCode(db: Db, input: z.infer<typeof redeemSchema>, now = new Date()) {
+  const code = normalizeCode(input.code)
+  const bad = () => new HttpError(401, 'invalid_code', 'This code is wrong, used or expired')
+  if (!/^[A-Z0-9]{6,12}$/.test(code)) throw bad()
+  const hash = sha256(code)
+  const [found] = await db.select().from(pairCodes).where(eq(pairCodes.codeHash, hash)).limit(1)
+  if (!found || found.usedAt || found.expiresAt <= now) throw bad()
+  const asked = input.scopes ?? found.scopes
+  if (!asked.length || asked.some((s) => !found.scopes.includes(s))) throw new HttpError(400, 'invalid_scope', 'This code does not allow these scopes')
+  const [claimed] = await db
+    .update(pairCodes)
+    .set({ usedAt: now })
+    .where(and(eq(pairCodes.id, found.id), isNull(pairCodes.usedAt), gt(pairCodes.expiresAt, now)))
+    .returning({ id: pairCodes.id })
+  if (!claimed) throw bad()
+  const name = APP_NAMES[input.app.toLowerCase()] ?? input.app
+  const { token, record } = await createToken(db, found.userId, { name, scopes: asked as Scope[] })
+  await db.update(pairCodes).set({ tokenId: record.id }).where(eq(pairCodes.id, found.id))
+  return { token, scopes: asked }
+}
+
+/** Whether the code shown in Settings has been redeemed yet (the screen polls it). */
+export async function pairCodeStatus(db: Db, userId: string, now = new Date()) {
+  const [row] = await db
+    .select({ usedAt: pairCodes.usedAt, expiresAt: pairCodes.expiresAt })
+    .from(pairCodes)
+    .where(eq(pairCodes.userId, userId))
+    .orderBy(desc(pairCodes.createdAt))
+    .limit(1)
+  if (!row) return { state: 'none' as const }
+  if (row.usedAt) return { state: 'used' as const }
+  return { state: row.expiresAt <= now ? ('expired' as const) : ('waiting' as const) }
+}
+
+/* ------------------------------------------------------------------------ summary ---- */
+
+/**
+ * Protein meals per day, as Today counts them: the meals (drinks excluded) that reached the
+ * protein-meal threshold (0.4 g per kg of the latest weigh-in in the 90 days before, at least
+ * 20 g; without a weight a quarter of that day's protein target). Days with neither get no count:
+ * openGym never guesses one.
+ */
+async function proteinMealsByDay(db: Db, user: User, from: string, to: string, targets: Map<string, number | null>) {
+  const rows = await db
+    .select({ date: diaryEntries.date, meal: diaryEntries.mealSlot, nutrients: diaryEntries.nutrients })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to), ne(diaryEntries.mealSlot, DRINKS_SLOT)))
+  const perMeal = new Map<string, Map<string, number>>()
+  for (const r of rows) {
+    const m = perMeal.get(r.date) ?? new Map<string, number>()
+    m.set(r.meal, (m.get(r.meal) ?? 0) + (r.nutrients.protein ?? 0))
+    perMeal.set(r.date, m)
+  }
+  const since = new Date(Date.parse(from + 'T12:00:00Z') - 90 * 86_400_000).toISOString().slice(0, 10)
+  const weights = await db
+    .select({ date: bodyWeights.date, kg: bodyWeights.weightKg })
+    .from(bodyWeights)
+    .where(and(eq(bodyWeights.userId, user.id), gte(bodyWeights.date, since), lte(bodyWeights.date, to)))
+    .orderBy(asc(bodyWeights.date))
+  const out = new Map<string, number>()
+  const slots = user.settings.mealSlots.length
+  let wi = -1
+  for (const [date, meals] of [...perMeal.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    while (wi + 1 < weights.length && weights[wi + 1].date <= date) wi++
+    const w = wi >= 0 && weights[wi].date >= new Date(Date.parse(date + 'T12:00:00Z') - 90 * 86_400_000).toISOString().slice(0, 10) ? weights[wi].kg : null
+    const target = targets.get(date) ?? undefined
+    if (!w && !target) continue
+    out.set(date, Math.min(12, proteinFeedings([...meals.values()], w, target, slots).count))
+  }
+  return out
+}
+
+/**
+ * The fasting timer for linked apps, or undefined when it is off: the goal, the running fast, the
+ * last one and, when no fast runs, the eating window it leaves (end of the last fast plus 24 minus
+ * the goal hours). Start and goal only: nothing about food.
+ */
+export function fastingSummary(f: User['settings']['fasting']) {
+  if (!f?.enabled) return undefined
+  const last = f.past[0] ?? null
+  let window: { opensAt: string; closesAt: string } | undefined
+  if (!f.startedAt && last && f.goalHours < 24) {
+    const end = Date.parse(last.end)
+    if (Number.isFinite(end)) window = { opensAt: new Date(end).toISOString(), closesAt: new Date(end + (24 - f.goalHours) * 3_600_000).toISOString() }
+  }
+  return { enabled: true, goalHours: f.goalHours, startedAt: f.startedAt ?? null, last: last ? { start: last.start, end: last.end } : null, ...(window ? { window } : {}) }
+}
+
 /** Contract v1 of the shareable summary. Additive changes only; breaking changes get /api/v2. */
 export async function summaryV1(db: Db, user: User, from: string, to: string) {
   const h = await history(db, user, from, to)
+  const pm = await proteinMealsByDay(db, user, from, to, new Map(h.days.map((d) => [d.date, d.targets?.protein ?? null])))
+  const fasting = fastingSummary(user.settings.fasting)
   return {
     schema: 'opennutrition.summary.v1',
     subject: { id: user.id },
@@ -67,8 +198,11 @@ export async function summaryV1(db: Db, user: User, from: string, to: string) {
         complete: !d.incomplete,
         estimatedShare: d.estimatedShare,
         targets: d.targets ? { energy: d.targets.energy ?? null, protein: d.targets.protein ?? null } : null,
+        // left out (never null) when it cannot be counted: openGym reads a null as zero meals
+        ...(pm.has(d.date) ? { proteinMeals: pm.get(d.date)! } : {}),
       })),
     bodyWeights: h.bodyWeights,
+    ...(fasting ? { fasting } : {}),
   }
 }
 

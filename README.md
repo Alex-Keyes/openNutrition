@@ -59,6 +59,10 @@ read) and the two apps start talking about the same person:
   check-in already measures what you burn, training included, and says so.
 - **Training-day targets** from openGym's plan, weigh-ins and the goal weight coming over by themselves, and
   "Link openGym" in the first-run checklist when openGym lives next door.
+- **And the other way round**: Settings → Connected apps → **Link openGym** shows a code; type it into openGym
+  (Settings → Integrations → Sister apps) and openGym reads your daily totals, protein meals and fasting window
+  for its performance report, month story and Home card. Totals only, never a food name; revoke it any time.
+  The openGym web app needs its address in `INTEGRATION_ORIGINS` (or `OPENGYM_URL`).
 - **Your coach sees both**: the read-only coach link lists each day's sessions under the food and the same lift
   trends as the check-in.
 
@@ -189,6 +193,7 @@ Everything is in [`.env.example`](.env.example) with a comment per line. The one
 | `AI_PROVIDER` | `none` | `ollama`, `openai-compatible` or `mock`; the admin can also set it in the app |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `localhost:11434`, `gemma3:4b` | Local vision model |
 | `OPENGYM_URL` | guessed | openGym server offered when linking (else `gym.<your domain>`) |
+| `INTEGRATION_ORIGINS` | origin of `OPENGYM_URL` | browser origins (comma separated) allowed to read the summary and redeem a pairing code, e.g. the openGym web app; never `*` |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` | `./uploads`, `10` | Kept meal photos (default retention: deleted right after analysis) |
 
 Push reminders (water, supplements) need HTTPS; the VAPID keys are created on first start and stored in the
