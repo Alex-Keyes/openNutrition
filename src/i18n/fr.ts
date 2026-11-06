@@ -642,6 +642,7 @@ const fr: Record<MessageKey, string> = {
   'settings.tokenName': 'Nom du jeton',
   'settings.tokenOnce': "Copie ce jeton maintenant. Il n'est affiché qu'une fois.",
   'settings.revoke': 'Révoquer',
+  'settings.revokeConfirm': 'Révoquer {name} ? L\'app qui l\'utilise ne lit plus rien dès maintenant.',
   'settings.delete': 'Supprimer le compte',
   'settings.deleteHint': 'Supprime ton compte et tout ce qu’il contient. Impossible de revenir en arrière.',
   'settings.deleteConfirm': 'Entre ton mot de passe pour supprimer ton compte',

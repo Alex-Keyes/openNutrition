@@ -875,7 +875,15 @@ function DataPage() {
           <div key={k.id} className="lrow">
             <span className="lrow-i" style={{ '--tint': 'var(--grey)' } as React.CSSProperties}><Icon name="key" /></span>
             <span className="lrow-m"><span className="lrow-t">{k.name}</span><span className="lrow-s">…{k.hint} · {fmt.date(k.createdAt.slice(0, 10))}</span></span>
-            <button className="btn danger xs" onClick={async () => { await api(`/api/v1/me/tokens/${k.id}`, { method: 'DELETE' }); invalidate('/api/v1/me/tokens') }}>{t('settings.revoke')}</button>
+            <button className="btn danger xs" onClick={async () => {
+              if (!window.confirm(t('settings.revokeConfirm', { name: k.name }))) return
+              try {
+                await api(`/api/v1/me/tokens/${k.id}`, { method: 'DELETE' })
+                invalidate('/api/v1/me/tokens')
+              } catch (e) {
+                toast(errorText(e, t), true)
+              }
+            }}>{t('settings.revoke')}</button>
           </div>
         ))}
         <button className="lrow tap acc" onClick={() => { setNewToken(null); setTokOpen(true) }}>

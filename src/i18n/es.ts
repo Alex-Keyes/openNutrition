@@ -642,6 +642,7 @@ const es: Record<MessageKey, string> = {
   'settings.tokenName': 'Nombre del token',
   'settings.tokenOnce': 'Copia este token ahora. Solo se muestra una vez.',
   'settings.revoke': 'Revocar',
+  'settings.revokeConfirm': '¿Revocar {name}? La app que lo usa deja de leer al instante.',
   'settings.delete': 'Eliminar cuenta',
   'settings.deleteHint': 'Elimina tu cuenta y todo lo que contiene. No se puede deshacer.',
   'settings.deleteConfirm': 'Escribe tu contraseña para eliminar la cuenta',

@@ -642,6 +642,7 @@ const pt: Record<MessageKey, string> = {
   'settings.tokenName': 'Nome do token',
   'settings.tokenOnce': 'Copia este token agora. Só aparece uma vez.',
   'settings.revoke': 'Revogar',
+  'settings.revokeConfirm': 'Revogar {name}? A app que o usa deixa de ler de imediato.',
   'settings.delete': 'Apagar conta',
   'settings.deleteHint': 'Apaga a tua conta e tudo o que ela contém. Não dá para desfazer.',
   'settings.deleteConfirm': 'Escreve a tua palavra-passe para apagar a conta',

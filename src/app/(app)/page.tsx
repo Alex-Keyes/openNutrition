@@ -275,8 +275,11 @@ export default function TodayPage() {
           <Skeleton h={70} />
         </>
       )}
-      {day.data?.meals.map((m) => (
-        <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty')} aria-label={m.name}>
+      {day.data?.meals.map((m) => {
+        // an empty meal with nothing to offer is one quiet row; neighbouring ones group into one list
+        const bare = !m.entries.length && !prev.data?.meals.find((x) => x.id === m.id)?.entries.length && !comp.data?.meals[m.id]?.length
+        return (
+        <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty') + (bare ? ' meal-bare' : '')} aria-label={m.name}>
           <div className={'flex items-center gap-3 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
             <span className="meal-i" style={{ '--tint': MEAL_TINT[mealIcon(m.id, m.name)] } as React.CSSProperties} aria-hidden="true"><Icon name={mealIcon(m.id, m.name)} /></span>
             <div className="flex-1 min-w-0">
@@ -286,7 +289,7 @@ export default function TodayPage() {
                   ? m.entries.length
                     ? t('meal.ofGoal', { v: m.subtotal.totals.energy !== undefined ? fmt.energyNum(m.subtotal.totals.energy) : '?', goal: fmt.energy(mealGoal(m.id)!) })
                     : t('meal.budget', { goal: fmt.energy(mealGoal(m.id)!) })
-                  : m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : t('meal.empty')}
+                  : m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : bare ? null : t('meal.empty')}
                 {isPartial(m.subtotal, 'energy') && <span className="miss"> · ≥</span>}
                 {m.entries.length > 0 && m.subtotal.totals.protein !== undefined && ` · ${fmt.num(m.subtotal.totals.protein, 0)} g ${t('nutrient.protein')}`}
               </div>
@@ -340,7 +343,8 @@ export default function TodayPage() {
             </button>
           ))}
         </section>
-      ))}
+        )
+      })}
 
       {/* supplements due */}
       <SupplementsToday items={stack.data?.items} date={date} />

@@ -115,7 +115,8 @@ test('5. photograph a meal and confirm the AI estimate', async () => {
   await expect(page.getByRole('region', { name: 'rolled oats' })).toBeVisible()
   // nothing is saved before confirming
   await page.goto('/')
-  await expect(page.locator('section[aria-label="Lunch"]').getByText('Empty')).toBeVisible()
+  await expect(page.locator('section[aria-label="Lunch"].meal-empty')).toBeVisible()
+  await expect(page.locator('section[aria-label="Lunch"] button.lrow')).toHaveCount(0)
   await page.goBack()
   await page.getByTestId('photo-input').setInputFiles({ name: 'meal.jpg', mimeType: 'image/jpeg', buffer: jpeg })
   const banana = page.getByRole('region', { name: 'banana' })

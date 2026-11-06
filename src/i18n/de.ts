@@ -642,6 +642,7 @@ const de: Record<MessageKey, string> = {
   'settings.tokenName': 'Name des Tokens',
   'settings.tokenOnce': 'Kopier diesen Token jetzt. Er wird nur einmal angezeigt.',
   'settings.revoke': 'Widerrufen',
+  'settings.revokeConfirm': '{name} widerrufen? Die App damit liest ab sofort nichts mehr.',
   'settings.delete': 'Konto löschen',
   'settings.deleteHint': 'Löscht dein Konto mit allem darin. Das lässt sich nicht rückgängig machen.',
   'settings.deleteConfirm': 'Gib dein Passwort ein, um dein Konto zu löschen',

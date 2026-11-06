@@ -641,6 +641,7 @@ const en = {
   'settings.tokenName': 'Token name',
   'settings.tokenOnce': 'Copy this token now. It is shown only once.',
   'settings.revoke': 'Revoke',
+  'settings.revokeConfirm': 'Revoke {name}? The app using it stops reading right away.',
   'settings.delete': 'Delete account',
   'settings.deleteHint': 'Deletes your account and everything in it. This cannot be undone.',
   'settings.deleteConfirm': 'Enter your password to delete your account',
