@@ -241,11 +241,34 @@ describe('offline retries (Idempotency-Key)', () => {
   })
 })
 
+describe('idempotency: one key, one route', () => {
+  it('the same key on another write is a new write, and a push claim never answers for a client', async () => {
+    const { POST: addWeight } = await import('@/app/api/v1/body-weights/route')
+    const { idempotencyKeys } = await import('@/db/schema')
+    const body = { date: '2026-03-05', mealSlot: 'breakfast', foodId: oats, amount: 40, unit: 'g', sourceKind: 'search' }
+    const w = await call(addWeight, 'POST', '/api/v1/body-weights', { cookie: alice.cookie, body: { date: '2026-03-05', weightKg: 71 }, headers: { 'idempotency-key': 'same-1' } })
+    expect(w.status).toBe(201)
+    const e = await call(add, 'POST', '/api/v1/diary/entries', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'same-1' } })
+    expect(e.status).toBe(201)
+    expect(e.headers.get('idempotent-replay')).toBeNull()
+    expect(e.json.entry?.id).toBeTruthy()
+    // the reminders claim keys like push:log:<date> with an empty answer in the same table
+    await h.db.insert(idempotencyKeys).values({ userId: alice.id, key: 'push:log:2026-03-05', status: 200, response: null })
+    const p = await call(add, 'POST', '/api/v1/diary/entries', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'push:log:2026-03-05' } })
+    expect(p.status).toBe(201)
+    expect(p.json.entry?.id).toBeTruthy()
+    // an answer stored under the bare key before keys were scoped is still replayed once
+    await h.db.insert(idempotencyKeys).values({ userId: alice.id, key: 'old-1', status: 201, response: { entry: { id: 'from-before' } } })
+    const o = await call(add, 'POST', '/api/v1/diary/entries', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'old-1' } })
+    expect(o.json.entry.id).toBe('from-before')
+  })
+})
+
 describe('idempotency: concurrency and accounts', () => {
   it('a key that is being worked on answers "in progress"; a write from another account is refused', async () => {
     const { idempotencyKeys } = await import('@/db/schema')
     const body = { date: '2026-03-04', mealSlot: 'breakfast', foodId: oats, amount: 40, unit: 'g', sourceKind: 'search' }
-    await h.db.insert(idempotencyKeys).values({ userId: alice.id, key: 'busy-1', status: 0, response: null })
+    await h.db.insert(idempotencyKeys).values({ userId: alice.id, key: 'POST /x busy-1', status: 0, response: null })
     const r = await call(add, 'POST', '/x', { cookie: alice.cookie, body, headers: { 'idempotency-key': 'busy-1' } })
     expect(r.status).toBe(409)
     expect(r.json.error.code).toBe('in_progress')

@@ -19,10 +19,17 @@ export async function once(req: Request, db: Db, userId: string, run: () => Prom
   // that is now signed in on the same browser
   const owner = req.headers.get('x-outbox-user')
   if (owner && owner !== userId) throw new HttpError(409, 'wrong_account', 'This change belongs to another account')
-  const key = req.headers.get('idempotency-key')?.trim()
-  if (!key) return run()
-  if (key.length > 100) throw new HttpError(400, 'invalid_idempotency_key', 'The Idempotency-Key is too long')
+  const raw = req.headers.get('idempotency-key')?.trim()
+  if (!raw) return run()
+  if (raw.length > 100) throw new HttpError(400, 'invalid_idempotency_key', 'The Idempotency-Key is too long')
+  // A key belongs to one route: the same key sent to another write must not replay this answer
+  // there (a weigh-in reported as a logged food), and it can never meet the push reminders' own
+  // claims (push:…) in the same table.
+  const key = `${req.method} ${new URL(req.url).pathname} ${raw}`
   const where = and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key))
+  // answers stored before keys were scoped (a retry queued across the upgrade): still replayed
+  const [legacy] = await db.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, raw))).limit(1)
+  if (legacy && legacy.status > 0 && legacy.response !== null && !raw.startsWith('push:')) return replay(legacy.status, legacy.response)
 
   const [reserved] = await db.insert(idempotencyKeys).values({ userId, key, status: 0, response: null }).onConflictDoNothing().returning()
   if (!reserved) {
