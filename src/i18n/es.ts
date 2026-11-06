@@ -706,6 +706,7 @@ const es: Record<MessageKey, string> = {
   'nutrient.energy': 'Energía',
   'nutrient.protein': 'Proteína',
   'nutrient.carbohydrate': 'Carbohidratos',
+  'nutrient.carbohydrateShort': 'Hidratos',
   'nutrient.fat': 'Grasas',
   'nutrient.fibre': 'Fibra',
   'nutrient.sugars': 'Azúcares',

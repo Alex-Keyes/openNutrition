@@ -501,7 +501,7 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
     const unit = c === 'energy' ? fmt.energyUnit : 'g'
     return (
       <div key={c} className="ov-stat" style={{ '--c': color } as React.CSSProperties}>
-        <dt><Icon name={nutrientIcon(c)} /><span>{t(`nutrient.${c}` as MessageKey)}</span></dt>
+        <dt><Icon name={nutrientIcon(c)} /><span>{c === 'carbohydrate' ? <abbr title={t('nutrient.carbohydrate')} className="no-underline">{t('nutrient.carbohydrateShort')}</abbr> : t(`nutrient.${c}` as MessageKey)}</span></dt>
         <dd className="ov-v num">
           <b className={over ? 'over' : undefined}>{v === undefined ? <span className="miss">?</span> : <>{partial && <span className="miss">≥</span>}{n(v)}</>}</b>
           <span>{g ? `/${n(g)}` : ''}{c === 'energy' ? '' : ` ${unit}`}</span>

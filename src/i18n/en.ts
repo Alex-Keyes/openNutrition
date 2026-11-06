@@ -705,6 +705,7 @@ const en = {
   'nutrient.energy': 'Energy',
   'nutrient.protein': 'Protein',
   'nutrient.carbohydrate': 'Carbs',
+  'nutrient.carbohydrateShort': 'Carbs',
   'nutrient.fat': 'Fat',
   'nutrient.fibre': 'Fibre',
   'nutrient.sugars': 'Sugars',

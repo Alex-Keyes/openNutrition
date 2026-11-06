@@ -706,6 +706,7 @@ const de: Record<MessageKey, string> = {
   'nutrient.energy': 'Energie',
   'nutrient.protein': 'Protein',
   'nutrient.carbohydrate': 'Kohlenhydrate',
+  'nutrient.carbohydrateShort': 'Kohlenh.',
   'nutrient.fat': 'Fett',
   'nutrient.fibre': 'Ballaststoffe',
   'nutrient.sugars': 'Zucker',
