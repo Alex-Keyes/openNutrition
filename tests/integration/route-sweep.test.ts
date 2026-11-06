@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { call, freshDb, signUp } from '../helpers'
+import { resetRateLimits } from '@/server/ratelimit'
 
 const ROOT = join(__dirname, '../../src/app/api/v1')
 // routes that reach out to other servers or wait on a model even with a valid body: no value in fuzzing them here
@@ -89,6 +90,7 @@ describe('one account never reaches another', () => {
   const take = (v: unknown) => { if (typeof v === 'string') ids.push(v) }
 
   beforeAll(async () => {
+    resetRateLimits() // the sweep above used up the sign-up allowance
     alice = await signUp('alice')
     bob = await signUp('bob')
     const a = { cookie: alice.cookie }
