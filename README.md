@@ -260,7 +260,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 600 unit and integration tests: adaptive expenditure on simulated people, the check-in and
+- `npm test` runs 601 unit and integration tests: adaptive expenditure on simulated people, the check-in and
   its strength card, the openGym training maths (lift estimates, trends, session cost, protein meals, usual training time),
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
