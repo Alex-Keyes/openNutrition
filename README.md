@@ -1,3 +1,5 @@
+<p><img src="assets/logo/opennutrition-wordmark-dark.png" width="360" alt="openNutrition"></p>
+
 # openNutrition
 
 Self-hosted nutrition, supplement and body-weight tracking for people who train. A sibling of
@@ -50,6 +52,14 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
   recalculates the grams from your trend weight.
 - **Your own week**: more or less than the base target per weekday (a refeed Saturday, lower weekdays). It
   tells you whether the week still adds up and balances it in one tap.
+- **How your numbers are calculated**: one screen with every formula filled in with your own values, the
+  measured burn next to the estimate, and the papers behind each rule. No black box.
+- **Soft landing**: over the last stretch before your goal weight the pace eases off, so a diet does not end
+  on a cliff. One switch turns it off.
+- **Your day can start later**: set the day start anywhere from midnight to 06:00 and a snack at 1:30 at
+  night still counts for the evening before. Made for late nights and shift work.
+- **Reference values that fit you**: vitamins and minerals are compared by sex and age band, from 14 years
+  on. Whoever picks "Other" chooses which set of values to calculate with.
 
 ### Better together with openGym
 
@@ -250,7 +260,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 591 unit and integration tests: adaptive expenditure on simulated people, the check-in and
+- `npm test` runs 600 unit and integration tests: adaptive expenditure on simulated people, the check-in and
   its strength card, the openGym training maths (lift estimates, trends, session cost, protein meals, usual training time),
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
