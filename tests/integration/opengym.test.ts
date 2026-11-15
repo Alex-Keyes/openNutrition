@@ -92,6 +92,19 @@ describe('openGym body weight link', () => {
     expect(plan['2026-10-12']).toBe('rest')
     expect(plan['2026-10-13']).toBeUndefined()
   })
+  it('reads a week whose days hold a list of routines, as openGym stores them now', () => {
+    const state = {
+      routines: [{ id: 'r1', name: 'Push' }, { id: 'r2', name: 'Core' }],
+      week: { '6': ['r1', 'r2'], '0': ['gone'], '1': [] },
+      dayPlan: { '2026-10-13': ['r2'], '2026-10-14': ['rest'] },
+    }
+    const plan = remotePlan({ state }, '2026-10-10') // a Saturday
+    expect(plan['2026-10-10']).toBe('Push + Core')
+    expect(plan['2026-10-11']).toBeUndefined() // a routine that no longer exists
+    expect(plan['2026-10-12']).toBeUndefined()
+    expect(plan['2026-10-13']).toBe('Core')
+    expect(plan['2026-10-14']).toBe('rest')
+  })
   it('reads the weight goal in kg', () => {
     expect(remoteGoal({ state: { unit: 'lb', targetW: 172 } })).toBe(78)
     expect(remoteGoal({ state: { unit: 'kg', targetW: null } })).toBeNull()

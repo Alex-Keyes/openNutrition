@@ -170,10 +170,13 @@ export function remotePlan(data: Remote, today = new Date().toISOString().slice(
   for (let i = 0; i < 14; i++) {
     const date = new Date(Date.parse(today + 'T12:00:00Z') + i * 86_400_000)
     const iso = date.toISOString().slice(0, 10)
-    const over = data.state?.dayPlan?.[iso]
-    const id = typeof over === 'string' ? over : data.state?.week?.[String(date.getUTCDay())]
-    if (id === 'rest') plan[iso] = 'rest'
-    else if (typeof id === 'string' && names.has(id)) plan[iso] = names.get(id)!
+    // openGym keeps one routine id per day in old states and a list of them since 1.3.6
+    const ids = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
+    const over = ids(data.state?.dayPlan?.[iso])
+    const day = over.length ? over : ids(data.state?.week?.[String(date.getUTCDay())])
+    const known = day.filter((id) => names.has(id)).map((id) => names.get(id)!)
+    if (known.length) plan[iso] = known.join(' + ').slice(0, 80)
+    else if (day.includes('rest')) plan[iso] = 'rest'
   }
   return plan
 }
