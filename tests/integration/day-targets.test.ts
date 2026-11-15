@@ -29,4 +29,18 @@ describe('training-day targets through the API', () => {
     expect(energy).toEqual([2700, 2350, 2700, 2350, 2700, 2350, 2350])
     expect(energy.reduce((a: number, b: number) => a + b, 0)).toBe(7 * 2500)
   })
+  it('a custom week: each weekday its own amount, and a week that does not have seven days is refused', async () => {
+    const perDay = [0, -100, -100, -100, -100, -100, 500]
+    const ok = await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { dayTargets: { enabled: true, source: 'custom', weekdays: [], extraKcal: 200, perDay } } } })
+    expect(ok.status).toBe(200)
+    const sat = await call(getTargets, 'GET', '/x?date=2026-10-24', { cookie: alice.cookie })
+    expect(sat.json.current).toMatchObject({ energy: 3000, carbohydrate: 405, protein: 170 })
+    expect(sat.json.day).toEqual({ training: null, delta: 500 })
+    const r = await call(history, 'GET', '/x?from=2026-10-12&to=2026-10-18', { cookie: alice.cookie })
+    const energy = r.json.days.map((d: { targets: { energy: number } }) => d.targets.energy)
+    expect(energy).toEqual([2400, 2400, 2400, 2400, 2400, 3000, 2500])
+    expect(energy.reduce((a: number, b: number) => a + b, 0)).toBe(7 * 2500)
+    const bad = await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { dayTargets: { enabled: true, source: 'custom', weekdays: [], extraKcal: 200, perDay: [0, 100] } } } })
+    expect(bad.status).toBe(400)
+  })
 })

@@ -134,6 +134,8 @@ export interface CheckInInput {
   current: { energy?: number; protein?: number; fat?: number; carbohydrate?: number }
   /** kcal floor: never propose less than this */
   floor: number
+  /** protein and fat set per kg of body weight: the grams follow the trend weight */
+  perKg?: { protein?: number; fat?: number } | null
 }
 
 export interface Proposal {
@@ -160,8 +162,11 @@ export function proposeTargets(c: CheckInInput): Proposal {
   const next = cur ? cur + 0.5 * (raw - cur) : raw
   const steady = !!cur && Math.abs(raw - cur) < 50
   const energy = steady ? cur! : round(Math.max(c.floor, next), 10)
-  const protein = c.current.protein ?? round(1.8 * c.trendKg, 5)
-  const fat = round(Math.min(c.current.fat ?? (energy * 0.25) / 9, (energy * 0.35) / 9), 5)
+  let protein = c.perKg?.protein ? round(c.perKg.protein * c.trendKg, 5) : (c.current.protein ?? round(1.8 * c.trendKg, 5))
+  let fat = c.perKg?.fat ? round(c.perKg.fat * c.trendKg, 5) : round(Math.min(c.current.fat ?? (energy * 0.25) / 9, (energy * 0.35) / 9), 5)
+  // per-kg settings on a small energy target: fat gives way first, then protein, so the three still fit
+  if (protein * 4 + fat * 9 > energy) fat = Math.max(0, Math.floor((energy - protein * 4) / 9 / 5) * 5)
+  if (protein * 4 + fat * 9 > energy) protein = Math.floor(energy / 4 / 5) * 5
   const carbohydrate = round(Math.max(0, (energy - protein * 4 - fat * 9) / 4), 5)
   return { energy, protein, fat, carbohydrate, raw: Math.round(raw), steady }
 }

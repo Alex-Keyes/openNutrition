@@ -72,6 +72,25 @@ describe('weekly check-in', () => {
     expect(far.json.checkIn.date).toBe(TODAY)
   })
 
+  it('a pace in % of body weight and per-kg macros both follow the trend weight', async () => {
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { checkIn: { pctPerWeek: -0.5, kgPerWeek: -1 }, macroPerKg: { protein: 2.2, fat: 0.8 } } } })
+    const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    const kg = r.json.trendKg as number
+    // the % wins over a kg pace that is still stored
+    expect(r.json.pace).toEqual({ kgPerWeek: Math.round(-0.5 * kg) / 100, reached: false, pctPerWeek: -0.5 })
+    expect(r.json.pace.kgPerWeek).toBeLessThan(-0.4)
+    expect(r.json.pace.kgPerWeek).toBeGreaterThan(-0.46)
+    expect(r.json.proposal.protein).toBe(Math.round((2.2 * kg) / 5) * 5)
+    expect(r.json.proposal.fat).toBe(Math.round((0.8 * kg) / 5) * 5)
+    // out of range is refused, and switching both off brings the old behaviour back
+    expect((await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { macroPerKg: { protein: 9 } } } })).status).toBe(400)
+    expect((await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { checkIn: { pctPerWeek: -3 } } } })).status).toBe(400)
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { checkIn: {}, macroPerKg: null } } })
+    const back = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    expect(back.json.pace).toEqual({ kgPerWeek: -0.5, reached: false })
+    expect(back.json.proposal.protein).toBe(170)
+  })
+
   it('aims to hold the goal weight once the trend reaches it', async () => {
     await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { targetWeightKg: 88 } } })
     const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })

@@ -19,7 +19,7 @@ import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingCo
 import type { Targets, User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { ALLERGENS } from '@/lib/allergens'
-import { DEFAULT_DAY_TARGETS } from '@/lib/dayTargets'
+import { DEFAULT_DAY_TARGETS, balanceWeek, weekBalance } from '@/lib/dayTargets'
 import { intlLocale } from '@/i18n/locales'
 
 export const PAGES = {
@@ -111,7 +111,11 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
   const set = (next: Partial<typeof c>) => patch({ settings: { dayTargets: { ...c, ...next } } }).then(() => invalidate('/api/v1/me/targets', '/api/v1/analytics/'))
   const perWeek = c.source === 'weekdays' ? c.weekdays.length : user.settings.profile?.trainingDays ?? 3
   const restLess = perWeek > 0 && perWeek < 7 ? Math.round((c.extraKcal * perWeek) / (7 - perWeek)) : 0
-  const dayName = (d: number) => new Intl.DateTimeFormat(intlLocale(user.locale), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 18 + d)))
+  const dayName = (d: number, weekday: 'short' | 'long' = 'short') => new Intl.DateTimeFormat(intlLocale(user.locale), { weekday, timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 18 + d)))
+  const custom = c.source === 'custom'
+  const perDay = Array.from({ length: 7 }, (_, i) => c.perDay?.[i] ?? 0)
+  const off = weekBalance(perDay)
+  const sources = [...(og.data?.linked ? [{ value: 'opengym' as const, label: <span className="text-[13px]">openGym</span> }] : []), { value: 'weekdays' as const, label: <span className="text-[13px]">{t('dayT.weekdays')}</span> }, { value: 'custom' as const, label: <span className="text-[13px]">{t('dayT.custom')}</span> }]
   return (
     <section className="sect">
       <span className="sect-t">{t('dayT.title')}</span>
@@ -123,15 +127,30 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
         </div>
         {c.enabled && (
           <>
-            {og.data?.linked && (
-              <div className="lrow !flex-wrap">
-                <span className="lrow-m"><span className="lrow-t">{t('dayT.source')}</span></span>
-                <div style={{ width: 230 }}>
-                  <Segmented value={c.source} onChange={(v) => void set({ source: v })} options={[{ value: 'opengym', label: <span className="text-[13px]">openGym</span> }, { value: 'weekdays', label: <span className="text-[13px]">{t('dayT.weekdays')}</span> }]} />
+            <div className="lrow !flex-wrap gap-y-2">
+              <span className="lrow-m"><span className="lrow-t">{t('dayT.source')}</span></span>
+              <div style={{ width: sources.length > 2 ? '100%' : 230 }}>
+                <Segmented value={c.source === 'opengym' && !og.data?.linked ? 'weekdays' : c.source} onChange={(v) => void set({ source: v })} label={t('dayT.source')} options={sources} />
+              </div>
+            </div>
+            {custom &&
+              WEEKDAYS.map((d) => (
+                <div key={d} className="lrow">
+                  <span className="lrow-m">
+                    <span className="lrow-t">{dayName(d, 'long')}</span>
+                    <span className="lrow-s num">{fmt.energy((base?.energy ?? 0) + perDay[d])}</span>
+                  </span>
+                  <div style={{ width: 170 }}>
+                    <Stepper value={perDay[d]} onChange={(v) => void set({ perDay: perDay.map((x, i) => (i === d ? Math.round(v ?? 0) : x)) })} step={50} min={-1500} max={1500} unit="kcal" ariaLabel={dayName(d, 'long')} />
+                  </div>
                 </div>
+              ))}
+            {custom && off !== 0 && (
+              <div className="px-3.5 py-3">
+                <button className="btn sm" onClick={() => void set({ perDay: balanceWeek(perDay) })}>{t('dayT.balance')}</button>
               </div>
             )}
-            {(c.source === 'weekdays' || !og.data?.linked) && (
+            {!custom && (c.source === 'weekdays' || !og.data?.linked) && (
               <div className="lrow !flex-wrap gap-y-2">
                 <span className="lrow-m"><span className="lrow-t">{t('dayT.days')}</span></span>
                 <div className="chips !flex-wrap w-full">
@@ -143,15 +162,15 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
                 </div>
               </div>
             )}
-            <div className="lrow">
+            {!custom && <div className="lrow">
               <span className="lrow-m"><span className="lrow-t">{t('dayT.extra')}</span></span>
               <div style={{ width: 170 }}><Stepper value={c.extraKcal} onChange={(v) => v && void set({ extraKcal: Math.round(v) })} step={50} min={50} max={1000} unit="kcal" ariaLabel={t('dayT.extra')} /></div>
-            </div>
+            </div>}
           </>
         )}
       </div>
       <div className="sect-f">
-        {!base?.energy ? t('dayT.needEnergy') : c.enabled ? t('dayT.summary', { plus: fmt.num(c.extraKcal), minus: fmt.num(restLess), n: perWeek }) : t('dayT.off')}
+        {!base?.energy ? t('dayT.needEnergy') : c.enabled && custom ? (off === 0 ? t('dayT.customFit') : t(off > 0 ? 'dayT.customOver' : 'dayT.customUnder', { kcal: fmt.num(Math.abs(off)) })) : c.enabled ? t('dayT.summary', { plus: fmt.num(c.extraKcal), minus: fmt.num(restLess), n: perWeek }) : t('dayT.off')}
       </div>
     </section>
   )
@@ -235,14 +254,19 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const [from, setFrom] = useState(today)
   const [busy, setBusy] = useState(false)
   const dateRef = useRef<HTMLInputElement>(null)
-  const dirty = JSON.stringify(vals) !== JSON.stringify(initial) || from !== today
+  // protein and fat per kg of body weight instead of grams: the weekly check-in keeps them in step with the weight
+  const patchMe = usePatchMe()
+  const savedPk = user.settings.macroPerKg ? { protein: user.settings.macroPerKg.protein ?? 2, fat: user.settings.macroPerKg.fat ?? 0.8 } : null
+  const [pk, setPk] = useState<{ protein: number; fat: number } | null>(savedPk)
+  const dirty = JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
   async function save() {
     const targets: Record<string, number> = {}
     for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : v
     setBusy(true)
     try {
       await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: from, targets } })
-      invalidate('/api/v1/me/targets', '/api/v1/analytics/')
+      if (JSON.stringify(pk) !== JSON.stringify(savedPk)) await patchMe({ settings: { macroPerKg: pk } })
+      invalidate('/api/v1/me/targets', '/api/v1/analytics/', '/api/v1/checkin')
       toast(t('common.saved'))
     } catch (e) {
       toast(errorText(e, t), true)
@@ -260,6 +284,35 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const recentW = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(today, -60)}&to=${today}`)
   const lastKg = recentW.data?.items.length ? recentW.data.items[recentW.data.items.length - 1].weightKg : null
   const perKg = lastKg && vals.protein ? vals.protein / lastKg : null
+  const r5 = (v: number) => Math.round(v / 5) * 5
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v * 10) / 10))
+  /** grams from the per-kg values; carbohydrate takes what is left of the energy */
+  const fromPk = (next: { protein: number; fat: number }, energyKcal: number | null) => {
+    if (!lastKg) return {}
+    const protein = r5(next.protein * lastKg)
+    const fat = r5(next.fat * lastKg)
+    return { protein, fat, ...(energyKcal ? { carbohydrate: r5(Math.max(0, (energyKcal - protein * 4 - fat * 9) / 4)) } : {}) }
+  }
+  const togglePk = (on: boolean) => {
+    if (!on) return setPk(null)
+    if (!lastKg) return
+    const next = { protein: clamp(vals.protein ? vals.protein / lastKg : 2, 0.5, 4), fat: clamp(vals.fat ? vals.fat / lastKg : 0.8, 0.3, 2.5) }
+    setPk(next)
+    setVals((v) => ({ ...v, ...fromPk(next, kcal) }))
+  }
+  const setPkField = (k: 'protein' | 'fat', v: number | null) => {
+    if (!pk || v === null) return
+    const next = { ...pk, [k]: k === 'protein' ? Math.min(4, v) : Math.min(2.5, v) }
+    setPk(next)
+    if (next[k] >= (k === 'protein' ? 0.5 : 0.3)) setVals((s) => ({ ...s, ...fromPk(next, kcal) }))
+  }
+  const setField = (k: string, v: number | null) =>
+    setVals((s) => {
+      const out = { ...s, [k]: v }
+      // with per-kg macros a new energy target moves the carbs, protein and fat stay
+      if (pk && k === 'energy' && v) Object.assign(out, fromPk(pk, kj ? v / 4.184 : v))
+      return out
+    })
   const fromLabel = from === today ? t('common.today') : from === addDays(today, -1) ? t('common.yesterday') : fmt.date(from, { day: 'numeric', month: 'short', year: 'numeric' })
   return (
     <>
@@ -267,7 +320,13 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
         <div className="sect-b">
           {TARGET_FIELDS.map(([k, u]) => (
             <Fragment key={k}>
-            {k === 'protein' && kcal ? (
+            {k === 'protein' && (
+              <div className="lrow">
+                <span className="lrow-m"><span className="lrow-t">{t('perKg.enable')}</span><span className="lrow-s">{lastKg ? t('perKg.hint', { kg: fmt.weight(lastKg) }) : t('perKg.needWeight')}</span></span>
+                <Switch checked={!!pk} onChange={togglePk} label={t('perKg.enable')} disabled={!lastKg && !pk} />
+              </div>
+            )}
+            {k === 'protein' && kcal && !pk ? (
               <div className="lrow !flex-wrap gap-y-2">
                 <span className="lrow-m"><span className="lrow-s">{t('preset.hint')}</span></span>
                 <div className="chips !flex-wrap w-full">
@@ -282,14 +341,24 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
             <label className="lrow t-row" htmlFor={'t-' + k}>
               <span className="meal-i" style={{ '--tint': dot(k) } as React.CSSProperties}><Icon name={nutrientIcon(k)} /></span>
               <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
-              <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setVals((s) => ({ ...s, [k]: v }))} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
-              <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
-              {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
+              {pk && (k === 'protein' || k === 'fat') ? (
+                <>
+                  <NumberInput id={'t-' + k} className="t-in num" value={pk[k]} onChange={(v) => setPkField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (g/kg)`} />
+                  <span className="t-u">g/kg</span>
+                  <span className="t-pct num">{vals[k] !== null ? `${fmt.num(vals[k]!, 0)} g` : ''}</span>
+                </>
+              ) : (
+                <>
+                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
+                  <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
+                  {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
+                </>
+              )}
             </label>
             </Fragment>
           ))}
         </div>
-        {perKg !== null && <div className="sect-f">{t('settings.proteinPerKg', { v: fmt.num(perKg, 1) })}</div>}
+        {pk ? <div className="sect-f">{t('perKg.follows')}</div> : perKg !== null && <div className="sect-f">{t('settings.proteinPerKg', { v: fmt.num(perKg, 1) })}</div>}
         {off !== null && (
           <div className={'sect-f' + (Math.abs(off) > (kcal ?? 0) * 0.08 ? ' !text-[var(--orange-t)]' : '')}>
             {Math.abs(off) <= (kcal ?? 0) * 0.08 ? t('settings.macrosFit', { kcal: fmt.num(Math.round(macroSum)) }) : t(off > 0 ? 'settings.macrosOver' : 'settings.macrosUnder', { kcal: fmt.num(Math.abs(off)) })}

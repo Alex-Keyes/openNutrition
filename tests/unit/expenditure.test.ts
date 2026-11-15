@@ -89,4 +89,15 @@ describe('check-in proposal', () => {
     expect(proposeTargets({ tdee: 2520, trendKg: 80, kgPerWeek: 0, current: { energy: 2500 }, floor: 1500 })).toMatchObject({ energy: 2500, steady: true })
     expect(proposeTargets({ tdee: 1600, trendKg: 60, kgPerWeek: -0.75, current: {}, floor: 1500 }).energy).toBe(1500)
   })
+  it('per-kg macros follow the trend weight, and give way when the energy is too small for them', () => {
+    const p = proposeTargets({ tdee: 2800, trendKg: 82, kgPerWeek: -0.5, current: { energy: 2300, protein: 180, fat: 90 }, floor: 1500, perKg: { protein: 2.2, fat: 0.8 } })
+    expect(p.protein).toBe(180) // 2.2 x 82 = 180.4
+    expect(p.fat).toBe(65) // 0.8 x 82 = 65.6
+    expect(p.protein * 4 + p.fat * 9 + p.carbohydrate * 4).toBeLessThanOrEqual(p.energy + 20)
+    const lighter = proposeTargets({ tdee: 2800, trendKg: 75, kgPerWeek: -0.5, current: { energy: 2300, protein: 180, fat: 90 }, floor: 1500, perKg: { protein: 2.2, fat: 0.8 } })
+    expect(lighter.protein).toBe(165)
+    const tight = proposeTargets({ tdee: 1500, trendKg: 120, kgPerWeek: -1, current: {}, floor: 1200, perKg: { protein: 3, fat: 2 } })
+    expect(tight.protein * 4 + tight.fat * 9).toBeLessThanOrEqual(tight.energy)
+    expect(tight.carbohydrate).toBe(0)
+  })
 })

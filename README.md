@@ -35,6 +35,9 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
 | Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
 | Calorie goals per meal | paid | – | – | **yes** |
+| Pace as % of body weight, slows down as you get lighter | no | no | yes (paid) | **yes** |
+| Protein and fat in g per kg, following your weight | no | no | partly | **yes** |
+| Calorie cycling: your own week, refeed day, week total kept | paid | no | yes (paid) | **yes** |
 | Supplements with schedules | no | via custom foods | no | **first-class** |
 | Lifts next to the diet ("bench −4 % on this cut") | no | no | no (separate Workouts app, no link) | **yes, with openGym** |
 | Protein meals counted per day | no | no | no | **yes, 0.4 g/kg each** |

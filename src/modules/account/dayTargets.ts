@@ -19,6 +19,6 @@ export async function dayTargetsResolver(db: Db, user: User): Promise<DayResolve
   const perWeek = trainingPerWeek(conf, og, user.settings.profile?.trainingDays ?? 3)
   return (t, date) => {
     const training = isTrainingDay(conf, date, og)
-    return { ...adjustForDay(t, conf, training, perWeek), training }
+    return { ...adjustForDay(t, conf, training, perWeek, date), training }
   }
 }

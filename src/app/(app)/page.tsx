@@ -202,10 +202,10 @@ export default function TodayPage() {
         {planned && <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>}
         <TrainingChip date={date} weightKg={lastKg} />
         {date === today && <WeekPill today={today} />}
-        {targets.data?.day && targets.data.day.training !== null && targets.data.day.delta !== 0 && (
-          <span className={'train-chip' + (targets.data.day.training ? ' done' : ' rest')}>
-            <Icon name={targets.data.day.training ? 'dumbbell' : 'moon'} />
-            {targets.data.day.training ? t('dayT.pillTrain', { kcal: fmt.num(targets.data.day.delta) }) : t('dayT.pillRest', { kcal: fmt.num(-targets.data.day.delta) })}
+        {targets.data?.day && targets.data.day.delta !== 0 && (
+          <span className={'train-chip' + ((targets.data.day.training ?? targets.data.day.delta > 0) ? ' done' : ' rest')}>
+            <Icon name={targets.data.day.training === null ? (targets.data.day.delta > 0 ? 'flame' : 'moon') : targets.data.day.training ? 'dumbbell' : 'moon'} />
+            {targets.data.day.training === null ? t(targets.data.day.delta > 0 ? 'dayT.pillHigh' : 'dayT.pillLow', { kcal: fmt.num(Math.abs(targets.data.day.delta)) }) : targets.data.day.training ? t('dayT.pillTrain', { kcal: fmt.num(targets.data.day.delta) }) : t('dayT.pillRest', { kcal: fmt.num(-targets.data.day.delta) })}
           </span>
         )}
       </div>

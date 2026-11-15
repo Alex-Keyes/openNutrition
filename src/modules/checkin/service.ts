@@ -19,9 +19,12 @@ const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
 
 /** kg per week the person is aiming for: their own setting, else the survey goal and pace. */
-export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: number; reached: boolean } {
+export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: number; reached: boolean; pctPerWeek?: number } {
   const s = user.settings
-  let kg = s.checkIn?.kgPerWeek
+  const pct = s.checkIn?.pctPerWeek
+  const bodyKg = trendKg
+  // a pace in % of body weight slows down by itself as the weight comes off
+  let kg = pct !== undefined && bodyKg ? Math.round(pct * bodyKg) / 100 : s.checkIn?.kgPerWeek
   if (kg === undefined) {
     const p = s.profile
     kg = !p || p.goal === 'maintain' ? 0 : p.goal === 'recomp' ? -0.1 : (p.goal === 'lose' ? -1 : 1) * PACE_KG_PER_WEEK[p.goal][p.pace ?? 'normal']
@@ -29,7 +32,7 @@ export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: num
   // past the goal weight the maths aims to hold it
   const goal = s.targetWeightKg
   const reached = !!goal && trendKg !== null && ((kg < 0 && trendKg <= goal) || (kg > 0 && trendKg >= goal))
-  return { kgPerWeek: reached ? 0 : kg, reached }
+  return { kgPerWeek: reached ? 0 : kg, reached, ...(pct !== undefined && bodyKg ? { pctPerWeek: pct } : {}) }
 }
 
 /** Daily kcal for days that look completely logged, and every weigh-in, over the look-back window. */
@@ -85,7 +88,7 @@ export async function checkInState(db: Db, user: User, today: string) {
   const history = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(12)
   const ready = est.basis !== null && est.confidence >= 0.25 && trendKg !== null
   const due = ready && !user.settings.checkIn?.paused && (!last || daysBetween(last.date, today) >= 7)
-  const proposal = ready ? proposeTargets({ tdee: est.tdee, trendKg: trendKg!, kgPerWeek: pace.kgPerWeek, current, floor: floorFor(user) }) : null
+  const proposal = ready ? proposeTargets({ tdee: est.tdee, trendKg: trendKg!, kgPerWeek: pace.kgPerWeek, current, floor: floorFor(user), perKg: user.settings.macroPerKg }) : null
   // what is still missing before the first estimate, in plain numbers
   const recent = days.slice(-21)
   // openGym: strength next to the diet, and what the sessions roughly cost (already inside the estimate)

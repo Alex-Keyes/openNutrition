@@ -80,7 +80,9 @@ export interface UserSettings {
   /** what the activity rings show, outside in (up to four) */
   rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
   /** weekly check-in: the wanted pace in kg per week (negative = lose); absent = from the survey goal */
-  checkIn?: { kgPerWeek?: number; paused?: boolean }
+  checkIn?: { kgPerWeek?: number; /** pace as % of body weight a week (negative = lose); wins over kgPerWeek */ pctPerWeek?: number; paused?: boolean }
+  /** protein and fat in g per kg of body weight: the check-in recalculates the grams from the trend weight */
+  macroPerKg?: { protein?: number; fat?: number } | null
   /** answers from the setup survey, kept so a re-run starts from them */
   profile?: {
     goal: 'lose' | 'maintain' | 'gain' | 'recomp'
