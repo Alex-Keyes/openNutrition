@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>openNutrition brand guidelines</title>
+<style>
+@page { size: 297mm 210mm; margin: 0; }
+* { box-sizing: border-box; margin: 0; }
+:root { --g: #0c0e12; --l: #a3e635; --m: #f2f2f7; --d: #9aa0aa; --s: #15181d; --line: #262a31; }
+html { font-family: -apple-system, 'SF Pro Display', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--m); background: var(--g); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.p { width: 297mm; height: 210mm; padding: 16mm 18mm 20mm; position: relative; page-break-after: always; overflow: hidden; background: var(--g); display: flex; flex-direction: column; }
+.p.light { background: #fff; color: #0c0e12; --d: #5b616b; --s: #f3f4f6; --line: #e3e5e9; }
+.no { position: absolute; left: 18mm; bottom: 9mm; font-size: 9pt; color: var(--d); letter-spacing: .02em; }
+.no b { color: var(--l); font-weight: 700; } .light .no b { color: #4d7c0f; }
+.pg { position: absolute; right: 18mm; bottom: 9mm; font-size: 9pt; color: var(--d); font-variant-numeric: tabular-nums; }
+.k { font-size: 10pt; color: var(--l); font-weight: 700; margin-bottom: 4mm; } .light .k { color: #4d7c0f; }
+h1 { font-size: 64pt; font-weight: 800; letter-spacing: -.045em; line-height: .98; }
+h2 { font-size: 34pt; font-weight: 800; letter-spacing: -.035em; line-height: 1.04; margin-bottom: 5mm; }
+h3 { font-size: 12.5pt; font-weight: 700; margin-bottom: 1.5mm; }
+p, li { font-size: 12pt; line-height: 1.5; color: var(--d); } p b, li b { color: var(--m); font-weight: 650; } .light p b, .light li b { color: #0c0e12; }
+.lead { font-size: 15pt; line-height: 1.45; max-width: 190mm; }
+ul { padding-left: 5mm; } li { margin-bottom: 1.6mm; }
+.row { display: flex; gap: 8mm; } .col { flex: 1; min-width: 0; }
+.grow { flex: 1; min-height: 0; }
+.card { background: var(--s); border: .3mm solid var(--line); border-radius: 5mm; padding: 6mm; }
+.stage { background: var(--s); border: .3mm solid var(--line); border-radius: 6mm; display: flex; align-items: center; justify-content: center; }
+.tile { border-radius: 22%; display: block; }
+.cap { font-size: 9.5pt; color: var(--d); margin-top: 2.5mm; } .cap b { color: var(--m); } .light .cap b { color: #0c0e12; }
+table { border-collapse: collapse; width: 100%; } th, td { text-align: left; font-size: 11pt; padding: 2.6mm 3mm 2.6mm 0; border-bottom: .3mm solid var(--line); color: var(--d); } th { font-size: 9.5pt; font-weight: 600; } td:first-child { color: var(--m); font-weight: 600; } .light td:first-child { color: #0c0e12; }
+.num { font-variant-numeric: tabular-nums; }
+.sw { border-radius: 4mm; height: 44mm; padding: 4mm; display: flex; flex-direction: column; justify-content: flex-end; font-size: 10.5pt; font-weight: 700; }
+.sw small { font-weight: 500; font-size: 9.5pt; opacity: .8; }
+.dont { position: relative; } .dont::after { content: ''; position: absolute; left: 6%; right: 6%; top: 50%; height: .6mm; background: #ff453a; transform: rotate(-45deg); }
+.say { border-left: .5mm solid var(--l); padding-left: 5mm; } .nay { border-left: .5mm solid #ff453a; padding-left: 5mm; }
+.say p, .nay p { color: var(--m); margin-bottom: 2mm; }
+.cover { justify-content: space-between; }
+.wm { font-weight: 800; letter-spacing: -.03em; } .wm i { font-style: normal; color: var(--l); } .light .wm i { color: #65a30d; }
+</style>
+</head>
+<body>
+
+<section class="p cover">
+  <div class="row" style="align-items:center;gap:5mm"><img src="kit/logo/opennutrition-mark.svg" width="52" height="52" alt=""><span class="wm" style="font-size:20pt">open<i>Nutrition</i></span></div>
+  <div><p class="k">Brand guidelines</p><h1>How openNutrition<br>looks and sounds.</h1><p class="lead" style="margin-top:7mm">The logo, the colours it shares with openGym, type and voice. Short on purpose.</p></div>
+  <p style="font-size:10pt">Version 1, November 2026 · opennutrition.ch/brand</p>
+</section>
+
+<section class="p">
+  <p class="k">Contents</p><h2>What is in here</h2>
+  <div class="row grow" style="margin-top:4mm">
+    <table class="col" style="align-self:flex-start"><tr><td>The logo</td><td class="num">3</td></tr><tr><td>How it is drawn</td><td class="num">4</td></tr><tr><td>App icon</td><td class="num">5</td></tr><tr><td>Mark and wordmark</td><td class="num">6</td></tr><tr><td>Clear space and size</td><td class="num">7</td></tr><tr><td>Do</td><td class="num">8</td></tr><tr><td>Don't</td><td class="num">9</td></tr></table>
+    <table class="col" style="align-self:flex-start"><tr><td>Colour</td><td class="num">10</td></tr><tr><td>Contrast</td><td class="num">11</td></tr><tr><td>Type</td><td class="num">12</td></tr><tr><td>Voice</td><td class="num">13</td></tr><tr><td>Next to openGym</td><td class="num">14</td></tr><tr><td>Using the brand</td><td class="num">15</td></tr><tr><td>Files</td><td class="num">16</td></tr></table>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Logo</p><h2>A kiwi, cut in half, looking up.</h2>
+  <div class="row grow">
+    <div class="stage col" style="flex:1.5"><img src="kit/logo/opennutrition-wordmark.svg" style="width:82%" alt="openNutrition wordmark"></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:5mm;justify-content:center">
+      <div><h3>Food, not a diet</h3><p>A piece of fruit. No scale, no flame, no measuring tape.</p></div>
+      <div><h3>Looking up</h3><p>It is turned 42 degrees, up and to the right. Optimistic, not strict.</p></div>
+      <div><h3>Family</h3><p>The same lime on the same ground as openGym's barbell.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Logo</p><h2>How it is drawn</h2>
+  <div class="row grow">
+    <div class="stage col"><img src="kit/logo/opennutrition-mark.svg" style="height:78%" alt=""></div>
+    <div class="col" style="display:flex;flex-direction:column;justify-content:center">
+      <p class="lead" style="margin-bottom:6mm">One drawing produces every file.</p>
+      <ul><li><b>The skin</b> is a lime circle with an ellipse cut out of it. What is left is a crescent.</li><li><b>The cut face</b> is the ground showing through.</li><li><b>Inside</b> sit an oval core and twelve seeds, each with its tip towards the middle.</li><li><b>Then</b> the whole fruit is turned 42 degrees.</li></ul>
+      <p style="margin-top:6mm">Spell it <b>openNutrition</b>: lower-case o, capital N, one word. Also at the start of a sentence. "open" takes the text colour of the background, "Nutrition" is lime.</p>
+    </div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Versions</p><h2>App icon</h2>
+  <p class="lead" style="margin-bottom:8mm">Choose by the background. The master is square: the phone or the store rounds the corners.</p>
+  <div class="row grow" style="align-items:flex-start">
+    <div class="col"><img class="tile" src="kit/icons/opennutrition-icon-dark.svg" style="width:100%;border:.3mm solid var(--line)" alt=""><p class="cap"><b>Dark</b><br>The default</p></div>
+    <div class="col"><img class="tile" src="kit/icons/opennutrition-icon-light.svg" style="width:100%" alt=""><p class="cap"><b>Light</b><br>White tile, darker lime</p></div>
+    <div class="col"><img class="tile" src="kit/icons/opennutrition-icon-mono.svg" style="width:100%;border:.3mm solid var(--line)" alt=""><p class="cap"><b>Mono</b><br>One colour</p></div>
+    <div class="col"><img class="tile" src="kit/icons/opennutrition-icon-maskable.svg" style="width:100%;border-radius:50%;border:.3mm solid var(--line)" alt=""><p class="cap"><b>Maskable</b><br>Mark at 78 %, safe to crop round</p></div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Versions</p><h2>Mark and wordmark</h2>
+  <div class="row" style="margin-bottom:8mm">
+    <div class="col stage" style="height:48mm"><img src="kit/logo/opennutrition-mark.svg" height="120" alt=""></div>
+    <div class="col stage" style="height:48mm;background:#fff"><img src="kit/logo/opennutrition-mark-light.svg" height="120" alt=""></div>
+    <div class="col stage" style="height:48mm"><img src="kit/logo/opennutrition-mark-mono.svg" height="120" alt=""></div>
+    <div class="col stage" style="height:48mm;background:#a3e635"><img src="kit/logo/opennutrition-mark-black.svg" height="120" alt=""></div>
+  </div>
+  <div class="row grow">
+    <div class="col stage"><img src="kit/logo/opennutrition-wordmark.svg" style="width:80%" alt=""></div>
+    <div class="col stage" style="background:#fff"><img src="kit/logo/opennutrition-wordmark-light.svg" style="width:80%" alt=""></div>
+  </div>
+  <p class="cap" style="margin-bottom:4mm">Lime for dark backgrounds, darker lime for light ones, mono and black where there is only one colour. Use the mark alone where there is no room for the word.</p>
+</section>
+
+<section class="p">
+  <p class="k">Logo</p><h2>Clear space and size</h2>
+  <div class="row grow">
+    <div class="stage col"><div style="padding:14%;border:.4mm dashed #4a505a;border-radius:3mm;width:62%"><img src="kit/logo/opennutrition-mark.svg" style="width:100%;display:block;outline:.3mm solid #4a505a" alt=""></div></div>
+    <div class="col" style="display:flex;flex-direction:column;justify-content:center">
+      <p class="lead" style="margin-bottom:6mm">Give the kiwi room to breathe. Leave a quarter of the mark's width free on every side.</p>
+      <table><tr><th>Element</th><th>Smallest on screen</th><th>Note</th></tr><tr><td>Mark alone</td><td class="num">24 px</td><td>Below that the seeds close up.</td></tr><tr><td>App icon</td><td class="num">32 px</td><td>The favicon size in the kit.</td></tr><tr><td>Wordmark</td><td class="num">140 px wide</td><td>Smaller than that, use the mark alone.</td></tr></table>
+    </div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Logo</p><h2>Do</h2>
+  <div class="row grow" style="align-items:flex-start;margin-top:4mm">
+    <div class="col"><div class="stage" style="height:70mm"><img src="kit/logo/opennutrition-mark.svg" height="150" alt=""></div><p class="cap"><b>Lime on the dark ground</b> whenever you can. It is the logo at its best.</p></div>
+    <div class="col"><div class="stage" style="height:70mm;background:#fff"><img src="kit/logo/opennutrition-mark-light.svg" height="150" alt=""></div><p class="cap"><b>The darker lime or black</b> on light backgrounds.</p></div>
+    <div class="col"><div class="stage" style="height:70mm"><img class="tile" src="kit/icons/opennutrition-icon-dark.svg" height="150" style="border:.3mm solid var(--line)" alt=""></div><p class="cap"><b>Let the phone round the corners.</b> The master file is square.</p></div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Logo</p><h2>Don't</h2>
+  <div class="row" style="margin-top:2mm">
+    <div class="col"><div class="stage dont" style="height:44mm"><img src="kit/logo/opennutrition-mark.svg" style="height:60%;transform:scaleX(1.5)" alt=""></div><p class="cap">Stretch or squash it.</p></div>
+    <div class="col"><div class="stage dont" style="height:44mm"><img src="kit/logo/opennutrition-mark.svg" style="height:60%;filter:hue-rotate(150deg)" alt=""></div><p class="cap">Use another colour.</p></div>
+    <div class="col"><div class="stage dont" style="height:44mm"><img src="kit/logo/opennutrition-mark.svg" style="height:60%;transform:rotate(120deg)" alt=""></div><p class="cap">Turn it. It looks up and to the right.</p></div>
+    <div class="col"><div class="stage dont" style="height:44mm"><img src="kit/logo/opennutrition-mark.svg" style="height:60%;transform:scaleX(-1)" alt=""></div><p class="cap">Mirror it.</p></div>
+  </div>
+  <div class="row" style="margin-top:6mm">
+    <div class="col"><div class="stage dont" style="height:44mm"><img src="kit/logo/opennutrition-mark.svg" style="height:60%;filter:drop-shadow(0 0 5mm #a3e635)" alt=""></div><p class="cap">Add glows, shadows or outlines.</p></div>
+    <div class="col"><div class="stage dont" style="height:44mm;background:#7c3aed"><img src="kit/logo/opennutrition-mark.svg" style="height:60%" alt=""></div><p class="cap">Put the lime mark on other colours.</p></div>
+    <div class="col"><div class="stage dont" style="height:44mm;background:#fff"><img src="kit/logo/opennutrition-mark.svg" style="height:60%" alt=""></div><p class="cap">Use the bright lime on white.</p></div>
+    <div class="col"><div class="stage dont" style="height:44mm"><span style="font-size:20pt;font-weight:800;color:#a3e635">Open Nutrition</span></div><p class="cap">Retype it or change the spelling.</p></div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Colour</p><h2>One lime, lots of dark.</h2>
+  <p class="lead" style="margin-bottom:7mm">The lime and the ground are identical in openGym and openNutrition, so the two icons belong together at a glance.</p>
+  <div class="row">
+    <div class="col sw" style="background:#a3e635;color:#0c0e12">Lime<small>#A3E635</small></div>
+    <div class="col sw" style="background:#0c0e12;border:.3mm solid var(--line)">Ground<small>#0C0E12</small></div>
+    <div class="col sw" style="background:#f2f2f7;color:#0c0e12">Mono<small>#F2F2F7</small></div>
+    <div class="col sw" style="background:#65a30d;color:#fff">Lime on light<small>#65A30D</small></div>
+    <div class="col sw" style="background:#4d7c0f;color:#fff">Green text on light<small>#4D7C0F</small></div>
+  </div>
+  <ul style="margin-top:8mm"><li><b>Use lime as a signal.</b> A button, a link, the word Nutrition. If everything is lime, nothing is.</li><li><b>Put the ground on lime, never white.</b> Text on a lime button is #0C0E12.</li><li><b>Active is green words, not a green block.</b> A selected tab or link turns green. It does not get a filled bar.</li></ul>
+</section>
+
+<section class="p">
+  <p class="k">Colour</p><h2>Contrast</h2>
+  <table style="margin-top:4mm"><tr><th>Colour</th><th>On</th><th>Contrast</th><th>Good for</th></tr>
+  <tr><td>Lime #A3E635</td><td>Ground</td><td class="num">12.8 : 1</td><td>Everything</td></tr>
+  <tr><td>Ground #0C0E12</td><td>Lime</td><td class="num">12.8 : 1</td><td>Text on lime buttons</td></tr>
+  <tr><td>Mono #F2F2F7</td><td>Ground</td><td class="num">17.3 : 1</td><td>Text on dark</td></tr>
+  <tr><td>Green text #4D7C0F</td><td>White</td><td class="num">5.0 : 1</td><td>Words and links on light</td></tr>
+  <tr><td>Lime on light #65A30D</td><td>White</td><td class="num">3.1 : 1</td><td>Shapes and large type only</td></tr>
+  <tr><td>Lime #A3E635</td><td>White</td><td class="num">1.5 : 1</td><td>Nothing. Do not.</td></tr></table>
+  <p style="margin-top:8mm">On light backgrounds, shapes take #65A30D and words take #4D7C0F. The first is too light for small text.</p>
+</section>
+
+<section class="p">
+  <p class="k">Type</p><h2>The font your device already has.</h2>
+  <div class="row grow">
+    <div class="col card" style="display:flex;flex-direction:column;justify-content:center"><div class="num" style="font-size:56pt;font-weight:800;letter-spacing:-.045em">967 kcal</div><div style="font-size:22pt;font-weight:700;letter-spacing:-.03em;color:var(--l);margin:3mm 0">Eat like you train.</div><p>Unknown is not zero. Every entry keeps its snapshot.</p></div>
+    <div class="col" style="display:flex;flex-direction:column;justify-content:center">
+      <p style="margin-bottom:5mm">SF Pro on Apple devices, Roboto on Android, Segoe UI on Windows. It feels native and loads nothing.</p>
+      <ul><li><b>Big numbers, short words.</b> Headlines are bold and tight, body text is regular and relaxed.</li><li><b>Steady numbers.</b> Tabular figures for kcal, grams and tables.</li><li><b>Sentence case.</b> No all-caps headlines.</li><li><b>The wordmark</b> is the system font at weight 800 with tight letter spacing.</li></ul>
+    </div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Voice</p><h2>A friend who happens to know nutrition.</h2>
+  <div class="row grow">
+    <div class="col"><ul><li><b>Plain words, short sentences.</b> "You" and "your". If a sentence needs a second read, cut it in two.</li><li><b>Say what it does. And what it does not.</b> No "revolutionary", no "smart", no "journey".</li><li><b>A little funny, never at the user's cost.</b> Nobody is shamed for a pizza or a missed day.</li><li><b>No advice it cannot back.</b> No dosing tips, no medical claims.</li><li><b>Mechanics.</b> openNutrition, always. No em dashes. Digits with their unit: 200 g, 0.5 %, 2.2 g/kg.</li></ul></div>
+    <div class="col" style="display:flex;flex-direction:column;gap:8mm">
+      <div class="say"><h3>Like this</h3><p>Wine still does not count as water.</p><p>500 mg of magnesium citrate is not 500 mg of magnesium.</p><p>Not enough data.</p></div>
+      <div class="nay"><h3>Not like this</h3><p>Unlock your ultimate nutrition journey!</p><p>Error 0x81: operation failed</p><p>You went over your calories. Again.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Family</p><h2>Next to openGym</h2>
+  <div class="row grow">
+    <div class="stage col" style="gap:14mm"><img class="tile" src="../img/opengym-icon-512.png" width="150" height="150" style="border:.3mm solid var(--line)" alt="openGym"><img class="tile" src="kit/icons/opennutrition-icon-dark.svg" width="150" height="150" style="border:.3mm solid var(--line)" alt="openNutrition"></div>
+    <div class="col" style="display:flex;flex-direction:column;justify-content:center"><p style="margin-bottom:5mm">Sister apps. When they appear together, they appear as equals.</p><ul><li><b>Same size, same tile, same corner rounding.</b> Neither is the big one.</li><li><b>Half an icon's width between them.</b></li><li><b>openGym first, openNutrition second</b> when there is an order. It was here first.</li><li><b>Never merge them.</b> No kiwi on the barbell, no barbell in the kiwi.</li><li><b>In text:</b> "the sister app of openGym".</li></ul><p style="margin-top:4mm;font-size:10pt">The openGym icon is openGym's own file. Its rules are on opengym.ch/brand.</p></div>
+  </div>
+</section>
+
+<section class="p">
+  <p class="k">Rules</p><h2>Using the brand</h2>
+  <p class="lead" style="margin-bottom:6mm">Use the logo when you write about openNutrition, link to it or build something that works with it.</p>
+  <p class="lead">Please do not use it in a way that makes your product look like it is openNutrition, or like openNutrition made or endorses it.</p>
+  <div class="grow"></div>
+  <p style="margin-bottom:8mm">Not sure? Ask: <b>contact@duarte-santos.ch</b></p>
+</section>
+
+<section class="p">
+  <p class="k">Files</p><h2>What is in the kit</h2>
+  <table style="margin-top:2mm"><tr><th>File</th><th>Formats</th></tr>
+  <tr><td>App icon, dark</td><td>SVG, PNG 1024, 512, 192, 180, 96, 48, 32</td></tr>
+  <tr><td>App icon, light and mono</td><td>SVG, PNG 1024</td></tr>
+  <tr><td>App icon, maskable</td><td>SVG</td></tr>
+  <tr><td>Mark</td><td>SVG in lime, lime on light, mono, black</td></tr>
+  <tr><td>Wordmark, dark and light</td><td>SVG, PNG</td></tr>
+  <tr><td>Wordmark, transparent</td><td>SVG</td></tr>
+  <tr><td>Colours</td><td>CSS variables, JSON</td></tr></table>
+  <p style="margin-top:7mm">Everything in one file: <b>opennutrition.ch/brand/kit/opennutrition-brand-kit.zip</b></p>
+  <p style="margin-top:3mm;font-size:10pt">The wordmark SVGs contain live text in the system font, so the letters differ a little from computer to computer. When it has to look the same everywhere, use the PNG.</p>
+</section>
+
+<script>
+document.querySelectorAll('.p').forEach(function (p, i) { if (i === 0) return; p.insertAdjacentHTML('beforeend', '<span class="no"><b>open</b>Nutrition brand guidelines</span><span class="pg">' + (i + 1) + '</span>') })
+</script>
+</body>
+</html>
