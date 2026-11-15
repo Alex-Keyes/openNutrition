@@ -32,6 +32,25 @@
 .bg-no .bg-panel::after { content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: 3px; margin-top: -1.5px; background: #e5484d; transform: rotate(-45deg); }
 .bg-retype { font: 700 clamp(15px, 2vw, 21px) Georgia, "Times New Roman", serif; color: #a3e635; }
 
+/* contents column: sub-entries, and the downloads under the menu (as on opengym.ch/brand).
+   On phones the two buttons in the page head do that job, so these are hidden with the drawer. */
+.toc .toc-sub { padding-bottom: 0; }
+.toc .toc-sub a { min-height: 30px; padding-left: 14px; font-size: 14px; }
+.toc-dl { display: grid; gap: 8px; margin-top: 18px; padding-right: 4px; }
+.toc-dl .btn { min-height: 44px; padding: 8px 14px; font-size: 15px; text-align: center; flex-wrap: wrap; gap: 0 8px; }
+.toc .toc-dl a.btn { color: var(--ink); }
+.toc .toc-dl a.btn.ghost { color: var(--fg); }
+.btn small { font-size: 13.5px; font-weight: 500; opacity: .75; }
+
+/* construction: two drawings on the dark ground, built by scripts/brand/book.py --construction */
+.bg-construct-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.bg-construct .bg-panel { aspect-ratio: auto; background: #0c0e12; border-radius: var(--r-m); padding: 4%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .07); }
+.bg-construct svg { display: block; width: 100%; height: auto; }
+.bg-construct figcaption { margin-top: 10px; font-size: 14.5px; line-height: 1.45; color: var(--fg-3); }
+.bg-measure td:first-child { color: var(--acc); font-weight: 700; width: 1%; padding-right: 0; }
+.bg-measure td:nth-child(2) { color: var(--fg); font-weight: 600; }
+.prose .table-wrap .bg-measure { min-width: 720px; }
+
 /* clear space */
 .bg-space { aspect-ratio: 16 / 7; border-radius: var(--r-m); }
 /* The SVG's own box is the mark plus a quarter of its width on every side, so the dashed line
@@ -67,8 +86,9 @@
 .bg-pair > img { width: clamp(72px, 17%, 128px); border-radius: 23%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
 
 @media (max-width: 1100px) { .bg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bg-swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 960px) { .toc-dl { display: none; } .toc .toc-sub a { min-height: 40px; font-size: 15px; } }
 @media (max-width: 640px) {
-  .bg-values, .bg-say, .bg-grid-wide { grid-template-columns: minmax(0, 1fr); }
+  .bg-values, .bg-say, .bg-grid-wide, .bg-construct-pair { grid-template-columns: minmax(0, 1fr); }
   .bg-space, .bg-pair, .bg-stage { aspect-ratio: 4 / 3; }
   .bg-space-box { width: 58%; }
   .bg-stage img { width: 88%; }
