@@ -35,15 +35,21 @@ No ads, no tracking, no paywalled barcode scanner, and no paid API key needed fo
 | "Where do I get more iron?" | no | paid (Gold) | no | **yes, your foods first** |
 | Body measurements + tape body fat | yes | yes | yes | **yes, with waist-to-height** |
 | Calorie goals per meal | paid | – | – | **yes** |
-| Pace as % of body weight, slows down as you get lighter | no | no | yes (paid) | **yes** |
-| Protein and fat in g per kg, following your weight | no | no | partly | **yes** |
-| Calorie cycling: your own week, refeed day, week total kept | paid | no | yes (paid) | **yes** |
 | Supplements with schedules | no | via custom foods | no | **first-class** |
 | Lifts next to the diet ("bench −4 % on this cut") | no | no | no (separate Workouts app, no link) | **yes, with openGym** |
 | Protein meals counted per day | no | no | no | **yes, 0.4 g/kg each** |
 | Ads, tracking, subscription | yes | ads/paid | paid | **none, self-hosted, AGPL** |
 
 (Prices and paywalls as researched in October 2026; they change.)
+
+### For people who take their numbers seriously
+
+- **Pace in % of body weight**: "lose 0.5 % a week" instead of a fixed half kilo, so the pace slows down by
+  itself as you get lighter. Kilos are still there if you prefer them.
+- **Protein and fat in g per kg**: type 2.2 g/kg and 0.9 g/kg, carbs take the rest, and the weekly check-in
+  recalculates the grams from your trend weight.
+- **Your own week**: more or less than the base target per weekday (a refeed Saturday, lower weekdays). It
+  tells you whether the week still adds up and balances it in one tap.
 
 ### Better together with openGym
 
@@ -244,7 +250,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 381 unit and integration tests: adaptive expenditure on simulated people, the check-in and
+- `npm test` runs 591 unit and integration tests: adaptive expenditure on simulated people, the check-in and
   its strength card, the openGym training maths (lift estimates, trends, session cost, protein meals, usual training time),
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
