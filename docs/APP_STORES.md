@@ -66,7 +66,7 @@ mobile/
   capacitor.config.json             appId ch.duartesantos.opennutrition, webDir www, errorPath offline.html
   shell/                            the picker: index.html, style.css, main.ts (DOM), server.ts (logic, tested)
   www/                              built by `npm run build:shell` (git-ignored)
-  assets/icon.svg                   the logo, concept 1 "Sprout"
+  assets/icon.svg                   the logo (the kiwi), written by assets/logo/build.mjs
   scripts/build-shell.mjs           shell → www (esbuild)
   scripts/build-app-icons.mjs       icon.svg → AppIcon (1024), launch screen, shell logo (needs root npm ci for sharp)
   scripts/finish-ipa.sh             sign the CI's unsigned IPA on Linux (rcodesign)

@@ -1,4 +1,5 @@
-// Renders the iPhone app icon and launch screen from the logo (concept 1 "Sprout", assets/icon.svg).
+// Renders the iPhone app icon and launch screen from the logo (the kiwi; assets/icon.svg is written
+// by assets/logo/build.mjs in the repository root, change the drawing there).
 // Run once after changing the logo: node scripts/build-app-icons.mjs (sharp comes from the server's
 // own dependencies, so run `npm ci` in the repository root first).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -22,9 +23,9 @@ writeFileSync(join(iconDir, 'Contents.json'), JSON.stringify({
   info: { author: 'xcode', version: 1 },
 }, null, 2) + '\n')
 
-// The launch screen: the sprout alone, centred on the icon's own dark background.
+// The launch screen: the kiwi alone, centred on the icon's own dark background.
 const BG = '#0c0e12'
-const mark = svg.replace(/<rect width="512" height="512" fill="#0c0e12"\/>/, '')
+const mark = svg.replace(/<rect width="1024" height="1024" fill="#0c0e12"\/>/, '')
 const markPng = await sharp(Buffer.from(mark), { density: 144 }).resize(560, 560).png().toBuffer()
 const splashDir = join(assets, 'Splash.imageset')
 mkdirSync(splashDir, { recursive: true })
