@@ -164,7 +164,7 @@ read) and the two apps start talking about the same person:
 ```bash
 git clone https://github.com/DuarteSantos8/openNutrition.git && cd openNutrition
 cp .env.example .env          # set POSTGRES_PASSWORD, APP_URL and OFF_USER_AGENT (your contact)
-docker compose up -d          # PostgreSQL 16 + app on http://localhost:3000
+docker compose up -d          # PostgreSQL 17 + app on http://localhost:3000
 docker compose --profile tools run --rm tools npm run db:seed   # bundled USDA foods + supplement labels
 ```
 

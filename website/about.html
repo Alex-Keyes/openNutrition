@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About: openNutrition</title>
+<meta name="description" content="What openNutrition is, who makes it, how it is built and where it stands today: a private beta of a self-hosted nutrition tracker, the sister app of openGym.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+<link rel="icon" type="image/svg+xml" href="brand/kit/icons/opennutrition-icon-dark.svg">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+<script>try{var t=new URLSearchParams(location.search).get('theme')||localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html" aria-label="openNutrition, home">
+      <img class="d-only" src="brand/kit/logo/opennutrition-mark.svg" alt="" width="30" height="30">
+      <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
+      <span>open<span>Nutrition</span></span>
+    </a>
+    <nav class="nav" id="nav" aria-label="Main"><a href="index.html">Overview</a><a href="docs.html">Docs</a><a href="faq.html">FAQ</a><a href="brand.html">Brand</a><a href="about.html" aria-current="page">About</a></nav>
+    <button class="icon-btn theme-btn" type="button" aria-label="Switch theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+    <button class="icon-btn menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+<div class="wrap page-head">
+  <p class="crumb"><a href="index.html">openNutrition</a> / About</p>
+  <h1>About</h1>
+  <p class="lead">A nutrition tracker for people who already write down their sets. Made by the person behind openGym, for the same reason: the data should be yours.</p>
+</div>
+
+<div class="wrap">
+  <article class="prose">
+    <h2 id="why">Why it exists</h2>
+    <p>openGym tracks training. But what you lift depends a lot on what you eat, and the apps that track food tend to show ads, lock the barcode scanner behind a subscription and keep your diary on their servers.</p>
+    <p>openNutrition is the kitchen side of openGym. Same look, separate app, your data on your server. No ads, no tracking, and no paid API key needed for anything.</p>
+
+    <h2 id="status">Where it stands</h2>
+    <ul>
+      <li><b>Version 0.1, private beta.</b> In daily use by its author. Not released.</li>
+      <li><b>The repository is private</b> for now. There is no date for opening it.</li>
+      <li><b>No store apps.</b> It installs from the browser to the home screen. An iPhone app is in preparation.</li>
+      <li><b>The name is not final.</b> An unrelated open dataset project is also called OpenNutrition, so the name still has to be checked.</li>
+    </ul>
+    <p>That is why this site is not indexed by search engines. You are early.</p>
+
+    <h2 id="who">Who makes it</h2>
+    <p>Duarte Santos, who also makes <a href="https://opengym.ch">openGym</a>. openGym comes first when time is short, so openNutrition moves when there is room for it.</p>
+
+    <h2 id="built">How it is built</h2>
+    <ul>
+      <li><b>One web app.</b> Next.js with a versioned JSON API under <code>/api/v1</code>, PostgreSQL underneath.</li>
+      <li><b>One Docker Compose file</b> to run it. The image runs as a non-root user and migrates the database on start.</li>
+      <li><b>600 automated tests</b> for the parts that must not be wrong: the energy maths on simulated people, totals with missing values, the supplement chemistry, sign-in with passkeys, and the wall between one user's data and the next.</li>
+      <li><b>End-to-end tests in a real browser</b> too, including a real barcode scanned through a fake camera.</li>
+      <li><b>Six languages</b>: English, German, French, Italian, Spanish and Portuguese.</li>
+    </ul>
+
+    <h2 id="rules">A few rules it keeps</h2>
+    <ul>
+      <li><b>Unknown is not zero.</b> A missing value stays missing, and a total with a gap is shown as "at least".</li>
+      <li><b>History does not change.</b> Every entry keeps a snapshot of the food data it was logged with.</li>
+      <li><b>The model suggests, the database counts.</b> AI may guess what is on a plate. It never supplies the nutrients.</li>
+      <li><b>No dosing advice, no medical advice.</b> It shows labels and does maths.</li>
+      <li><b>Nobody is shamed for a missed day.</b> Streaks survive an empty morning.</li>
+    </ul>
+
+    <h2 id="licence">Licence and credits</h2>
+    <p>The code is AGPL-3.0-or-later. The data keeps its own licences, and every record in the app says where it came from:</p>
+    <ul>
+      <li>Open Food Facts: data under ODbL, images under CC BY-SA.</li>
+      <li>USDA FoodData Central: public domain (CC0).</li>
+      <li>Swiss Food Composition Database (FSVO): free to use with acknowledgement of the source.</li>
+      <li>NIH Dietary Supplement Label Database: public domain.</li>
+    </ul>
+    <p>Thank you to the people who maintain these. A tracker is only as good as its food data.</p>
+
+    <h2 id="contact">Contact</h2>
+    <p>Questions, corrections, or a cell in the comparison table that went out of date: <a href="mailto:contact@duarte-santos.ch">contact@duarte-santos.ch</a>.</p>
+  </article>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="index.html" aria-label="openNutrition, home">
+          <img class="d-only" src="brand/kit/logo/opennutrition-mark.svg" alt="" width="30" height="30">
+          <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
+          <span>open<span>Nutrition</span></span>
+        </a>
+        <p>A self-hosted nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
+      </div>
+      <div>
+        <h2>Product</h2>
+        <ul><li><a href="index.html">Overview</a></li><li><a href="docs.html">Docs</a></li><li><a href="faq.html">FAQ</a></li></ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul><li><a href="about.html">About</a></li><li><a href="brand.html">Brand</a></li><li><a href="privacy.html">Privacy</a></li></ul>
+      </div>
+      <div>
+        <h2>Family</h2>
+        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://nutrition.duarte-santos.ch">Test instance (VPN only)</a></li></ul>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <span>Code: AGPL-3.0-or-later. Food data: USDA FoodData Central, Swiss Food Composition Database, Open Food Facts, NIH DSLD.</span>
+      <span>Private beta. This site is not indexed.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>
