@@ -113,11 +113,20 @@ export function isTimeZone(tz: string): boolean {
   }
 }
 
-/** Local date and minutes after midnight in a time zone. */
-export function localNow(now: Date, tz: string): { date: string; minutes: number } {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0'
-  return { date: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
+/**
+ * Local date and minutes after midnight in a time zone. With a day start (settings.dayStartHour) the
+ * date is the person's day: before that hour it is still the day before, the clock stays the clock.
+ */
+export function localNow(now: Date, tz: string, dayStartHour = 0): { date: string; minutes: number } {
+  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  const read = (at: Date) => {
+    const parts = fmt.formatToParts(at)
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0'
+    return { date: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
+  }
+  const clock = read(now)
+  const h = dayStartHour > 0 && dayStartHour <= 6 ? Math.floor(dayStartHour) : 0
+  return h ? { date: read(new Date(now.getTime() - h * 3_600_000)).date, minutes: clock.minutes } : clock
 }
 
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
@@ -149,7 +158,7 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
     const r = u.settings.waterReminders
     if (!r?.enabled) continue
     const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz)
+    const local = localNow(now, tz, u.settings.dayStartHour)
     const goal = targetsOn(await targetHistory(db, u.id), local.date)?.water
     if (!goal) continue
     const drinks = await db
@@ -190,7 +199,7 @@ export async function supplementTick(db: Db, now = new Date()): Promise<number> 
   let sent = 0
   for (const u of rows) {
     const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz)
+    const local = localNow(now, tz, u.settings.dayStartHour)
     const stack = await listStack(db, u, local.date)
     const groups = dueDoses(stack.map((i) => ({ supplementId: i.supplementId, name: i.supplement.name, doses: i.today.doses })), local.minutes)
     for (const [time, list] of groups) {
@@ -243,7 +252,7 @@ export async function weeklyTick(db: Db, now = new Date()): Promise<number> {
   let sent = 0
   for (const u of rows) {
     const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz)
+    const local = localNow(now, tz, u.settings.dayStartHour)
     const weekday = new Date(local.date + 'T12:00:00Z').getUTCDay()
     if (weekday !== 0 || local.minutes < 19 * 60 || local.minutes >= 20 * 60) continue
     const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:week:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
@@ -298,7 +307,7 @@ export async function logReminderTick(db: Db, now = new Date()): Promise<number>
     const r = u.settings.logReminder
     if (!r?.enabled) continue
     const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz)
+    const local = localNow(now, tz, u.settings.dayStartHour)
     const at = toMin(r.time)
     if (local.minutes < at || local.minutes >= at + 30) continue
     const [any] = await db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date))).limit(1)
@@ -322,7 +331,7 @@ export async function proteinNudgeTick(db: Db, now = new Date()): Promise<number
     const r = u.settings.proteinNudge
     if (!r?.enabled) continue
     const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz)
+    const local = localNow(now, tz, u.settings.dayStartHour)
     const at = toMin(r.time)
     if (local.minutes < at || local.minutes >= at + 30) continue
     const target = targetsOn(await targetHistory(db, u.id), local.date)?.protein
@@ -349,7 +358,7 @@ export async function weighInTick(db: Db, now = new Date()): Promise<number> {
     const r = u.settings.weighInReminder
     if (!r?.enabled) continue
     const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz)
+    const local = localNow(now, tz, u.settings.dayStartHour)
     const at = toMin(r.time)
     if (local.minutes < at || local.minutes >= at + 30) continue
     const [w] = await db.select({ id: bodyWeights.id }).from(bodyWeights).where(and(eq(bodyWeights.userId, u.id), eq(bodyWeights.date, local.date))).limit(1)

@@ -13,7 +13,7 @@ import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
-import { DRI_CODES, driStatus, referenceFor, type DriSex } from '@/lib/nutrients/dri'
+import { DRI_CODES, driStatus, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, hydrationMl } from '../diary/service'
 
 export const rangeSchema = z
@@ -318,9 +318,7 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     .from(supplementIntakes)
     .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
   const days = new Set(entries.map((e) => e.date)).size
-  const p = user.settings.profile
-  const sex: DriSex = p?.sex ?? 'other'
-  const age = p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30
+  const { sex, age } = referencePerson(user.settings.profile)
   const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
   const items = DRI_CODES.map((code) => {
     const base = referenceFor(code, sex, age)!
@@ -376,8 +374,8 @@ const sourcesCache = new Map<string, { at: number; rows: SourceRow[] }>()
  * kind of food, so the list is not ten cuts of liver.
  */
 export async function nutrientSources(db: Db, user: User, code: NutrientCode, per: '100g' | '100kcal', today: string) {
-  const p = user.settings.profile
-  const base = referenceFor(code, p?.sex ?? 'other', p ? Math.max(19, new Date().getFullYear() - p.birthYear) : 30)
+  const who = referencePerson(user.settings.profile)
+  const base = referenceFor(code, who.sex, who.age)
   const own = user.settings.nutrientRefs?.[code]
   const ref = base && own ? { ...base, value: own } : base
   if (!ref || ref.limit) throw new HttpError(400, 'invalid_nutrient', 'No sources list for this nutrient')

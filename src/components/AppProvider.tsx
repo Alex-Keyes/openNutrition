@@ -6,7 +6,7 @@ import { translator, type T } from '@/i18n'
 import { api, ApiError, invalidate } from '@/lib/client/api'
 import { onOutbox, setOutboxUser } from '@/lib/client/outbox'
 import { toast } from './ui'
-import { makeFormat, type Fmt } from '@/lib/client/format'
+import { makeFormat, setDayStart, type Fmt } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import { browserLocale } from '@/i18n/locales'
 
@@ -31,7 +31,12 @@ export function applyTheme(theme: string | undefined) {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUserState] = useState<User | null>(null)
+  // "today" has to know the person's day start before any screen asks for it
+  const setUser = useCallback((u: User) => {
+    setDayStart(u.settings.dayStartHour)
+    setUserState(u)
+  }, [])
   const [failed, setFailed] = useState<ApiError | null>(null)
   const router = useRouter()
   const pathname = usePathname()
@@ -48,7 +53,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setFailed(e instanceof ApiError ? e : new ApiError(0, 'offline', 'offline'))
         },
       ),
-    [],
+    [setUser],
   )
 
   useEffect(() => {
@@ -79,7 +84,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo(() => {
     if (!user) return null
     return { user, setUser, t: translator(user.locale), fmt: makeFormat({ locale: user.locale, energyUnit: user.energyUnit, unitSystem: user.unitSystem }) }
-  }, [user])
+  }, [user, setUser])
 
   if (!value) {
     if (failed) {

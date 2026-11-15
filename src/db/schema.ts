@@ -80,7 +80,7 @@ export interface UserSettings {
   /** what the activity rings show, outside in (up to four) */
   rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
   /** weekly check-in: the wanted pace in kg per week (negative = lose); absent = from the survey goal */
-  checkIn?: { kgPerWeek?: number; /** pace as % of body weight a week (negative = lose); wins over kgPerWeek */ pctPerWeek?: number; paused?: boolean }
+  checkIn?: { kgPerWeek?: number; /** pace as % of body weight a week (negative = lose); wins over kgPerWeek */ pctPerWeek?: number; paused?: boolean; /** false = no soft landing before the goal weight */ taper?: boolean }
   /** protein and fat in g per kg of body weight: the check-in recalculates the grams from the trend weight */
   macroPerKg?: { protein?: number; fat?: number } | null
   /** answers from the setup survey, kept so a re-run starts from them */
@@ -88,11 +88,15 @@ export interface UserSettings {
     goal: 'lose' | 'maintain' | 'gain' | 'recomp'
     pace?: 'easy' | 'normal' | 'fast'
     sex: 'male' | 'female' | 'other'
+    /** with sex 'other': which formula and reference values to use; absent = the average of both */
+    calcAs?: 'male' | 'female'
     birthYear: number
     heightCm: number
     everyday: 'sitting' | 'mixed' | 'active'
     trainingDays: number
   }
+  /** the hour (0 to 6) at which a new day starts: what is logged before it counts for the day before */
+  dayStartHour?: number
 }
 
 export const users = pgTable('users', {

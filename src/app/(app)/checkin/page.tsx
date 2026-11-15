@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { LineChart } from '@/components/LineChart'
-import { Empty, ErrorBox, Header, NumberInput, Section, Segmented, SelectRow, Sheet, Skeleton, Switch, toast, errorText } from '@/components/ui'
+import { Empty, ErrorBox, Header, NumberInput, Row, Section, Segmented, SelectRow, Sheet, Skeleton, Switch, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
@@ -35,7 +35,7 @@ export interface CheckInState {
   training?: { sessions: number; kcal: number; trends: LiftTrend[]; verdict: 'slipping' | 'holding' | 'climbing' | null } | null
   estimate: { tdee: number; prior: number; confidence: number; basis: { days: number; completeDays: number; weighIns: number; meanIntake: number | null; trendChangeKg: number | null; observed?: number } | null; points: { date: string; tdee: number; trendKg: number | null }[] }
   trendKg: number | null
-  pace: { kgPerWeek: number; reached: boolean; pctPerWeek?: number }
+  pace: { kgPerWeek: number; reached: boolean; pctPerWeek?: number; taper?: number; fullKgPerWeek?: number }
   current: Macro
   proposal: (Macro & { raw: number; steady: boolean; energy: number; protein: number; carbohydrate: number; fat: number }) | null
   missing: { completeDays: number; weighIns: number } | null
@@ -54,7 +54,7 @@ export default function CheckInPage() {
   const [editing, setEditing] = useState<Macro | null>(null)
   const s = r.data
 
-  async function patchCheckIn(next: { kgPerWeek?: number; pctPerWeek?: number; paused?: boolean }) {
+  async function patchCheckIn(next: { kgPerWeek?: number; pctPerWeek?: number; paused?: boolean; taper?: boolean }) {
     try {
       const res = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body: { settings: { checkIn: { ...user.settings.checkIn, ...next } } } })
       setUser(res.user)
@@ -84,7 +84,7 @@ export default function CheckInPage() {
   const bodyKg = s?.trendKg ?? null
   const pctLabel = (pct: number) => (pct === 0 ? t('checkin.pace.hold') : t(pct < 0 ? 'checkin.pace.losePct' : 'checkin.pace.gainPct', { pct: fmt.num(Math.abs(pct), 2) }))
   const nearest = (v: number) => PACES.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a))
-  const paceNow = !s || s.pace.reached ? 0 : pctMode ? user.settings.checkIn!.pctPerWeek! : (user.settings.checkIn?.kgPerWeek ?? s.pace.kgPerWeek)
+  const paceNow = !s || s.pace.reached ? 0 : pctMode ? user.settings.checkIn!.pctPerWeek! : (user.settings.checkIn?.kgPerWeek ?? s.pace.fullKgPerWeek ?? s.pace.kgPerWeek)
   const setPace = (v: number) => void patchCheckIn(pctMode ? { pctPerWeek: v, kgPerWeek: undefined } : { kgPerWeek: v, pctPerWeek: undefined })
   const setPaceUnit = (unit: 'kg' | 'pct') => {
     if (!s || (unit === 'pct') === pctMode) return
@@ -167,10 +167,20 @@ export default function CheckInPage() {
                 <Segmented value={pctMode ? 'pct' : 'kg'} onChange={setPaceUnit} label={t('checkin.paceUnit')} options={[{ value: 'kg', label: <span className="text-[13px]">kg</span> }, { value: 'pct', label: <span className="text-[13px]">{t('checkin.paceUnitPct')}</span> }]} />
               </div>
             </div>
+            {!!user.settings.targetWeightKg && paceNow !== 0 && (
+              <div className="lrow">
+                <span className="lrow-m">
+                  <span className="lrow-t">{t('checkin.taper')}</span>
+                  <span className="lrow-s">{s.pace.taper !== undefined ? t('checkin.taperNow', { kg: fmt.num(Math.abs(s.pace.kgPerWeek), 2) }) : t('checkin.taperSub')}</span>
+                </span>
+                <Switch checked={user.settings.checkIn?.taper !== false} onChange={(v) => void patchCheckIn({ taper: v })} label={t('checkin.taper')} />
+              </div>
+            )}
             <div className="lrow">
               <span className="lrow-m"><span className="lrow-t">{t('checkin.pause')}</span><span className="lrow-s">{t('checkin.pauseSub')}</span></span>
               <Switch checked={s.paused} onChange={(v) => void patchCheckIn({ paused: v })} label={t('checkin.pause')} />
             </div>
+            <Row icon="info" tint="var(--grey)" title={t('how.title')} chevron href="/how" />
           </Section>
 
           {s.proposal && (

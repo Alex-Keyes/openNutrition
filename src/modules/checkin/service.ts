@@ -18,8 +18,21 @@ const DAY = 86_400_000
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
 
+/**
+ * The soft landing: over the last stretch before the goal weight the pace fades, so the diet does
+ * not end on a cliff. The stretch is four weeks at the full pace (at least 1 kg); inside it the pace
+ * shrinks with the distance left, never below a quarter of the full pace.
+ */
+export function taperFactor(kgPerWeek: number, trendKg: number | null, goalKg: number | null | undefined): number {
+  if (!kgPerWeek || trendKg === null || !goalKg) return 1
+  const left = kgPerWeek < 0 ? trendKg - goalKg : goalKg - trendKg
+  if (left <= 0) return 1
+  const stretch = Math.max(1, 4 * Math.abs(kgPerWeek))
+  return left >= stretch ? 1 : Math.max(0.25, Math.round((left / stretch) * 100) / 100)
+}
+
 /** kg per week the person is aiming for: their own setting, else the survey goal and pace. */
-export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: number; reached: boolean; pctPerWeek?: number } {
+export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: number; reached: boolean; pctPerWeek?: number; /** share of the full pace left near the goal, only when it is easing off */ taper?: number; fullKgPerWeek?: number } {
   const s = user.settings
   const pct = s.checkIn?.pctPerWeek
   const bodyKg = trendKg
@@ -32,7 +45,11 @@ export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: num
   // past the goal weight the maths aims to hold it
   const goal = s.targetWeightKg
   const reached = !!goal && trendKg !== null && ((kg < 0 && trendKg <= goal) || (kg > 0 && trendKg >= goal))
-  return { kgPerWeek: reached ? 0 : kg, reached, ...(pct !== undefined && bodyKg ? { pctPerWeek: pct } : {}) }
+  const pctOut = pct !== undefined && bodyKg ? { pctPerWeek: pct } : {}
+  if (reached) return { kgPerWeek: 0, reached, ...pctOut }
+  const f = s.checkIn?.taper === false ? 1 : taperFactor(kg, trendKg, goal)
+  if (f < 1) return { kgPerWeek: Math.round(kg * f * 100) / 100, reached, ...pctOut, taper: f, fullKgPerWeek: kg }
+  return { kgPerWeek: kg, reached, ...pctOut }
 }
 
 /** Daily kcal for days that look completely logged, and every weigh-in, over the look-back window. */
@@ -70,7 +87,11 @@ function priorFor(user: User, weightKg: number | null, firstTarget: number | und
   return weightKg ? Math.round(31 * weightKg) : 2200
 }
 
-const floorFor = (user: User) => (user.settings.profile?.sex === 'female' ? 1200 : user.settings.profile?.sex === 'male' ? 1500 : 1350)
+const floorFor = (user: User) => {
+  const p = user.settings.profile
+  const sex = p?.sex === 'other' && p.calcAs ? p.calcAs : p?.sex
+  return sex === 'female' ? 1200 : sex === 'male' ? 1500 : 1350
+}
 
 export async function checkInState(db: Db, user: User, today: string) {
   // today is not over: the estimate runs up to yesterday

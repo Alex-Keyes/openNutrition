@@ -62,7 +62,15 @@ export function makeFormat(p: Prefs) {
 }
 export type Fmt = ReturnType<typeof makeFormat>
 
-export function localISO(d = new Date()): string {
+// The hour a new day starts for this person (settings.dayStartHour). With 4, a snack at 01:30
+// still belongs to the evening before: night shifts and late dinners land on the day they feel like.
+let dayStartHour = 0
+export function setDayStart(hour: number | undefined) {
+  dayStartHour = hour && hour > 0 && hour <= 6 ? Math.floor(hour) : 0
+}
+
+/** The date of `d` as written on the wall. Without `d` it is the person's "today", which respects their day start. */
+export function localISO(d: Date = new Date(Date.now() - dayStartHour * 3_600_000)): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
   const day = String(d.getDate()).padStart(2, '0')

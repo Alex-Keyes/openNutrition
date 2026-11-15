@@ -13,6 +13,8 @@ export interface Profile {
   goal: Goal
   pace?: Pace
   sex: Sex
+  /** with sex 'other': calculate like this body; absent = the average of both */
+  calcAs?: 'male' | 'female'
   birthYear: number
   heightCm: number
   weightKg: number
@@ -47,7 +49,8 @@ const round = (v: number, step: number) => Math.round(v / step) * step
 
 export function suggestTargets(p: Profile, year = new Date().getFullYear()): Suggestion {
   const age = Math.min(100, Math.max(14, year - p.birthYear))
-  const sexTerm = p.sex === 'male' ? 5 : p.sex === 'female' ? -161 : -78
+  const sex = p.sex === 'other' && p.calcAs ? p.calcAs : p.sex
+  const sexTerm = sex === 'male' ? 5 : sex === 'female' ? -161 : -78
   const bmr = 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
   const factor = Math.min(2.1, EVERYDAY_FACTOR[p.everyday] + 0.05 * Math.min(7, Math.max(0, p.trainingDays)))
   const tdee = bmr * factor
@@ -56,7 +59,7 @@ export function suggestTargets(p: Profile, year = new Date().getFullYear()): Sug
     const kg = PACE_KG_PER_WEEK[p.goal][p.pace ?? 'normal']
     adjustment = ((p.goal === 'lose' ? -1 : 1) * kg * 7700) / 7
   } else if (p.goal === 'recomp') adjustment = -0.05 * tdee
-  const floor = Math.max(bmr, p.sex === 'male' ? 1500 : 1200)
+  const floor = Math.max(bmr, sex === 'male' ? 1500 : 1200)
   const raw = tdee + adjustment
   const energy = round(Math.max(raw, floor), 10)
   const protein = round(PROTEIN_PER_KG[p.goal] * p.weightKg, 5)

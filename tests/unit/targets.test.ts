@@ -36,4 +36,15 @@ describe('suggestTargets', () => {
     expect(s.energy).toBeGreaterThanOrEqual(1200)
     expect(s.energy).toBeGreaterThanOrEqual(s.bmr - 5)
   })
+
+  it('"other" can calculate with either set of values, or stays in the middle', () => {
+    const mid = suggestTargets({ ...base, sex: 'other' }, 2026)
+    const asMale = suggestTargets({ ...base, sex: 'other', calcAs: 'male' }, 2026)
+    const asFemale = suggestTargets({ ...base, sex: 'other', calcAs: 'female' }, 2026)
+    expect(asMale.bmr).toBe(suggestTargets(base, 2026).bmr)
+    expect(asFemale.bmr).toBe(suggestTargets({ ...base, sex: 'female' }, 2026).bmr)
+    expect(mid.bmr).toBe(Math.round((asMale.bmr + asFemale.bmr) / 2))
+    // the pick means nothing for someone who chose male or female
+    expect(suggestTargets({ ...base, calcAs: 'female' }, 2026).bmr).toBe(suggestTargets(base, 2026).bmr)
+  })
 })

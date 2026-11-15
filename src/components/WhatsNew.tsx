@@ -8,12 +8,12 @@ import { localISO, addDays } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
-export const NEWS_ID = '2026-11-15'
+export const NEWS_ID = '2026-11-16'
 const ITEMS: { icon: string; tint: string; key: MessageKey; href: string }[] = [
-  { icon: 'target', tint: 'var(--green)', key: 'news.pacePct', href: '/checkin' },
+  { icon: 'info', tint: 'var(--blue)', key: 'news.how', href: '/how' },
+  { icon: 'target', tint: 'var(--green)', key: 'news.landing', href: '/checkin' },
+  { icon: 'moon', tint: 'var(--indigo)', key: 'news.dayStart', href: '/settings/general' },
   { icon: 'flame', tint: 'var(--pink)', key: 'news.perKg', href: '/settings/targets' },
-  { icon: 'calendar', tint: 'var(--orange)', key: 'news.ownWeek', href: '/settings/targets' },
-  { icon: 'dumbbell', tint: 'var(--blue)', key: 'news.strength', href: '/checkin' },
 ]
 
 export function WhatsNew() {

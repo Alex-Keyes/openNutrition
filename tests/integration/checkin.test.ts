@@ -97,6 +97,29 @@ describe('weekly check-in', () => {
     expect(r.json.pace).toEqual({ kgPerWeek: 0, reached: true })
   })
 
+  it('eases the pace off over the last stretch before the goal weight, unless switched off', async () => {
+    const first = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    const kg = first.json.trendKg as number
+    // one kilo to go on a 0.5 kg pace: the stretch is 2 kg, so half the pace is left
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { targetWeightKg: Math.round((kg - 1) * 10) / 10, checkIn: { kgPerWeek: -0.5 } } } })
+    const r = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    expect(r.json.pace.reached).toBe(false)
+    expect(r.json.pace.fullKgPerWeek).toBe(-0.5)
+    expect(r.json.pace.taper).toBeGreaterThan(0.4)
+    expect(r.json.pace.taper).toBeLessThan(0.6)
+    expect(r.json.pace.kgPerWeek).toBeCloseTo(-0.5 * r.json.pace.taper, 2)
+    // a smaller deficit means more to eat than at the full pace
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { checkIn: { kgPerWeek: -0.5, taper: false } } } })
+    const off = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    expect(off.json.pace).toEqual({ kgPerWeek: -0.5, reached: false })
+    expect(r.json.proposal.raw).toBeGreaterThan(off.json.proposal.raw)
+    // far from the goal nothing changes
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { targetWeightKg: Math.round(kg - 10), checkIn: { kgPerWeek: -0.5 } } } })
+    const far = await call(state, 'GET', `/x?date=${TODAY}`, { cookie: alice.cookie })
+    expect(far.json.pace).toEqual({ kgPerWeek: -0.5, reached: false })
+    await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { targetWeightKg: null, checkIn: {} } } })
+  })
+
   it('puts openGym lifts next to the diet: a slipping bench on a cut, sessions inside the burn', async () => {
     const { opengymLinks } = await import('@/db/schema')
     const bench = (e: number) => [{ id: '0025', key: 'bench', name: null, e1rm: e }]

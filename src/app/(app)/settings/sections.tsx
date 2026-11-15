@@ -88,6 +88,7 @@ function TargetsPage() {
       {r.data && <MealSplitSection base={r.data.base ?? r.data.current} />}
       <Section>
         <Row icon="sparkles" tint="var(--green)" title={t('settings.recalc')} subtitle={t('settings.recalcHint')} chevron href="/welcome?step=goal&from=settings" />
+        <Row icon="info" tint="var(--grey)" title={t('how.title')} subtitle={t('how.rowHint')} chevron href="/how" />
       </Section>
       {r.data && r.data.history.length > 1 && (
         <Section title={t('settings.targetsHistory')}>
@@ -635,6 +636,11 @@ function DrinksPage() {
             <Switch checked={!!user.settings.fasting?.enabled} onChange={(v) => patch({ settings: { fasting: { goalHours: 16, startedAt: null, past: [], ...user.settings.fasting, enabled: v } } })} label={t('fast.setting')} />
           </div>
           {user.settings.fasting?.enabled && (
+            <div className="lrow !block">
+              <p className="small muted">{t('fast.care')} <a className="text-acc" href="https://findahelpline.com" target="_blank" rel="noreferrer noopener">{t('fast.careLink')}</a></p>
+            </div>
+          )}
+          {user.settings.fasting?.enabled && (
             <div className="lrow !flex-wrap">
               <span className="lrow-m"><span className="lrow-t">{t('fast.goal')}</span></span>
               <div style={{ width: 230 }}>
@@ -744,6 +750,16 @@ function GeneralPage() {
           <span className="lrow-m"><span className="lrow-t">{t('settings.energy')}</span></span>
           <span style={{ width: 120 }}><Segmented value={user.energyUnit} onChange={(v) => patch({ energyUnit: v })} options={[{ value: 'kcal', label: 'kcal' }, { value: 'kj', label: 'kJ' }]} /></span>
         </div>
+      </Section>
+      <Section footer={t('settings.dayStartHint')}>
+        <SelectRow
+          icon="moon"
+          tint="var(--indigo)"
+          title={t('settings.dayStart')}
+          value={user.settings.dayStartHour ?? 0}
+          options={[0, 1, 2, 3, 4, 5, 6].map((h) => ({ value: h, label: h === 0 ? t('settings.dayStartMidnight') : `${String(h).padStart(2, '0')}:00` }))}
+          onChange={(h) => patch({ settings: { dayStartHour: h } }).then(() => invalidate('/api/v1/'))}
+        />
       </Section>
     </>
   )

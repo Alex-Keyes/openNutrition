@@ -25,6 +25,15 @@ describe('water reminders', () => {
     expect(localNow(d, 'Europe/Zurich')).toEqual({ date: '2026-10-11', minutes: 30 })
     expect(localNow(d, 'America/New_York')).toEqual({ date: '2026-10-10', minutes: 18 * 60 + 30 })
   })
+
+  it('keeps the day before until the person\'s day start, the clock stays the clock', () => {
+    const d = new Date('2026-10-10T23:30:00Z') // 01:30 in Zurich on the 11th
+    expect(localNow(d, 'Europe/Zurich', 4)).toEqual({ date: '2026-10-10', minutes: 90 })
+    expect(localNow(d, 'Europe/Zurich', 1)).toEqual({ date: '2026-10-11', minutes: 90 })
+    expect(localNow(d, 'Europe/Zurich', 0)).toEqual({ date: '2026-10-11', minutes: 90 })
+    // nonsense is ignored
+    expect(localNow(d, 'Europe/Zurich', 12).date).toBe('2026-10-11')
+  })
 })
 
 describe('push endpoints', () => {

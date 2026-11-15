@@ -895,3 +895,8 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 
 /* Wide screens: the tab bar's items sit over the 640 px column instead of spreading across the window */
 @media (min-width: 700px) { #tabbar { padding-inline: calc((100% - 640px) / 2); } }
+
+/* "How your numbers are calculated": the rule, then the same rule with your numbers */
+.how-f { font-size: 15px; line-height: 1.42; }
+.how-v { font-size: 14px; line-height: 1.42; margin-top: 6px; color: var(--label-2); overflow-wrap: anywhere; }
+.how-v b { color: var(--label); font-weight: 650; }

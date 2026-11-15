@@ -55,6 +55,8 @@ export default function WelcomePage() {
   const [pace, setPace] = useState<Pace>(p?.pace ?? 'normal')
   // no default: the energy estimate depends on it, so it is picked, not assumed
   const [sex, setSex] = useState<Sex | null>(p?.sex ?? null)
+  // "Other" may say which formula fits their body better; untouched it is the average
+  const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(p?.calcAs ?? 'avg')
   const [birthYear, setBirthYear] = useState<number | null>(p?.birthYear ?? null)
   const [height, setHeight] = useState<number | null>(p?.heightCm ? (imperial ? Math.round(p.heightCm / 2.54) : p.heightCm) : null)
   const [weightIn, setWeight] = useState<number | null>(null)
@@ -82,7 +84,7 @@ export default function WelcomePage() {
   const heightCm = height === null ? null : imperial ? height * 2.54 : height
   const year = new Date().getFullYear()
   const bodyOk = !!sex && !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
-  const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex: sex!, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays }, year) : null
+  const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex: sex!, calcAs: sex === 'other' && calcAs !== 'avg' ? calcAs : undefined, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays }, year) : null
   const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, water: suggestion.water, ...edits } : null
 
   const visible = steps.filter((s) => s !== 'pace' || goal === 'lose' || goal === 'gain')
@@ -114,7 +116,7 @@ export default function WelcomePage() {
     await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets } })
     // a weight taken over from openGym stays openGym's; only one typed here is saved
     if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
-    return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, birthYear, heightCm: Math.round(heightCm), everyday, trainingDays }
+    return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, ...(sex === 'other' && calcAs !== 'avg' ? { calcAs } : {}), birthYear, heightCm: Math.round(heightCm), everyday, trainingDays }
   }
   async function finishTargetsOnly() {
     setBusy(true)
@@ -250,6 +252,12 @@ export default function WelcomePage() {
             <div className="wz-card stagger" style={{ '--i': 0 } as React.CSSProperties}>
               <Segmented label={t('welcome.sex')} value={sex as Sex} onChange={setSex} options={(['male', 'female', 'other'] as const).map((s) => ({ value: s, label: t(`welcome.sex.${s}` as MessageKey) }))} />
               <p className="small muted mt-2">{t('welcome.sexHint')}</p>
+              {sex === 'other' && (
+                <div className="mt-3">
+                  <Segmented label={t('welcome.calcAs')} value={calcAs} onChange={setCalcAs} options={[{ value: 'avg', label: t('welcome.calcAs.avg') }, { value: 'male', label: t('welcome.calcAs.male') }, { value: 'female', label: t('welcome.calcAs.female') }]} />
+                  <p className="small muted mt-2">{t('welcome.calcAsHint')}</p>
+                </div>
+              )}
             </div>
             <div className="wz-nums stagger" style={{ '--i': 1 } as React.CSSProperties}>
               <BigNum label={t('welcome.birthYear')} value={birthYear} onChange={setBirthYear} placeholder={String(year - 28)} />
