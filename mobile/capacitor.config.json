@@ -11,9 +11,17 @@
     "contentInset": "never",
     "limitsNavigationsToAppBoundDomains": false
   },
+  "android": {
+    "includePlugins": [
+      "@capacitor/app",
+      "@capacitor/haptics",
+      "@capacitor/local-notifications"
+    ]
+  },
   "plugins": {
     "LocalNotifications": {
-      "iconColor": "#a3e635"
+      "iconColor": "#a3e635",
+      "smallIcon": "ic_stat_on"
     }
   }
 }

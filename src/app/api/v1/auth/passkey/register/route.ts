@@ -11,7 +11,7 @@ export const POST = route(async (req) => {
   const input = await body(req, ceremonySchema)
   const db = await getDb()
   const { pending, cred } = await signupVerify(input)
-  const user = await createAccount(db, { id: pending.userId, email: pending.email, displayName: pending.displayName, locale: pending.locale, passwordHash: null })
+  const user = await createAccount(db, { id: pending.userId, email: pending.email, displayName: pending.displayName, locale: pending.locale, invite: pending.invite, passwordHash: null })
   try {
     await storePasskey(db, user.id, cred)
   } catch (e) {

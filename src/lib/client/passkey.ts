@@ -22,8 +22,8 @@ export async function signInWithPasskey() {
   return api('/api/v1/auth/passkey', { body: await passkeyAssertion() })
 }
 
-export async function signUpWithPasskey(email: string, displayName: string, locale: string) {
-  const { cid, options } = await api<{ cid: string; options: PublicKeyCredentialCreationOptionsJSON }>('/api/v1/auth/passkey/register/options', { body: { email, displayName, locale } })
+export async function signUpWithPasskey(email: string, displayName: string, locale: string, invite?: string) {
+  const { cid, options } = await api<{ cid: string; options: PublicKeyCredentialCreationOptionsJSON }>('/api/v1/auth/passkey/register/options', { body: { email, displayName, locale, ...(invite ? { invite } : {}) } })
   const credential = await startRegistration({ optionsJSON: options })
   return api('/api/v1/auth/passkey/register', { body: { cid, credential } })
 }

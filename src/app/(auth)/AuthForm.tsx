@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
 import { translator } from '@/i18n'
-import { api, ApiError } from '@/lib/client/api'
+import { api, ApiError, useApi } from '@/lib/client/api'
 import { passkeyCancelled, passkeysSupported, signInWithPasskey, signUpWithPasskey } from '@/lib/client/passkey'
 import { Mark } from '@/components/Logo'
 import { Field } from '@/components/ui'
@@ -31,6 +31,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     () => true,
   )
   const [withPassword, setWithPassword] = useState(false)
+  // what this server lets a stranger do: sign up freely, with an invite code, or not at all
+  const server = useApi<{ login: boolean; registration: 'open' | 'invite' | 'closed'; first: boolean }>('/api/v1/auth/config')
+  const [invite, setInvite] = useState(() => params.get('invite') ?? '')
+  const needsInvite = mode === 'register' && (server.data?.registration === 'invite' || (!server.data && !!invite))
+  const closed = mode === 'register' && server.data?.registration === 'closed'
   const showPassword = withPassword || !canPasskey
 
   const next = params.get('next')
@@ -43,7 +48,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     try {
       if (mode === 'login') await api('/api/v1/auth/login', { body: { email, password } })
       else {
-        await api('/api/v1/auth/register', { body: { email, password, displayName: name, locale } })
+        await api('/api/v1/auth/register', { body: { email, password, displayName: name, locale, ...(needsInvite ? { invite } : {}) } })
       }
       router.replace(mode === 'register' ? '/welcome' : target)
       router.refresh()
@@ -58,6 +63,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     const e = err as ApiError
     if (e.offline) return t('common.offline')
     if (e.code === 'registration_closed') return t('auth.registrationClosed')
+    if (e.code === 'invite_invalid') return t('auth.inviteInvalid')
+    if (e.code === 'invite_required') return t('auth.inviteRequired')
     if (e.code === 'unknown_passkey') return t('auth.passkeyUnknown')
     if (e instanceof ApiError) return e.message
     return t('auth.passkeyFailed')
@@ -69,7 +76,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     setError(null)
     try {
       if (mode === 'login') await signInWithPasskey()
-      else await signUpWithPasskey(email, name, locale)
+      else await signUpWithPasskey(email, name, locale, needsInvite ? invite : undefined)
       router.replace(mode === 'register' ? '/welcome' : target)
       router.refresh()
     } catch (err) {
@@ -95,6 +102,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         </>
       )}
       <form onSubmit={showPassword ? submit : passkey} noValidate className={mode === 'login' && canPasskey ? 'mt-6' : undefined}>
+        {closed && (
+          <div className="banner bad" role="alert">
+            <Icon name="warning" />
+            <span>{t('auth.registrationClosed')}</span>
+          </div>
+        )}
+        {needsInvite && (
+          <Field label={t('auth.invite')} hint={t('auth.inviteHint')}>
+            {(id) => <input id={id} className="field num" value={invite} onChange={(e) => setInvite(e.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={32} placeholder="ABCD-EFGH-JKMN" required />}
+          </Field>
+        )}
         {mode === 'register' && (
           <Field label={t('auth.displayName')}>{(id) => <input id={id} className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />}</Field>
         )}
@@ -117,13 +135,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           </div>
         )}
         {showPassword ? (
-          <button className={'btn ' + (mode === 'login' && canPasskey ? 'tinted' : 'primary')} disabled={busy || !email || !password || (mode === 'register' && !name)} style={{ marginTop: 8 }}>
+          <button className={'btn ' + (mode === 'login' && canPasskey ? 'tinted' : 'primary')} disabled={busy || closed || !email || !password || (mode === 'register' && !name) || (needsInvite && !invite.trim())} style={{ marginTop: 8 }}>
             {busy ? t('common.loading') : mode === 'login' ? t('auth.signIn') : t('auth.signUp')}
           </button>
         ) : (
           mode === 'register' && (
             <>
-              <button className="btn primary" disabled={busy || !email || !name} style={{ marginTop: 8 }}>
+              <button className="btn primary" disabled={busy || closed || !email || !name || (needsInvite && !invite.trim())} style={{ marginTop: 8 }}>
                 <Icon name="key" /> {busy ? t('common.loading') : t('auth.passkeySignUp')}
               </button>
               <p className="text-center small muted mt-2">{t('auth.passkeySignUpHint')}</p>
@@ -146,8 +164,12 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         ) : (
           <>
             {t('auth.haveAccount')} <Link href="/login" className="text-acc-ink">{t('auth.signIn')}</Link>
-            <br />
-            <span className="dim">{t('auth.firstAdmin')}</span>
+            {server.data?.first && (
+              <>
+                <br />
+                <span className="dim">{t('auth.firstAdmin')}</span>
+              </>
+            )}
           </>
         )}
       </p>

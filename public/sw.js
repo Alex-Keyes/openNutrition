@@ -6,7 +6,7 @@
 // Writes are queued by the app itself (src/lib/client/outbox.ts), not here: iOS has no
 // background sync, so the page sends them when it is open and online again.
 // After sign-in the app asks the worker to warm the main screens, so they open offline too.
-const VERSION = 'on-v11'
+const VERSION = 'on-v12'
 const STATIC = `${VERSION}-static`
 const PAGES = `${VERSION}-pages`
 const API = `${VERSION}-api`

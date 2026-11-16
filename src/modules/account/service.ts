@@ -8,6 +8,7 @@ import { DRI_CODES } from '@/lib/nutrients/dri'
 import { ALLERGENS } from '@/lib/allergens'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import type { Db } from '@/db'
+import { checkInvite, claimInvite } from './invites'
 import {
   aiAnalyses,
   apiTokens,
@@ -17,6 +18,7 @@ import {
   diaryEntries,
   favouriteFoods,
   foods,
+  invites,
   nutritionTargets,
   recentSearches,
   recipeIngredients,
@@ -74,6 +76,8 @@ export const registerSchema = z.object({
   password: z.string().min(10, 'Use at least 10 characters').max(256),
   displayName: z.string().trim().min(1).max(60),
   locale: z.enum(LOCALE_IDS).optional(),
+  /** needed when registration is closed: a code from the admin */
+  invite: z.string().max(64).optional(),
 })
 
 export const loginSchema = z.object({
@@ -82,29 +86,61 @@ export const loginSchema = z.object({
 })
 
 export async function register(db: Db, input: z.infer<typeof registerSchema>): Promise<User> {
-  return createAccount(db, { email: input.email, displayName: input.displayName, locale: input.locale, passwordHash: await hashPassword(input.password) })
+  // refuse before the slow password hash when this sign-up has no way in anyway
+  await registrationGate(db, input.invite)
+  return createAccount(db, { email: input.email, displayName: input.displayName, locale: input.locale, invite: input.invite, passwordHash: await hashPassword(input.password) })
+}
+
+export type RegistrationMode = 'open' | 'invite' | 'closed'
+
+/**
+ * Who may make an account right now. The first account is always allowed (it becomes the admin).
+ * After that: everyone when REGISTRATION_OPEN, otherwise only with an invite code. A server that
+ * runs without sign-in has its one local user and takes no sign-ups at all.
+ */
+export async function registrationMode(db: Db): Promise<{ mode: RegistrationMode; first: boolean }> {
+  if (!config().LOGIN_REQUIRED) return { mode: 'closed', first: false }
+  const [{ n }] = await db.select({ n: count() }).from(users)
+  if (n === 0) return { mode: 'open', first: true }
+  return { mode: config().REGISTRATION_OPEN ? 'open' : 'invite', first: false }
+}
+
+/** Throws unless a sign-up with this invite code (or none) may go ahead. Uses nothing up. */
+export async function registrationGate(db: Db, invite?: string): Promise<{ needsInvite: boolean; first: boolean }> {
+  const { mode, first } = await registrationMode(db)
+  if (mode === 'open') return { needsInvite: false, first }
+  if (mode === 'closed') throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
+  if (!invite?.trim()) throw new HttpError(403, 'invite_required', 'This server needs an invite code to sign up')
+  await checkInvite(db, invite)
+  return { needsInvite: true, first }
 }
 
 /** A new account, with a password or (passkey sign-up) without one. The first one administers the server. */
-export async function createAccount(db: Db, input: { id?: string; email: string; displayName: string; locale?: Locale; passwordHash: string | null }): Promise<User> {
-  const [{ n }] = await db.select({ n: count() }).from(users)
-  if (n > 0 && !config().REGISTRATION_OPEN) throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
+export async function createAccount(db: Db, input: { id?: string; email: string; displayName: string; locale?: Locale; passwordHash: string | null; invite?: string }): Promise<User> {
+  const gate = await registrationGate(db, input.invite)
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1)
   if (existing[0]) throw new HttpError(409, 'email_taken', 'An account with this email already exists')
-  const [u] = await db
-    .insert(users)
-    .values({
-      ...(input.id ? { id: input.id } : {}),
-      email: input.email,
-      passwordHash: input.passwordHash,
-      displayName: input.displayName,
-      // the first account on a fresh server administers it (moderation of contributions)
-      role: n === 0 ? 'admin' : 'user',
-      locale: input.locale ?? 'en',
-      settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', input.locale ?? 'en') },
-    })
-    .returning()
-  return u
+  // the invite is used up in the same transaction as the insert: if the account is not created,
+  // the code still works, and two people racing for one code cannot both get in
+  return db.transaction(async (txRaw) => {
+    const tx = txRaw as unknown as Db
+    const inviteId = gate.needsInvite ? await claimInvite(tx, input.invite) : null
+    const [u] = await tx
+      .insert(users)
+      .values({
+        ...(input.id ? { id: input.id } : {}),
+        email: input.email,
+        passwordHash: input.passwordHash,
+        displayName: input.displayName,
+        // the first account on a fresh server administers it (moderation of contributions)
+        role: gate.first ? 'admin' : 'user',
+        locale: input.locale ?? 'en',
+        settings: { ...DEFAULT_SETTINGS, mealSlots: localizeSlots(DEFAULT_SETTINGS.mealSlots, 'en', input.locale ?? 'en') },
+      })
+      .returning()
+    if (inviteId) await tx.update(invites).set({ usedBy: u.id }).where(eq(invites.id, inviteId))
+    return u
+  })
 }
 
 export async function login(db: Db, input: z.infer<typeof loginSchema>): Promise<User> {

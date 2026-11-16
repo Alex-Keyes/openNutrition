@@ -11,7 +11,7 @@ const ROOT = join(__dirname, '../../src/app/api/v1')
 // routes that reach out to other servers or wait on a model even with a valid body: no value in fuzzing them here
 const SKIP = new Set(['integration/opengym/discover', 'integration/opengym/sync', 'push/test', 'admin/ai/test', 'admin/ai/models'])
 // meant to work without a session
-const PUBLIC = new Set(['health', 'sources', 'supplements/compounds', 'auth/login', 'auth/register', 'auth/logout', 'auth/passkey', 'auth/passkey/options', 'integration/pair/redeem'])
+const PUBLIC = new Set(['health', 'sources', 'supplements/compounds', 'auth/login', 'auth/register', 'auth/logout', 'auth/config', 'auth/passkey', 'auth/passkey/options', 'integration/pair/redeem'])
 
 function routes(dir = ROOT): string[] {
   const out: string[] = []

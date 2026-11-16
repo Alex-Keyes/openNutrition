@@ -1,6 +1,6 @@
-# openNutrition on the iPhone (TestFlight, App Store)
+# openNutrition on the iPhone (TestFlight, App Store) and on Android
 
-The iPhone app lives in `mobile/`. It is a Capacitor 8 shell around **your own openNutrition
+The iPhone app lives in `mobile/` (the Android app too: see *Android* below). It is a Capacitor 8 shell around **your own openNutrition
 server**, built and shipped the way openGym's iPhone app is: compiled unsigned on a GitHub macOS
 runner, signed on the release machine with `rcodesign` (no Mac), uploaded through the App Store
 Connect API.
@@ -179,6 +179,117 @@ Bump `MARKETING_VERSION` (= `mobile/package.json` version) and always `CURRENT_P
    It creates the build upload, sends the parts, confirms with the MD5 and polls until Apple has it.
    The build shows up in TestFlight after processing (about 10 to 30 minutes), for the internal
    group at once.
+
+## Android (sideloaded APK)
+
+The same shell runs on Android (`mobile/android`, Capacitor 8, Android 7 and up, target SDK 36).
+There is **no Google Play listing yet**: the APK is built and signed on the release machine and
+handed over as a file. Whoever installs it has to allow "install unknown apps" for the app they
+open it with (Files, the browser, a messenger), and gets updates the same way, as a newer APK.
+
+What is the same as on the iPhone: the server picker on the first start (`https://localhost` here),
+then your own server in the web view with the user agent suffix `openNutritionApp/1`, the offline
+screen, Settings → iPhone app (the section's name comes from the server's pages), haptics, and
+supplement dose reminders as local notifications. Other sites open in the browser.
+
+What is different, and why:
+
+| | Android |
+|---|---|
+| **Bridge on the server's pages** | Capacitor for Android only gives `window.Capacitor` to its own local pages and to hosts fixed at build time. `RemoteBridge.java` gives it to exactly one more origin, the saved server, and moves it when the server changes. It reaches four private members of Capacitor by reflection: check that class when `@capacitor/android` is raised, and keep code shrinking off (or keep those names). |
+| **Barcode scanner** | `@capacitor-mlkit/barcode-scanning` needs a module that Google Play services downloads on demand, so its `scan()` fails on a phone without Play services or before the download. The Android app has its own scanner under the same name (`OnScanPlugin.java`, `ScanActivity.java`: CameraX and ML Kit's barcode reader **with its model inside the app**), and the npm plugin is left out of the Android build (`android.includePlugins` in `capacitor.config.json`: a new Capacitor plugin has to be added to that list to reach Android). |
+| **Plain `http://`** | Android cannot allow cleartext for "local addresses only" the way iOS does, so the app allows it as a whole (`res/xml/network_security_config.xml`, as openGym does) and the rule lives in the picker and in `OnServerPlugin.java`: `http://` is only accepted for a local address. CAs the owner of the phone installed are trusted, so a server behind a private CA opens. |
+| **Back** | The button or gesture goes back in the web view's history; where there is nothing to go back to (and on the offline screen) it leaves the app. |
+| **Offline screen** | Shown when the server cannot be reached or a gateway answers 5xx. A 404 or 401 from the server itself is shown as it is (`OnWebViewClient.java`); Capacitor alone would show the offline screen for those too. |
+| **Apple Health** | Not there (`OnHealth` is an iPhone plugin); the server's pages hide the switch. Health Connect would be its Android partner. |
+| **Passkeys** | Hidden as on the iPhone (the pages hide them for `openNutritionApp/`); sign in with the password. |
+
+Permissions the APK asks for: `INTERNET`; `CAMERA` (asked when the person taps Scan or a camera
+button); `POST_NOTIFICATIONS` (asked when dose reminders are switched on); and from the plugins
+`RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK` (reminders come back after a restart) and `VIBRATE`
+(haptics); `USE_EXACT_ALARM` (Android 13 and up) and `SCHEDULE_EXACT_ALARM` (Android 12 only) for
+reminders on the minute. With `SCHEDULE_EXACT_ALARM` alone, Android 14 and up sends the person to
+the system's "Alarms & reminders" page every time the reminders are rebuilt. ML Kit adds
+`ACCESS_NETWORK_STATE` (its usage statistics to Google; the pictures stay on the phone).
+
+### Layout
+
+```
+mobile/android/
+  variables.gradle                  SDK levels (min 24, compile and target 36) and library versions
+  app/build.gradle                  applicationId ch.duartesantos.opennutrition, versionName from mobile/package.json, versionCode
+  app/src/main/AndroidManifest.xml  permissions, the two activities, the file provider for camera photos
+  app/src/main/java/ch/duartesantos/opennutrition/
+    MainActivity.java               registers the two plugins, back, the bridge for the server
+    OnServerPlugin.java             the saved server (get, set, clear) and which pages load inside the app
+    RemoteBridge.java               window.Capacitor for the saved server's pages
+    OnWebViewClient.java            when the offline screen shows
+    OnScanPlugin.java, ScanActivity.java   the barcode scanner
+  app/src/main/res/                 icons and splash (written by scripts/build-android-icons.mjs), theme,
+                                    xml/network_security_config.xml, backup rules (only the server address)
+mobile/scripts/build-android-icons.mjs    icon.svg → adaptive launcher icon (with monochrome layer), splash, notification icon
+mobile/scripts/build-android-release.sh   build, sign, verify
+```
+
+### Build
+
+Needs Node 22 or newer (the Capacitor CLI), Java 21 and the Android SDK (platform 36, build-tools).
+
+```sh
+cd mobile && npm ci
+npm run build:android          # shell → www, then www and the plugin list into android/ (cap sync android)
+# a debug build to try out (package ch.duartesantos.opennutrition.debug, installs beside the release app):
+cd android && ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon assembleDebug
+```
+
+After changing the logo: `npm ci` in the repository root (for sharp), then `npm run icons:android`.
+
+### Release (release machine, pve)
+
+1. Set the version in `mobile/package.json` (the APK's `versionName` is read from it) and raise
+   `versionCode` in `mobile/android/app/build.gradle` by one. Android refuses an update whose
+   `versionCode` is not higher than the installed one.
+2. Build and sign:
+   ```sh
+   GRADLE_USER_HOME=/mnt/build-fast/gradle mobile/scripts/build-android-release.sh /root/uploads/opennutrition/apk
+   #  → openNutrition-<version>.apk and openNutrition-<version>.apk.sha256
+   ```
+   The script runs `npm run build:android`, `gradlew clean assembleRelease` (unsigned), then
+   `zipalign` and `apksigner` from the SDK's build-tools, the way openGym's release is signed, and
+   prints the certificate's SHA-256 and what the APK states about itself (`aapt2 dump badging`).
+   On pve run nothing else heavy beside it (it already uses `nice` and two gradle workers).
+
+### The signing key
+
+`/root/.config/opennutrition/` (folder mode 700, files 600), **never in a repository**:
+
+| File | What |
+|---|---|
+| `opennutrition-release.keystore` | PKCS12, one key: alias `opennutrition`, RSA 4096, `CN=openNutrition, O=Duarte Santos, C=CH`, valid until 2056 |
+| `keystore.pass` | the password of the keystore and of the key (apksigner reads it from this file) |
+| `key.alias` | `opennutrition` |
+
+Certificate SHA-256: `55:D5:9F:F6:6B:E7:00:25:B0:80:D4:4B:F2:9D:D7:EE:6A:3C:DE:3F:88:25:D4:F8:94:4C:F7:B1:F8:A1:B7:F8`
+(public; `apksigner verify --print-certs <apk>` must show it for every release).
+
+**Keep that keystore and its password.** Android only installs an update that is signed with the
+same key; with the key lost, everyone has to uninstall the app (the saved server and the sign-in go
+with it, the diary stays on the server) and install a new one. It is created once with:
+
+```sh
+keytool -genkeypair -keystore opennutrition-release.keystore -storetype PKCS12 -alias opennutrition \
+  -keyalg RSA -keysize 4096 -validity 10950 -dname "CN=openNutrition, O=Duarte Santos, C=CH" \
+  -storepass:file keystore.pass -keypass:file keystore.pass
+```
+
+### Not done yet on Android
+
+- A Google Play listing (needs an app bundle, Play App Signing with this key as the upload key, a
+  privacy form, and a demo server for the reviewer as for App Review). Play only accepts
+  `USE_EXACT_ALARM` for alarm and calendar apps: for Play, either argue the dose reminders or drop
+  it and have the server's pages schedule with `isExactNotification: false`.
+- Health Connect, as the partner of Apple Health.
+- A torch button in the scanner.
 
 ## Later
 

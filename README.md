@@ -182,7 +182,21 @@ docker compose --profile tools run --rm tools npm run db:seed   # bundled USDA f
 ```
 
 Open the app and create the first account; it becomes the admin (moderates contributed products and sets up
-AI photos). Set `REGISTRATION_OPEN=false` afterwards if the server is just for you.
+AI photos).
+
+### Who gets in
+
+You decide how the door works. Three ways:
+
+| Setup | Set | What happens |
+|---|---|---|
+| Open | nothing (the default) | Anyone who reaches the server can create an account. Fine at home, not on the internet. |
+| Invite only | `REGISTRATION_OPEN=false` | Everyone signs in. A new person needs an invite code from the admin: Settings, Account, Invites (or `npm run invite -- "Name"`). A code works once and runs out after 7 days. Use this when the server is reachable from the internet. |
+| No sign-in | `LOGIN_REQUIRED=false` | No sign-in screen at all. Whoever opens the app is the one user. Only for a server that nothing but you can reach (home network, VPN). |
+
+`LOGIN_REQUIRED=false` means exactly what it says: anyone who can reach the address reads and changes your
+data. Never combine it with a public URL. On a server that already has accounts, the first admin becomes
+"you". To go back to sign-in later, set a password in Settings, Account first, then remove the variable.
 
 Optional local AI: `docker compose --profile ai up -d`, pull a vision model (`gemma3:4b` runs on a plain CPU,
 about 1 to 3 minutes per photo), then pick it in Settings, AI meal photos. Details: [docs/ai-ollama.md](docs/ai-ollama.md).
@@ -215,7 +229,8 @@ Everything is in [`.env.example`](.env.example) with a comment per line. The one
 | `APP_URL` | `http://localhost:3000` | Public URL; `https://` makes cookies `Secure`; passkeys are bound to it |
 | `RP_ID` | host of `APP_URL` | Passkey domain. Set the shared parent domain (e.g. `example.org`) on openNutrition and openGym to use the same passkeys on both |
 | `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_BACKUP_RETENTION` | empty | Your name, contact and backup retention on the privacy page |
-| `REGISTRATION_OPEN` | `true` | New accounts allowed (the first one always is) |
+| `REGISTRATION_OPEN` | `true` | New accounts allowed (the first one always is). `false` = only with an invite code from the admin |
+| `LOGIN_REQUIRED` | `true` | `false` = no sign-in, one local user. Only behind your own network or VPN, see [Who gets in](#who-gets-in) |
 | `REGISTER_LIMIT_PER_HOUR` | `5` | Sign-ups per IP and hour |
 | `TRUST_PROXY` | `false` | Behind a proxy or Cloudflare: read the client IP for rate limits |
 | `AUTO_MIGRATE` | `false` (`true` in the image) | Apply migrations on start |
@@ -273,7 +288,7 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 665 unit and integration tests: adaptive expenditure on simulated people, the check-in and
+- `npm test` runs 693 unit and integration tests: adaptive expenditure on simulated people, the check-in and
   its strength card, the openGym training maths (lift estimates, trends, session cost, protein meals, usual training time),
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
@@ -319,7 +334,8 @@ The `iOS` workflow (`.github/workflows/ios.yml`) compiles it on a macOS runner a
 
 The Docker image runs the Next.js standalone server as a non-root user, applies migrations on start and has a
 health check (`/api/v1/health`). Put it behind a TLS reverse proxy (camera access and push need HTTPS) and set
-`APP_URL=https://…` and `TRUST_PROXY=true`. Uploaded meal photos (only if users choose to keep them) live in the
+`APP_URL=https://…` and `TRUST_PROXY=true`. On the open internet also set `REGISTRATION_OPEN=false` and hand out
+invite codes, and leave `LOGIN_REQUIRED` alone. Uploaded meal photos (only if users choose to keep them) live in the
 `/data` volume. Backups: [docs/backup-restore.md](docs/backup-restore.md).
 
 Before opening it to other people: set `PRIVACY_OPERATOR` and `PRIVACY_CONTACT` so the privacy notice says

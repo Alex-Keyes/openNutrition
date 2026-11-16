@@ -88,7 +88,17 @@ export async function authenticate(db: Db, req: Request): Promise<AuthContext | 
   }
 
   const token = readCookie(req, SESSION_COOKIE)
-  if (!token) return null
+  const viaCookie = token ? await sessionUser(db, token) : null
+  if (viaCookie) return viaCookie
+  // LOGIN_REQUIRED=false: nobody signs in, so whoever reaches the server is its one local user
+  if (!config().LOGIN_REQUIRED) {
+    const { localUser } = await import('@/modules/account/local')
+    return { user: await localUser(db), via: 'session', scopes: null }
+  }
+  return null
+}
+
+async function sessionUser(db: Db, token: string): Promise<AuthContext | null> {
   const id = sha256(token)
   const rows = await db
     .select({ user: users, session: sessions })

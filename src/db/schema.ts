@@ -172,6 +172,23 @@ export const apiTokens = pgTable(
 )
 
 /**
+ * A way in for one more person on a server whose registration is closed. The admin makes a code,
+ * hands it over, and it lets exactly one account be created before it expires. Only the hash is
+ * stored.
+ */
+export const invites = pgTable('invites', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  codeHash: text('code_hash').notNull().unique(),
+  /** who it is for, as the admin typed it */
+  note: text('note'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  expiresAt: ts('expires_at').notNull(),
+  usedAt: ts('used_at'),
+  usedBy: uuid('used_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+})
+
+/**
  * Short pairing codes for linking another app (openGym) without copying a token by hand:
  * shown once in Settings, valid ten minutes, single use, stored hashed. Redeeming one creates an
  * api_tokens row with the code's scopes.

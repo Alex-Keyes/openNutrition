@@ -7,6 +7,7 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
 import { ImportPage } from './ImportPage'
+import { Invites } from './Invites'
 import { LookPage, NotificationsPage, TodaySettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
@@ -1050,6 +1051,9 @@ function AccountPage() {
   const hasPassword = keys.data?.hasPassword ?? true
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   const canPasskey = useSyncExternalStore(() => () => {}, passkeysSupported, () => false)
+  // a server without sign-in has no passkeys, devices or invites to manage
+  const server = useApi<{ login: boolean }>('/api/v1/auth/config')
+  const noLogin = server.data?.login === false
   const passkeyError = (e: unknown) => {
     if (!passkeyCancelled(e)) toast((e as { code?: string }).code === 'last_way_in' ? t('settings.passkeyLast') : errorText(e, t), true)
   }
@@ -1089,6 +1093,9 @@ function AccountPage() {
           <input className="t-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== user.displayName && patch({ displayName: name.trim() }).then(() => toast(t('common.saved')))} aria-label={t('auth.displayName')} />
         </div>
       </Section>
+      {noLogin && <p className="callout">{t('settings.noLogin')}</p>}
+      {!noLogin && (
+        <>
       <Section title={t('settings.passkeys')} footer={t('settings.passkeysHint')}>
         {keys.data?.items.map((k, i) => (
           <SwipeRow key={k.id} onDelete={() => removeKey(k.id)} deleteLabel={t('settings.passkeyRemove')}>
@@ -1102,9 +1109,14 @@ function AccountPage() {
         ))}
         {canPasskey && <Row title={<span className="text-acc-ink">{t('settings.passkeyAdd')}</span>} onClick={newPasskey} />}
       </Section>
-      <Section footer={hasPassword ? user.email : `${user.email} · ${t('settings.noPassword')}`}>
+        </>
+      )}
+      <Section footer={noLogin ? t('settings.noLoginPassword', { email: user.email }) : hasPassword ? user.email : `${user.email} · ${t('settings.noPassword')}`}>
         <Row icon="lock" tint="var(--grey)" title={hasPassword ? t('settings.password') : t('settings.setPassword')} chevron onClick={() => setPwOpen(true)} />
       </Section>
+      {!noLogin && user.role === 'admin' && <Invites />}
+      {!noLogin && (
+        <>
       <Section title={t('settings.sessions')}>
         {sessions.data?.sessions.map((s, i) => (
           <Row key={i} icon="globe" tint="var(--blue)" title={deviceName(s.userAgent)} subtitle={`${fmt.date(s.lastSeenAt.slice(0, 10))}${s.current ? ` · ${t('settings.current')}` : ''}`} />
@@ -1114,6 +1126,9 @@ function AccountPage() {
       <Section footer={t('settings.deleteHint')}>
         <Row icon="trash" tint="var(--red)" title={t('settings.delete')} danger onClick={() => setDelOpen(true)} />
       </Section>
+
+        </>
+      )}
 
       <Sheet open={pwOpen} onClose={() => setPwOpen(false)} title={t('settings.password')}>
         {hasPassword && (

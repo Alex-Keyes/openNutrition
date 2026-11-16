@@ -1,6 +1,11 @@
 // Server start-up hook (Next.js): runs the reminder loops in the Node server (water every five
 // minutes, supplement doses every minute). Only users who turned them on and have a device.
 export async function register() {
+  if (process.env.NEXT_RUNTIME === 'nodejs' && process.env.NODE_ENV !== 'test') {
+    const v = process.env.LOGIN_REQUIRED
+    if (v !== undefined && v !== '' && !['1', 'true', 'yes', 'on'].includes(v.toLowerCase()))
+      console.warn('LOGIN_REQUIRED=false: this server runs WITHOUT sign-in. Anyone who can reach it reads and changes the data. Keep it on your own network or VPN.')
+  }
   if (process.env.NEXT_RUNTIME !== 'nodejs' || process.env.NODE_ENV === 'test' || process.env.REMINDERS === 'off') return
   const g = globalThis as unknown as { __onReminders?: boolean }
   if (g.__onReminders) return

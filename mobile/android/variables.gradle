@@ -1,0 +1,21 @@
+ext {
+    minSdkVersion = 24
+    compileSdkVersion = 36
+    targetSdkVersion = 36
+    androidxActivityVersion = '1.11.0'
+    androidxAppCompatVersion = '1.7.1'
+    androidxCoordinatorLayoutVersion = '1.3.0'
+    androidxCoreVersion = '1.17.0'
+    androidxFragmentVersion = '1.8.9'
+    coreSplashScreenVersion = '1.2.0'
+    androidxWebkitVersion = '1.14.0'
+    junitVersion = '4.13.2'
+    androidxJunitVersion = '1.3.0'
+    androidxEspressoCoreVersion = '3.7.0'
+    cordovaAndroidVersion = '14.0.1'
+    // The barcode scanner (ScanActivity): CameraX and ML Kit's barcode reader with its model in the
+    // app. The same versions @capacitor-mlkit/barcode-scanning 8.2.1 builds the iPhone's partner with.
+    androidxCameraVersion = '1.5.2'
+    mlkitBarcodeScanningVersion = '17.3.0'
+    listenableFutureVersion = '1.0'
+}

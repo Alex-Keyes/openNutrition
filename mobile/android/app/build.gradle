@@ -1,0 +1,70 @@
+apply plugin: 'com.android.application'
+
+// One version for both phones: mobile/package.json (the iPhone's MARKETING_VERSION is the same).
+def mobilePackage = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json'))
+
+android {
+    namespace = "ch.duartesantos.opennutrition"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "ch.duartesantos.opennutrition"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Raise by one for every build that leaves this machine: Android only installs an update
+        // whose versionCode is higher than the one on the phone.
+        versionCode 1
+        versionName mobilePackage.version
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        // Not signed here: scripts/build-android-release.sh signs the APK with the release key,
+        // which lives outside the repository (docs/APP_STORES.md, "Android").
+        release {
+            // RemoteBridge reaches private members of Capacitor by name: keep this off, or
+            // keep those names, before turning code shrinking on.
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            ndk {
+                // phones (64 and 32 bit ARM), and x86_64 so the same APK runs on an emulator
+                abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64'
+            }
+        }
+        debug {
+            // beside the release app on the same phone, never instead of it
+            applicationIdSuffix ".debug"
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$androidxWebkitVersion"
+    // The barcode scanner (ScanActivity, OnScanPlugin)
+    implementation "androidx.camera:camera-camera2:$androidxCameraVersion"
+    implementation "androidx.camera:camera-core:$androidxCameraVersion"
+    implementation "androidx.camera:camera-lifecycle:$androidxCameraVersion"
+    implementation "androidx.camera:camera-view:$androidxCameraVersion"
+    implementation "com.google.guava:listenablefuture:$listenableFutureVersion"
+    implementation "com.google.mlkit:barcode-scanning:$mlkitBarcodeScanningVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'

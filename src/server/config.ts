@@ -14,6 +14,9 @@ const schema = z.object({
   RP_ID: z.string().optional(),
   SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   REGISTRATION_OPEN: bool(true),
+  /** false = no sign-in at all: whoever can reach the server is its one user. Only for a server
+   * that nothing but you can reach (home network, VPN). */
+  LOGIN_REQUIRED: bool(true),
   COOKIE_SECURE: z.enum(['auto', 'true', 'false']).default('auto'),
   TRUST_PROXY: bool(false),
 
@@ -71,6 +74,9 @@ export function config(): Config {
 export function resetConfig() {
   cached = null
 }
+
+/** Sign-in is on unless the operator turned it off for a private single-user server. */
+export const loginRequired = () => config().LOGIN_REQUIRED
 
 export function cookieSecure(): boolean {
   const c = config()

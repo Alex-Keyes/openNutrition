@@ -21,6 +21,7 @@ export default function SettingsPage() {
   const targets = useApi<{ current: Targets | null }>('/api/v1/me/targets')
   const ai = useApi<{ enabled: boolean }>('/api/v1/ai/status')
   const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
+  const server = useApi<{ login: boolean }>('/api/v1/auth/config')
   const cur = targets.data?.current
   async function signOut() {
     const waiting = pendingOps().length
@@ -73,9 +74,11 @@ export default function SettingsPage() {
         <Row icon="info" tint="var(--grey)" title={t('settings.about')} chevron href="/about" />
         {user.role === 'admin' && <Row icon="checkCircle" tint="var(--orange)" title={t('settings.moderation')} chevron href="/admin" />}
       </Section>
-      <Section>
-        <Row title={<span className="text-[var(--red-t)]">{t('auth.signOut')}</span>} onClick={signOut} />
-      </Section>
+      {server.data?.login !== false && (
+        <Section>
+          <Row title={<span className="text-[var(--red-t)]">{t('auth.signOut')}</span>} onClick={signOut} />
+        </Section>
+      )}
       <p className="text-center small dim mb-6">openNutrition · {t('settings.version', { v: process.env.NEXT_PUBLIC_APP_VERSION ?? '0.1.0' })}</p>
     </>
   )

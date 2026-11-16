@@ -1,6 +1,7 @@
-// The iPhone app's own first screen (capacitor://localhost): the server picker on the first start,
-// afterwards a short hop to the saved server; offline.html (Capacitor's errorPath) when that server
-// does not load. Talks to the native side through window.Capacitor, like the server's pages do.
+// The app's own first screen (capacitor://localhost on the iPhone, https://localhost on Android): the
+// server picker on the first start, afterwards a short hop to the saved server; offline.html (Capacitor's
+// errorPath) when that server does not load. Talks to the native side through window.Capacitor, like the
+// server's pages do.
 import { classifyHealth, hostOf, isOpenNutritionManifest, messages, normalizeServerUrl, pickLocale, type MessageKey, type Probe } from './server'
 
 type Bridge = { nativePromise?: (plugin: string, method: string, options?: object) => Promise<unknown> }

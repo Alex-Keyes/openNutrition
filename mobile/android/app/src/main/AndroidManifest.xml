@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:theme="@style/AppTheme">
+
+        <activity
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
+            android:name=".MainActivity"
+            android:label="@string/title_activity_main"
+            android:theme="@style/AppTheme.NoActionBarLaunch"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+        <!-- The barcode scanner (ScanActivity, opened by OnScanPlugin): the camera with ML Kit's
+             barcode reader, whose model is inside the app (no Google Play services needed). -->
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false"
+            android:theme="@style/AppTheme.Scan" />
+
+        <!-- Photos taken for a meal or a nutrition label (<input type="file" capture>): Capacitor
+             hands the camera app a file of ours to write into. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths"></meta-data>
+        </provider>
+    </application>
+
+    <!-- Permissions -->
+
+    <!-- The person's own openNutrition server. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Scanning a barcode, and a photo of a meal or a nutrition label. Asked for when the person
+         taps Scan or the camera button, not before. The app also runs on a device without a camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- Supplement dose reminders (local notifications), asked for when the person switches them on.
+         @capacitor/local-notifications adds what it needs to bring them back after a restart
+         (RECEIVE_BOOT_COMPLETED, WAKE_LOCK); @capacitor/haptics adds VIBRATE. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Reminders on the minute. Since Android 14 SCHEDULE_EXACT_ALARM is off until the person
+         switches it on in the system settings, and @capacitor/local-notifications sends them to
+         that settings page on every schedule call while it is off, which the server's pages make
+         whenever the supplement stack loads. USE_EXACT_ALARM (Android 13 and up) needs no such
+         switch; the older permission stays for Android 12, where it is granted from the start.
+         Google Play only accepts USE_EXACT_ALARM for apps whose core is alarms or a calendar:
+         decide again before a Play listing (docs/APP_STORES.md). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+
+    <!-- Since Android 11 an app only sees other apps it names. Capacitor asks whether a camera app
+         exists before it offers "take a photo" for <input type="file" capture>; without this it
+         finds none and only shows the photo picker. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+</manifest>

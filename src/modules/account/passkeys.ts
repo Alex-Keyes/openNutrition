@@ -22,6 +22,7 @@ import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { LOCALE_IDS, type Locale } from '@/i18n/locales'
+import { registrationGate } from './service'
 
 export const MAX_PASSKEYS = 20
 const CHALLENGE_TTL = 5 * 60_000
@@ -38,7 +39,7 @@ export function relyingParty(): { rpID: string; origin: string; rpName: string }
 
 type Challenge =
   | { kind: 'login'; challenge: string; exp: number }
-  | { kind: 'register'; challenge: string; exp: number; userId: string; email: string; displayName: string; locale?: Locale }
+  | { kind: 'register'; challenge: string; exp: number; userId: string; email: string; displayName: string; locale?: Locale; invite?: string }
   | { kind: 'add'; challenge: string; exp: number; userId: string }
 
 const challenges = new Map<string, Challenge>()
@@ -75,6 +76,7 @@ export const passkeySignupSchema = z.object({
   email: z.email().max(254).transform((e) => e.trim().toLowerCase()),
   displayName: z.string().trim().min(1).max(60),
   locale: z.enum(LOCALE_IDS).optional(),
+  invite: z.string().max(64).optional(),
 })
 export const renameSchema = z.object({ name: z.string().max(200) })
 
@@ -94,8 +96,8 @@ const transportsOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x) 
 // --------------------------------------------------------------- sign-up --
 
 export async function signupOptions(db: Db, input: z.infer<typeof passkeySignupSchema>) {
-  const [{ n }] = await db.select({ n: count() }).from(users)
-  if (n > 0 && !config().REGISTRATION_OPEN) throw new HttpError(403, 'registration_closed', 'Registration is closed on this server')
+  // checked here so nobody makes a passkey for nothing; the code is used up when the account is made
+  await registrationGate(db, input.invite)
   const taken = await db.select({ id: users.id }).from(users).where(eq(users.email, input.email)).limit(1)
   if (taken[0]) throw new HttpError(409, 'email_taken', 'An account with this email already exists')
   const rp = relyingParty()
@@ -109,7 +111,7 @@ export async function signupOptions(db: Db, input: z.infer<typeof passkeySignupS
     attestationType: 'none',
     authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
   })
-  const cid = putChallenge({ kind: 'register', challenge: options.challenge, userId, email: input.email, displayName: input.displayName, locale: input.locale })
+  const cid = putChallenge({ kind: 'register', challenge: options.challenge, userId, email: input.email, displayName: input.displayName, locale: input.locale, invite: input.invite })
   return { cid, options }
 }
 
