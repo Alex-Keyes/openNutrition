@@ -114,7 +114,7 @@ async function app() {
   // one exported page stands for every recipe ("_"); the app serves it for any id (OnWebViewClient)
   await wrap('(app)/recipes/[id]', `export const dynamicParams = false\nexport function generateStaticParams() {\n  return [{ id: 'new' }, { id: '_' }]\n}`)
   execFileSync('ln', ['-s', r('node_modules'), path.join(src, 'node_modules')])
-  execFileSync('nice', ['-n', '19', 'npx', 'next', 'build'], { cwd: src, env: { ...process.env, NEXT_PUBLIC_ON_LOCAL: '1', NEXT_TELEMETRY_DISABLED: '1' }, stdio: 'inherit' })
+  execFileSync('nice', ['-n', '19', 'npx', 'next', 'build'], { cwd: src, env: { ...process.env, NEXT_PUBLIC_ON_LOCAL: '1', NEXT_PUBLIC_APP_VERSION: JSON.parse(await readFile(r('mobile/package.json'), 'utf8')).version, NEXT_TELEMETRY_DISABLED: '1' }, stdio: 'inherit' })
   const exported = path.join(src, 'out')
   for (const e of await readdir(OUT)) if (e !== 'local' && !e.startsWith('.')) await rm(path.join(OUT, e), { recursive: true, force: true })
   for (const e of await readdir(exported)) await cp(path.join(exported, e), path.join(OUT, e), { recursive: true })

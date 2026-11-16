@@ -88,3 +88,6 @@ export async function localFetch(input: RequestInfo | URL, init?: RequestInit): 
     w.postMessage({ type: 'request', req: msg } satisfies ToWorker, msg.body ? [msg.body] : [])
   })
 }
+
+// for the browser tests (e2e/.tmp): ask the on-phone server directly
+if (typeof window !== 'undefined') (window as unknown as { __onLocalFetch?: typeof localFetch }).__onLocalFetch = localFetch

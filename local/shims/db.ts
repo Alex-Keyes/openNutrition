@@ -122,7 +122,39 @@ function deleteDatabases(): Promise<void[]> {
  * Replace what is on this phone with a backup. The file is opened in memory first: only a
  * database that starts and has openNutrition's tables in it may replace the real one.
  */
+/** A gzip that unpacks without error and holds a Postgres data directory (its PG_VERSION file). */
+async function looksLikeBackup(file: Blob): Promise<boolean> {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer())
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return false
+  const mark = new TextEncoder().encode('PG_VERSION')
+  let found = false
+  let carry = new Uint8Array(0)
+  try {
+    const reader = file.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (found) continue
+      // a name may sit across two chunks: keep the last few bytes of the one before
+      const buf = new Uint8Array(carry.length + value.length)
+      buf.set(carry)
+      buf.set(value, carry.length)
+      outer: for (let i = 0; i + mark.length <= buf.length; i++) {
+        for (let j = 0; j < mark.length; j++) if (buf[i + j] !== mark[j]) continue outer
+        found = true
+        break
+      }
+      carry = buf.slice(Math.max(0, buf.length - mark.length))
+    }
+  } catch {
+    return false
+  }
+  return found
+}
+
 export async function restore(file: Blob): Promise<void> {
+  // PGlite is only handed something that is at least a packed data directory
+  if (!(await looksLikeBackup(file))) throw new Error('not_a_backup')
   let probe: PGlite | null = null
   try {
     probe = new PGlite({ extensions: { pg_trgm }, loadDataDir: file })
