@@ -6,8 +6,10 @@ Self-hosted nutrition, supplement and body-weight tracking for people who train.
 [openGym](https://github.com/DuarteSantos8/openGym): same look, separate app, your data on your server.
 No ads, no tracking, no paywalled barcode scanner, and no paid API key needed for anything.
 
-> **Status:** v0.1, in daily use by its author, not released yet. The repository is private for now and
-> the name still has to be checked (an unrelated open dataset project is also called "OpenNutrition").
+> **Status:** v0.1, in daily use by its author, not released yet. The repository is private for now.
+> Website: [opennutrition.ch](https://opennutrition.ch) · [docs](https://opennutrition.ch/docs) ·
+> [FAQ](https://opennutrition.ch/faq) · [brand](https://opennutrition.ch/brand). An unrelated open dataset
+> project has a similar name; the two have nothing to do with each other.
 
 <p>
   <img src="docs/screenshots/today-light.png" width="200" alt="Today: rings, macros, drinks and meals">
