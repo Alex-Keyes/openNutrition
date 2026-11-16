@@ -237,7 +237,8 @@ Everything is in [`.env.example`](.env.example) with a comment per line. The one
 | `OFF_ENABLED`, `OFF_USER_AGENT` | `true`, placeholder | Open Food Facts lookups; put a real contact in the user agent |
 | `USDA_ENABLED`, `USDA_API_KEY` | `false` | Live USDA search (bulk import needs no key) |
 | `DSLD_ENABLED` | `true` | NIH supplement label search |
-| `AI_PROVIDER` | `none` | `ollama`, `openai-compatible` or `mock`; the admin can also set it in the app |
+| `AI_PROVIDER` | `none` | `ollama`, `anthropic` (Claude), `openai-compatible` or `mock`; the admin can also set it in the app |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | none, `claude-opus-5-5` | Claude for meal photos and labels, with an API key from console.anthropic.com (billed per photo). A Claude.ai subscription cannot be used: Anthropic does not allow those in other apps |
 | `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `localhost:11434`, `gemma3:4b` | Local vision model |
 | `OPENGYM_URL` | guessed | openGym server offered when linking (else `gym.<your domain>`) |
 | `INTEGRATION_ORIGINS` | origin of `OPENGYM_URL` | browser origins (comma separated) allowed to read the summary and redeem a pairing code, e.g. the openGym web app; never `*` |
@@ -329,6 +330,29 @@ cd mobile && npm ci && npm run build:mobile   # shell into www/, then cap sync i
 The `iOS` workflow (`.github/workflows/ios.yml`) compiles it on a macOS runner and leaves an unsigned IPA; signing
 (`mobile/scripts/finish-ipa.sh`, rcodesign on Linux), the upload and the one-time App Store Connect steps are in
 [docs/APP_STORES.md](docs/APP_STORES.md).
+
+## Android app
+
+The same app for Android is a signed APK (no Play listing yet). It does two things the iPhone app does not:
+
+- **Use on this phone only.** The first screen offers it next to the server address: no server, no account, no
+  internet needed. The app then runs its own server inside itself (the same route handlers, over PGlite, which is
+  Postgres as WebAssembly, kept in the app's storage) with 13,600 public-domain USDA foods built in. Barcodes are
+  still looked up at Open Food Facts when there is a connection. Settings, Your data has **Save a backup** and
+  **Restore a backup** (one file with everything), because with no server there is no other copy. How it is put
+  together: [local/README.md](local/README.md).
+- **Updates from inside the app.** The app asks `https://opennutrition.ch/app/version.json` twice a day, shows a
+  notification and a card when a newer build is out, and Settings, Updates downloads and installs it over the
+  old one (same signing key, so data stays). The download is checked against the SHA-256 in that file and has to
+  be this very app in a newer build.
+
+Photo analysis works in both modes; on the phone alone the person puts in their own Claude or other API key.
+
+```bash
+node scripts/local/build.mjs                       # the on-phone app into .local-out/ (worker, catalogue, screens)
+mobile/scripts/build-android-release.sh out/       # the signed APK (builds the line above if it is missing)
+node mobile/scripts/publish-android.mjs out/openNutrition-x.y.z.apk notes.json   # website/app/ for the updater
+```
 
 ## Deployment
 

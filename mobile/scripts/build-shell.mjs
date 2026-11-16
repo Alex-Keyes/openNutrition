@@ -19,7 +19,8 @@ if (process.argv.includes('--local')) {
     console.error('the on-phone app is not built: run `node scripts/local/build.mjs` in the repository root first')
     process.exit(1)
   }
-  cpSync(local, out, { recursive: true, filter: (f) => !f.split('/').pop().startsWith('.') })
+  // not the build's own leftovers (.seed-db, .app-src); the folder itself starts with a dot too
+  cpSync(local, out, { recursive: true, filter: (f) => f === local || !f.split('/').pop().startsWith('.') })
   rmSync(join(out, 'index.html'), { force: true })
 }
 await build({ entryPoints: [join(src, 'main.ts')], bundle: true, format: 'iife', target: 'safari15', minify: true, outfile: join(out, 'main.js'), logLevel: 'warning' })

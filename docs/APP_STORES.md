@@ -185,7 +185,8 @@ Bump `MARKETING_VERSION` (= `mobile/package.json` version) and always `CURRENT_P
 The same shell runs on Android (`mobile/android`, Capacitor 8, Android 7 and up, target SDK 36).
 There is **no Google Play listing yet**: the APK is built and signed on the release machine and
 handed over as a file. Whoever installs it has to allow "install unknown apps" for the app they
-open it with (Files, the browser, a messenger), and gets updates the same way, as a newer APK.
+open it with (Files, the browser, a messenger). From 0.2.0 on the app updates itself from the
+project site (see *Updates from inside the app*).
 
 What is the same as on the iPhone: the server picker on the first start (`https://localhost` here),
 then your own server in the web view with the user agent suffix `openNutritionApp/1`, the offline
@@ -211,6 +212,7 @@ button); `POST_NOTIFICATIONS` (asked when dose reminders are switched on); and f
 reminders on the minute. With `SCHEDULE_EXACT_ALARM` alone, Android 14 and up sends the person to
 the system's "Alarms & reminders" page every time the reminders are rebuilt. ML Kit adds
 `ACCESS_NETWORK_STATE` (its usage statistics to Google; the pictures stay on the phone).
+`REQUEST_INSTALL_PACKAGES` for updates from inside the app.
 
 ### Layout
 
@@ -243,6 +245,45 @@ cd android && ANDROID_HOME=/opt/android-sdk ./gradlew --no-daemon assembleDebug
 ```
 
 After changing the logo: `npm ci` in the repository root (for sharp), then `npm run icons:android`.
+
+### Use on this phone only
+
+The Android app carries the whole of openNutrition and can run with no server at all
+(`local/README.md`). The picker shows the button when the APK was built with it
+(`OnServerPlugin.get` answers `canLocal`); choosing it saves the word `local` instead of an address.
+
+- The screens are a static export of the same Next.js app, one `.html` per page, in the APK next
+  to the picker. `OnWebViewClient.localPath` turns an address into its file (Capacitor alone would
+  answer every address without an extension with the picker): `/` is the app's start page while
+  the phone runs on its own (`/?change=1` is always the picker), `/settings/general` is
+  `settings/general.html`, and any `/recipes/<id>` is the one exported recipe page.
+  `scripts/local/serve.mjs` follows the same rules for a desktop browser.
+- The server is a Web Worker (`local/worker.ts`) with the route handlers of `src/app/api` over
+  PGlite in IndexedDB. `LOGIN_REQUIRED=false`: one local user, no accounts. The catalogue comes as
+  a ready-made database (`seed.tar.gz`: USDA Foundation, SR Legacy and FNDDS, all public domain;
+  nothing whose licence forbids passing it on).
+- Updating the app keeps the data (it is the app's own storage, same package, same key). Removing
+  the app removes it: Settings, Your data, **Save a backup** hands the whole database to the share
+  sheet as one file (`OnFilesPlugin`), **Restore a backup** takes one back after checking it.
+- Not there on the phone alone: accounts, invites and passkeys, web push (dose reminders are local
+  notifications as before), the link to openGym (its server does not allow the request from the
+  app's origin), recipe import from sites that do not allow cross-origin requests.
+
+### Updates from inside the app
+
+`Updates.java` asks `https://opennutrition.ch/app/version.json` (only that address, https, no
+redirects): on every start of Settings, Updates, for the card on Today (at most every six hours),
+and twice a day in the background (`UpdateWorker`, WorkManager), which shows one notification per
+new build. `OnUpdatePlugin.install` downloads the APK named there (it must be under
+`https://opennutrition.ch/app/`), checks its SHA-256 against the file, checks that it is this
+package in a higher `versionCode`, and opens Android's installer. The person allows "install
+unknown apps" for openNutrition once (`REQUEST_INSTALL_PACKAGES`). Android itself refuses an APK
+signed with another key.
+
+After a release build, `node mobile/scripts/publish-android.mjs <apk> notes.json` writes
+`website/app/version.json` and copies the APK beside it; the website's deploy publishes both.
+Publish only an APK that was installed and started on a real phone: every installed app will
+offer it.
 
 ### Release (release machine, pve)
 
