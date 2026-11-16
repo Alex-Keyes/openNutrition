@@ -120,7 +120,7 @@ async function open(loadDataDir?: Blob): Promise<DbHandle> {
   mark('store ' + where)
   // a Postgres data directory with the catalogue is about 1,100 files; the pool of open file
   // handles must hold all of them and what comes on top (the default of 1,000 is too small)
-  const place = where === 'opfs' ? { fs: new OpfsAhpFS(NAME, { initialPoolSize: 2500, maintainedPoolSize: 300 }) } : { dataDir: `idb://${NAME}` }
+  const place = where === 'opfs' ? { fs: new OpfsAhpFS(NAME, { initialPoolSize: 1250, maintainedPoolSize: 150 }) } : { dataDir: `idb://${NAME}` }
   const client = new PGlite({ ...place, extensions: { pg_trgm }, ...(loadDataDir ? { loadDataDir } : {}) })
   await client.waitReady
   mark('postgres up')

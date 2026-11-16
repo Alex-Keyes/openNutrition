@@ -7,7 +7,7 @@
 //   DATABASE_URL=pglite:<dir> SEED_OUT=<file.tar.gz> tsx scripts/local/seed.ts
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { readdir, writeFile } from 'node:fs/promises'
+import { cp, readdir, rm, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 const url = process.env.DATABASE_URL ?? ''
@@ -43,7 +43,35 @@ const foods = await pg.query<{ n: number }>('select count(*)::int as n from food
 const supps = await pg.query<{ n: number }>('select count(*)::int as n from supplements')
 // one statement per call: VACUUM refuses to share a transaction
 for (const sql of ['VACUUM FULL', 'ANALYZE', 'CHECKPOINT']) await pg.query(sql)
-const tar = await pg.dumpDataDir('gzip')
-await writeFile(out, Buffer.from(await tar.arrayBuffer()))
+const wal = (await pg.query<{ f: string }>('select pg_walfile_name(pg_current_wal_lsn()) as f')).rows[0].f
 await pg.close()
+
+// Postgres keeps finished log segments around under the names of future ones (16 MB each, five of
+// them after an import). A cleanly closed database only needs the one it is writing to: the rest
+// would be two thirds of what the phone has to unpack on its first start.
+const walDir = path.join(dir, 'pg_wal')
+let dropped = 0
+for (const f of await readdir(walDir)) {
+  if (/^[0-9A-F]{24}$/.test(f) && f !== wal) {
+    await rm(path.join(walDir, f))
+    dropped++
+  }
+}
+
+// Proof that it still starts, on a copy: opening it makes Postgres set a second log segment aside
+// again, which is exactly the weight that was just taken out.
+const probe = dir + '.probe'
+await rm(probe, { recursive: true, force: true })
+await cp(dir, probe, { recursive: true })
+const again = new PGlite({ dataDir: probe, extensions: { pg_trgm } })
+await again.waitReady
+const check = await again.query<{ n: number }>('select count(*)::int as n from foods')
+await again.close()
+await rm(probe, { recursive: true, force: true })
+if (check.rows[0].n !== foods.rows[0].n) throw new Error('the trimmed database lost foods')
+
+// packed the way PGlite's own dumpDataDir does it: a gzipped tar with every path from "/"
+execFileSync('bash', ['-c', 'tar -P --owner=0 --group=0 --transform "s,^,/," -czf "$1" *', 'pack', out], { cwd: dir, stdio: 'inherit' })
+const tar = { size: (await stat(out)).size }
+console.log(`dropped ${dropped} spare log segments`)
 console.log(`\nseed: ${foods.rows[0].n} foods, ${supps.rows[0].n} supplements, ${(tar.size / 1e6).toFixed(1)} MB -> ${out}`)

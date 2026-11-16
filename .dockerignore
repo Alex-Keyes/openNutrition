@@ -15,3 +15,4 @@ scripts/.*
 mobile/ios
 mobile/node_modules
 mobile/www
+.local-out
