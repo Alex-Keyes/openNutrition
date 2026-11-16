@@ -131,7 +131,7 @@ export default function HowPage() {
         {SOURCES.map((s, i) => (
           <div key={i} className="lrow !block">
             <p className="small dim">{t(`how.src.${s.what}`)}</p>
-            <p className="small mt-0.5">{s.href ? <a className="text-acc" href={s.href} target="_blank" rel="noreferrer noopener">{s.cite}</a> : s.cite}</p>
+            <p className="small mt-0.5">{s.href ? <a className="text-acc-ink" href={s.href} target="_blank" rel="noreferrer noopener">{s.cite}</a> : s.cite}</p>
           </div>
         ))}
       </Section>

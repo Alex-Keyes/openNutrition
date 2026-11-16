@@ -249,7 +249,7 @@ export default function PhotoPage() {
       )}
       {s?.enabled && !analysis && (
         <>
-          <p className="muted mb-3 text-[15px]">{t('photo.intro')}</p>
+          <p className="muted mb-3 text-[0.9375rem]">{t('photo.intro')}</p>
           <div className="banner info">
             <Icon name="shield" />
             <div>
@@ -287,7 +287,7 @@ export default function PhotoPage() {
               ).map(([icon, key]) => (
                 <div key={key} className="lrow !min-h-0 !py-2.5">
                   <span className="lrow-i !w-7 !h-7" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name={icon} /></span>
-                  <span className="lrow-s !text-[14px] !text-[var(--label)]">{t(key)}</span>
+                  <span className="lrow-s !text-[0.875rem] !text-[var(--label)]">{t(key)}</span>
                 </div>
               ))}
             </section>
@@ -316,7 +316,7 @@ export default function PhotoPage() {
               <Icon name="warning" />
               <div>
                 {errorText(error, t)}
-                <div className="mt-1"><Link className="text-acc hit" href={manualHref}>{t('photo.fallback')}</Link></div>
+                <div className="mt-1"><Link className="text-acc-ink hit" href={manualHref}>{t('photo.fallback')}</Link></div>
               </div>
             </div>
           )}
@@ -366,7 +366,7 @@ export default function PhotoPage() {
           {(analysis.result?.uncertainties.length ?? 0) > 0 && (
             <div className="card">
               <h2>{t('photo.uncertainties')}</h2>
-              <ul className="list-disc ps-5 text-[15px] grid gap-1">{analysis.result?.uncertainties.map((u, i) => <li key={i}>{u}</li>)}</ul>
+              <ul className="list-disc ps-5 text-[0.9375rem] grid gap-1">{analysis.result?.uncertainties.map((u, i) => <li key={i}>{u}</li>)}</ul>
             </div>
           )}
 

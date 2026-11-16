@@ -37,7 +37,7 @@ does nothing, so the web app and PWA are unchanged.
 |---|---|
 | **Native barcode scanner** (Google ML Kit, `@capacitor-mlkit/barcode-scanning`): full-screen camera, faster and more reliable than the web scanner, with a haptic on a hit | `BarcodeScanner.tsx` → `lib/client/nativeScan.ts` |
 | **Apple Health**: the day's energy, protein, carbohydrates, fat, saturated fat, sugar, fibre, sodium, caffeine and water written as dietary samples (one per value and day, replaced when the day changes, removed when it is emptied; nothing read). Behind a switch, off by default | `OnHealthPlugin.swift`, `lib/client/appleHealth.ts`, Settings → iPhone app |
-| **Supplement dose reminders as local notifications** at the planned times (web push does not exist in a web view): one per time and weekday, naming what is due, rebuilt from the stack whenever it loads | `lib/client/nativeReminders.ts`, Supplements → *Remind me of doses* |
+| **Supplement dose reminders as local notifications** at the planned times (web push does not exist in a web view): one per time and weekday, naming what is due, rebuilt from the stack whenever it loads | `lib/client/nativeReminders.ts`, Settings → Notifications → *Remind me of doses* |
 | **Haptics** (Taptic Engine) on swipes, pull to refresh and a found barcode | `lib/client/haptics.ts` |
 | **Server picker + offline screen** bundled in the app, in six languages | `mobile/shell` |
 
@@ -183,5 +183,6 @@ Bump `MARKETING_VERSION` (= `mobile/package.json` version) and always `CURRENT_P
 ## Later
 
 - Associated Domains for the owner's own server, so passkeys work there (see *Passkeys*).
-- Local notifications for the water, weigh-in and protein reminders too, from the same settings.
+- Local notifications for the water, weigh-in and protein reminders too, from the same settings
+  (Settings → Notifications). Quiet hours only hold back web push today; local notifications would need the same window.
 - A Home Screen widget (today's rings) through an App Group, like openGym's.

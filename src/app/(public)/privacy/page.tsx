@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   const op = r.data?.operator
   return (
     <PublicShell title="Privacy">
-      <article className="grid gap-4 text-[15px] leading-relaxed">
+      <article className="grid gap-4 text-[0.9375rem] leading-relaxed">
         <section><h2 className="font-semibold mb-1">Who runs this server</h2>
           <p>
             {op?.name ? <>This server is run by <b>{op.name}</b>{op.contact ? <>, reachable at <b>{op.contact}</b></> : null}. </> : r.data ? <>The person running this server has not added their name yet. Ask whoever sent you the link. </> : null}

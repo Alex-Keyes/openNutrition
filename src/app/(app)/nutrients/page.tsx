@@ -85,7 +85,7 @@ export default function NutrientsPage() {
                 </button>
                 {open === i.code && <OwnReference key={`${i.code}-${i.reference}`} item={i} amount={amount} onSaved={r.reload} />}
                 {open === i.code && !i.limit && (g.s === 'low' || g.s === 'close' || g.s === 'unknown') && (
-                  <Link href={`/nutrients/${i.code}`} className="lrow tap text-acc">
+                  <Link href={`/nutrients/${i.code}`} className="lrow tap text-acc-ink">
                     <span className="lrow-m"><span className="lrow-t">{t('nutr.findSources', { name: t(`nutrient.${i.code}` as MessageKey) })}</span></span>
                     <span className="lrow-c"><Icon name="chevronRight" /></span>
                   </Link>

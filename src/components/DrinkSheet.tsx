@@ -79,7 +79,7 @@ export function DrinkSheet({ open, onClose, date }: { open: boolean; onClose: ()
       )}
       {!isPlain(kind) && (
         <p className="small muted mb-2">
-          {t('drinks.estimateHint')} <Link href={`/scan?date=${date}&meal=drinks`} className="text-acc">{t('drinks.scanInstead')}</Link>
+          {t('drinks.estimateHint')} <Link href={`/scan?date=${date}&meal=drinks`} className="text-acc-ink">{t('drinks.scanInstead')}</Link>
         </p>
       )}
       <div className="sheet-foot">

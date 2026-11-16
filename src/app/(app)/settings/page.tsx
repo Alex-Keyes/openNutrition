@@ -11,6 +11,8 @@ import { api, useApi } from '@/lib/client/api'
 import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { SettingsLink } from './sections'
+import { remindersOn } from './personal'
+import { accentId } from '@/lib/accent'
 import { IphoneSection } from './IphoneSection'
 import { ringColor, userRings } from '@/lib/client/rings'
 
@@ -51,13 +53,16 @@ export default function SettingsPage() {
       <Section>
         <SettingsLink id="targets" value={cur?.energy !== undefined ? fmt.energy(cur.energy) : t('settings.notSet')} />
         <SettingsLink id="rings" value={<RingDots />} />
-        <SettingsLink id="drinks" value={[cur?.water ? `${fmt.num(cur.water / 1000, 1)} l` : null, user.settings.waterReminders?.enabled ? t('drinks.reminderOn') : null].filter(Boolean).join(' · ') || t('settings.notSet')} />
+        <SettingsLink id="drinks" value={cur?.water ? `${fmt.num(cur.water / 1000, 1)} l` : t('settings.notSet')} />
         <SettingsLink id="meals" value={String(user.settings.mealSlots.length)} />
         <Row icon="pill" tint="var(--green)" title={t('tab.supplements')} chevron href="/supplements" />
       </Section>
       <Section>
+        <SettingsLink id="notifications" value={remindersOn(user.settings) ? t('notif.count', { n: remindersOn(user.settings) }) : t('notif.none')} />
+      </Section>
+      <Section>
         <SettingsLink id="general" value={`${LOCALES.find((l) => l.id === user.locale)?.name ?? user.locale} · ${user.energyUnit === 'kj' ? 'kJ' : 'kcal'}`} />
-        <SettingsLink id="look" value={t(`settings.theme.${user.theme}` as MessageKey)} />
+        <SettingsLink id="look" value={`${t(`settings.theme.${user.theme}` as MessageKey)} · ${t(`accent.${accentId(user.settings.accent)}` as MessageKey)}`} />
         <SettingsLink id="photos" value={ai.data ? (ai.data.enabled ? t('settings.on') : t('settings.off')) : undefined} />
       </Section>
       <IphoneSection />

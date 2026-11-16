@@ -23,10 +23,10 @@ export default function ScreenError({ error, reset }: { error: Error; reset: () 
   }, [error])
   return (
     <div className="empty" style={{ marginTop: '22vh' }}>
-      <div className="meal-i" style={{ width: 52, height: 52, margin: '0 auto 14px', fontSize: 26 }}>
+      <div className="meal-i" style={{ width: 52, height: 52, margin: '0 auto 14px', fontSize: '1.625rem' }}>
         <Icon name={offline ? 'cloudSlash' : 'warning'} />
       </div>
-      <b style={{ fontSize: 20 }}>{t(offline ? 'error.screen.offlineTitle' : 'error.screen.title')}</b>
+      <b style={{ fontSize: '1.25rem' }}>{t(offline ? 'error.screen.offlineTitle' : 'error.screen.title')}</b>
       <div className="small" style={{ maxWidth: 300, margin: '6px auto 0' }}>{t(offline ? 'error.screen.offlineBody' : 'error.screen.body')}</div>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 18 }}>
         <button className="btn sm" onClick={() => (offline ? reset() : window.location.reload())}>

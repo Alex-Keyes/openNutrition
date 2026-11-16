@@ -463,7 +463,7 @@ function Choice({ i, icon, tint, title, sub, on, onClick }: { i: number; icon: s
     <button className={'wz-choice stagger' + (on ? ' on' : '')} style={{ '--i': i, '--tint': tint } as React.CSSProperties} onClick={onClick} aria-pressed={on}>
       <span className="wz-ci"><Icon name={icon} /></span>
       <span className="lrow-m">
-        <span className="font-semibold text-[17px]">{title}</span>
+        <span className="font-semibold text-[1.0625rem]">{title}</span>
         <span className="small muted">{sub}</span>
       </span>
       <span className="wz-radio" aria-hidden="true">{on && <Icon name="check" />}</span>

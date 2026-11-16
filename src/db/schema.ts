@@ -67,6 +67,12 @@ export interface UserSettings {
   proteinNudge?: { enabled: boolean; time: string }
   /** the last "What's new" card dismissed */
   seenNews?: string
+  /** accent colour, one of lib/accent.ts ACCENT_IDS; absent = lime */
+  accent?: string
+  /** Today's cards (lib/todayLayout.ts): the order and what is switched off; absent or null = the default */
+  today?: { order: string[]; hidden: string[] } | null
+  /** no push is sent between `from` and `to` (local time, may run over midnight) */
+  quietHours?: { enabled: boolean; from: string; to: string }
   /** allergens to warn about on a food */
   allergens?: string[]
   /** share of the day's energy per meal slot, in percent */

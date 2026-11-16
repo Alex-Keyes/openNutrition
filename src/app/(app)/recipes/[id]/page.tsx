@@ -178,7 +178,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
             </div>
           </div>
         ))}
-        <button className="lrow tap text-acc" onClick={() => setPicking(true)}><Icon name="plusCircle" /> <span className="lrow-t">{t('recipe.addIngredient')}</span></button>
+        <button className="lrow tap text-acc-ink" onClick={() => setPicking(true)}><Icon name="plusCircle" /> <span className="lrow-t">{t('recipe.addIngredient')}</span></button>
       </section>
       {unplaced.length > 0 && (
         <>
@@ -202,7 +202,7 @@ function Editor({ recipe }: { recipe: RecipeDto | null }) {
             <span>{t('recipe.perPortion')}</span>
             <span>{t('recipe.total')}: {calc.total.energy !== undefined ? fmt.energy(calc.total.energy) : '?'}{calc.weightG ? ` · ${fmt.grams(calc.weightG)}` : ''}</span>
           </h2>
-          <div className="text-[28px] font-semibold num mb-2">{calc.perServing.energy !== undefined ? fmt.energy(calc.perServing.energy) : '?'}</div>
+          <div className="text-[1.75rem] font-semibold num mb-2">{calc.perServing.energy !== undefined ? fmt.energy(calc.perServing.energy) : '?'}</div>
           <NutrientRows nutrients={calc.perServing} flags={calc.flags} codes={CORE_CODES} />
         </div>
       )}

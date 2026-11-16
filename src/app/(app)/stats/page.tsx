@@ -155,7 +155,7 @@ export default function StatsPage() {
           <div className="tile"><div className="l"><Icon name="calendar" />{t('insights.tile.logged')}</div><div className="v">{data.consistency.loggedDays}<small> / {data.consistency.days}</small></div></div>
           <div className="tile"><div className="l"><Icon name="flame" />{t('insights.tile.streak')}</div><div className="v">{data.consistency.currentStreak}<small> {t('insights.tile.days')}</small></div></div>
           <div className="tile"><div className="l"><Icon name="chartLine" />{t('insights.tile.avgEnergy')}</div><div className="v">{avgEnergy !== null ? fmt.energyNum(avgEnergy) : '–'}<small> {fmt.energyUnit}</small></div></div>
-          <div className="tile"><div className="l"><Icon name="scale" />{t('insights.tile.weight')}</div><div className="v" style={{ fontSize: 22 }}>{wDelta === null ? '–' : `${wDelta > 0 ? '+' : ''}${fmt.num(fmt.weightValue(wDelta), 1)} ${fmt.weightUnit}`}</div></div>
+          <div className="tile"><div className="l"><Icon name="scale" />{t('insights.tile.weight')}</div><div className="v" style={{ fontSize: '1.375rem' }}>{wDelta === null ? '–' : `${wDelta > 0 ? '+' : ''}${fmt.num(fmt.weightValue(wDelta), 1)} ${fmt.weightUnit}`}</div></div>
         </div>
       )}
 
@@ -175,7 +175,7 @@ export default function StatsPage() {
         <h2 id="hm-h" className="h-ic"><Icon name="target" />{t('insights.heatmap')}</h2>
         {rings.length > 1 && (
           <div className="seg-range">
-            <Segmented value={heatMetric} onChange={setHeatMetric} options={rings.map((r) => ({ value: r.metric, label: <span className="text-[12px]">{metricName(r.metric)}</span> }))} />
+            <Segmented value={heatMetric} onChange={setHeatMetric} options={rings.map((r) => ({ value: r.metric, label: <span className="text-[0.75rem]">{metricName(r.metric)}</span> }))} />
           </div>
         )}
         {year.data ? (
@@ -253,7 +253,7 @@ export default function StatsPage() {
           <section className="card" aria-labelledby="drk-h">
             <h2 id="drk-h" className="h-ic"><Icon name="glass" />{t('drinks.title')}</h2>
             <div className="seg-range">
-              <Segmented value={drinkMetric} onChange={setDrinkMetric} options={(['water', 'alcohol', 'caffeine'] as const).map((m) => ({ value: m, label: <span className="text-[13px]">{t(`nutrient.${m}` as MessageKey)}</span> }))} />
+              <Segmented value={drinkMetric} onChange={setDrinkMetric} options={(['water', 'alcohol', 'caffeine'] as const).map((m) => ({ value: m, label: <span className="text-[0.8125rem]">{t(`nutrient.${m}` as MessageKey)}</span> }))} />
             </div>
             <LineChart
               {...chart}
@@ -463,7 +463,7 @@ function OpenGymHint() {
   const st = useApi<{ linked: boolean; remoteName?: string | null }>('/api/v1/integration/opengym')
   if (!st.data) return <span />
   return (
-    <Link href="/settings/data#opengym" className="small flex items-center gap-1.5 text-acc">
+    <Link href="/settings/data#opengym" className="small flex items-center gap-1.5 text-acc-ink">
       <Icon name={st.data.linked ? 'checkCircle' : 'repeat'} />
       {st.data.linked ? t('og.fromOpenGym') : t('og.connectHint')}
     </Link>

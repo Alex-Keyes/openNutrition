@@ -119,8 +119,9 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
               <span className="qa-i" style={{ '--tint': i.tint } as React.CSSProperties}>
                 <Icon name={i.icon} />
               </span>
-              {/* "Supplement" and "Integratore" are wider than a quarter of a 320 px phone */}
-              <span className="text-[13px] max-[359px]:text-[11px] max-[359px]:tracking-[-0.02em] leading-tight text-center max-w-full">{i.label}</span>
+              {/* "Supplement" and "Integratore" are wider than a quarter of a 320 px phone; four tiles in a row
+                  also cannot take Text size "Largest", so these labels stop growing at 13 px and may break */}
+              <span className="text-[min(0.8125rem,13px)] max-[359px]:text-[min(0.6875rem,12px)] max-[359px]:tracking-[-0.02em] leading-tight text-center max-w-full [overflow-wrap:anywhere]">{i.label}</span>
             </button>
           ))}
         </div>
@@ -171,7 +172,7 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
                   <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bowl" /></span>
                   <span className="lrow-m"><span className="lrow-t clamp2">{x.name}</span><span className="lrow-s">{t('track.entries', { n: x.items.length })}</span></span>
                   <span className="lrow-v num">{x.totals.totals.energy !== undefined ? fmt.energyNum(x.totals.totals.energy) : ''}</span>
-                  <span className="text-acc text-[20px]"><Icon name="plusCircle" /></span>
+                  <span className="text-acc-ink text-[1.25rem]"><Icon name="plusCircle" /></span>
                 </button>
               ))}
             </section>

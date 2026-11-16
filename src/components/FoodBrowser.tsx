@@ -146,7 +146,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
       ) : (
         <>
           <div className="seg-range">
-            <Segmented value={view} onChange={setView} options={views.map((v) => ({ value: v.value, label: <span className="text-[13px]">{v.label}</span> }))} />
+            <Segmented value={view} onChange={setView} options={views.map((v) => ({ value: v.value, label: <span className="text-[0.8125rem]">{v.label}</span> }))} />
           </div>
           {view === 'categories' && <Categories onPick={setCategory} />}
           {view === 'recent' && <Tip id="swipe-food" icon="plus">{t('tip.swipeFood')}</Tip>}

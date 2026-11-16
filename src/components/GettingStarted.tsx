@@ -32,7 +32,7 @@ export function GettingStarted() {
     ...(p.opengym ? [{ key: 'opengym', done: p.opengym === 'linked', href: '/settings/data', icon: 'dumbbell' }] : []),
     { key: 'weight', done: p.weighedIn, href: '/stats', icon: 'scale' },
     { key: 'passkey', done: p.passkey, href: '/settings/account', icon: 'key' },
-    { key: 'reminder', done: p.reminder, href: '/settings/drinks', icon: 'bell' },
+    { key: 'reminder', done: p.reminder, href: '/settings/notifications', icon: 'bell' },
     { key: 'import', done: p.imported || p.loggedDays >= 7, href: '/settings/import', icon: 'download' },
   ]
   const left = steps.filter((s) => !s.done).length

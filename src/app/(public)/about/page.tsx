@@ -15,7 +15,7 @@ export default function AboutPage() {
   const r = useApi<{ sources: Src[]; ai: { provider: string; thirdParty: boolean } }>('/api/v1/sources')
   return (
     <PublicShell title={t('about.title')}>
-      <p className="mb-4 text-[15px]">{t('about.text')}</p>
+      <p className="mb-4 text-[0.9375rem]">{t('about.text')}</p>
       <div className="sec-t"><span>{t('about.sources')}</span></div>
       <section className="sect-b mb-4">
         {r.data?.sources.map((s) => (
@@ -34,7 +34,7 @@ export default function AboutPage() {
       <p className="small muted mb-2">
         Source code: <a href="https://github.com/DuarteSantos8/openNutrition" target="_blank" rel="noreferrer noopener">github.com/DuarteSantos8/openNutrition</a> · AGPL-3.0-or-later
       </p>
-      <Link href="/privacy" className="text-acc hit">{t('about.privacy')}</Link>
+      <Link href="/privacy" className="text-acc-ink hit">{t('about.privacy')}</Link>
     </PublicShell>
   )
 }

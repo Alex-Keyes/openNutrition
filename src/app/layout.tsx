@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { RegisterSW } from '@/components/RegisterSW'
+import { DisplayBoot } from '@/components/DisplayBoot'
+import { BOOT_SCRIPT } from '@/lib/client/display'
 
 export const metadata: Metadata = {
   title: 'openNutrition',
@@ -26,12 +28,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* the chosen theme before the first paint, so a dark-mode choice on a light phone does not flash */}
-        <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('on-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}" }} />
+        {/* theme, accent, text size and motion before the first paint, so a choice made on this device never flashes */}
+        <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>
       <body>
         {children}
         <RegisterSW />
+        <DisplayBoot />
       </body>
     </html>
   )

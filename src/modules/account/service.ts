@@ -1,4 +1,6 @@
 import { rm } from 'node:fs/promises'
+import { ACCENT_IDS } from '@/lib/accent'
+import { cleanToday } from '@/lib/todayLayout'
 import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
@@ -112,6 +114,9 @@ export async function login(db: Db, input: z.infer<typeof loginSchema>): Promise
   return u
 }
 
+/** a real clock time, 00:00 to 23:59 */
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/
+
 const mealSlot = z.object({ id: z.string().regex(/^[a-z0-9_-]{1,32}$/), name: z.string().trim().min(1).max(40) })
 
 export const updateMeSchema = z.object({
@@ -151,6 +156,16 @@ export const updateMeSchema = z.object({
       nutrientRefs: z.partialRecord(z.enum(DRI_CODES as [NutrientCode, ...NutrientCode[]]), z.number().positive().max(100000)).optional(),
       allergens: z.array(z.enum(ALLERGENS)).max(14).optional(),
       seenNews: z.string().max(20).optional(),
+      /** the accent colour (lib/accent.ts) */
+      accent: z.enum(ACCENT_IDS).optional(),
+      /** Today's cards: order and what is switched off; unknown ids are dropped, null goes back to the default */
+      today: z
+        .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
+        .transform((v) => cleanToday(v))
+        .nullable()
+        .optional(),
+      /** no push inside this window, in the person's own time zone */
+      quietHours: z.object({ enabled: z.boolean(), from: z.string().regex(CLOCK), to: z.string().regex(CLOCK) }).optional(),
       mealSplit: z.object({ enabled: z.boolean(), pct: z.record(z.string().max(32), z.number().int().min(0).max(100)).refine((p) => Object.keys(p).length <= 12, 'At most 12 meals') }).optional(),
       targetWeightKg: z.number().min(20).max(400).nullable().optional(),
       targetWeightSource: z.enum(['opengym', 'manual']).optional(),

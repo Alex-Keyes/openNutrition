@@ -1,4 +1,5 @@
-// Web push for water reminders. The VAPID key pair comes from VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY,
+// Web push for the reminders (water, supplements, weigh-in, protein, logging, the week, a fast).
+// Quiet hours are kept in sendTo, the one door every push goes through. The VAPID key pair comes from VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY,
 // or is created once and kept in app_config, so a fresh server needs no setup. A reminder goes
 // out when someone has fallen behind their water goal for the time of day, inside the window
 // they chose, at most once per chosen interval. Nothing is sent to anyone who did not turn it on.
@@ -6,7 +7,7 @@ import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import webpush from 'web-push'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { appConfig, bodyWeights, diaryEntries, idempotencyKeys, pushSubscriptions, users } from '@/db/schema'
+import { appConfig, bodyWeights, diaryEntries, idempotencyKeys, pushSubscriptions, users, type UserSettings } from '@/db/schema'
 import { translator } from '@/i18n'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
@@ -83,10 +84,20 @@ export interface PushMessage {
   drink?: { ml: number; name: string; label: string; date: string; attribution: string; done?: string; doneBody?: string }
 }
 
-/** Sends to every device of the user; subscriptions the push service has dropped are removed. */
-export async function sendTo(db: Db, userId: string, msg: PushMessage): Promise<number> {
+/**
+ * Sends to every device of the user; subscriptions the push service has dropped are removed.
+ * Every push of the app goes through here, so this is the one place quiet hours are kept: inside the
+ * person's window nothing goes out and 0 comes back, as if no device were set up. A reminder that
+ * falls into the window is skipped, not saved for later. Only `force` gets through (the test push,
+ * which the person asked for this very second).
+ */
+export async function sendTo(db: Db, userId: string, msg: PushMessage, opts: { force?: boolean; now?: Date } = {}): Promise<number> {
   const subs = await db.select().from(pushSubscriptions).where(eq(pushSubscriptions.userId, userId))
   if (!subs.length) return 0
+  if (!opts.force) {
+    const [u] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, userId))
+    if (u && quietNow(u.settings, opts.now ?? new Date())) return 0
+  }
   const k = await vapidKeys(db)
   const subject = process.env.APP_URL?.startsWith('https://') ? process.env.APP_URL : 'mailto:admin@localhost'
   let sent = 0
@@ -132,6 +143,28 @@ export function localNow(now: Date, tz: string, dayStartHour = 0): { date: strin
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
 /**
+ * Whether a clock time (minutes after midnight) is inside the quiet window. `from` counts, `to` does
+ * not; a window that ends before it starts runs over midnight (22:00 to 07:00); from = to is no window.
+ */
+export function inQuietHours(q: { enabled: boolean; from: string; to: string } | null | undefined, minutes: number): boolean {
+  if (!q?.enabled) return false
+  const a = toMin(q.from)
+  const b = toMin(q.to)
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return false
+  return a < b ? minutes >= a && minutes < b : minutes >= a || minutes < b
+}
+
+/**
+ * Quiet hours right now for these settings: the clock in the person's time zone. A day start
+ * (dayStartHour) moves the date a late evening belongs to, never the clock, so 01:30 stays 01:30.
+ */
+export function quietNow(settings: Pick<UserSettings, 'quietHours' | 'timezone' | 'dayStartHour'>, now: Date): boolean {
+  if (!settings.quietHours?.enabled) return false
+  const tz = settings.timezone && isTimeZone(settings.timezone) ? settings.timezone : 'Europe/Zurich'
+  return inQuietHours(settings.quietHours, localNow(now, tz, settings.dayStartHour).minutes)
+}
+
+/**
  * Whether a water reminder is due: inside the window, more than a glass behind the share of the
  * goal that should be drunk by now, goal not reached, and the last reminder long enough ago.
  */
@@ -174,7 +207,7 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
       tag: 'water',
       url: '/',
       drink: { ml: 250, name: t('drinks.kind.water'), label: t('push.water.action'), date: local.date, attribution: t('drinks.attribution'), done: t('push.water.done'), doneBody: t('push.water.doneBody', { drank: ((drank + 250) / 1000).toFixed(1), goal: (goal / 1000).toFixed(1) }) },
-    })
+    }, { now })
     lastSent.set(u.id, now.getTime())
     if (sent) reminded++
   }
@@ -214,7 +247,7 @@ export async function supplementTick(db: Db, now = new Date()): Promise<number> 
         tag: `supp-${local.date}-${time}`,
         url: '/supplements',
         take: { date: local.date, items: list.map(({ supplementId, servings, time }) => ({ supplementId, servings, time })), label: t(list.length > 1 ? 'push.supp.takeAll' : 'push.supp.take'), done: t('push.supp.done') },
-      })
+      }, { now })
       if (n) sent++
     }
   }
@@ -223,7 +256,7 @@ export async function supplementTick(db: Db, now = new Date()): Promise<number> 
 
 export async function sendTest(db: Db, user: User) {
   const t = translator(user.locale)
-  const n = await sendTo(db, user.id, { title: t('push.test.title'), body: t('push.test.body'), tag: 'test', url: '/settings/drinks' })
+  const n = await sendTo(db, user.id, { title: t('push.test.title'), body: t('push.test.body'), tag: 'test', url: '/settings/notifications' }, { force: true })
   if (!n) throw new HttpError(404, 'no_device', 'No device is set up for notifications')
   return n
 }
@@ -276,7 +309,7 @@ export async function weeklyTick(db: Db, now = new Date()): Promise<number> {
     const parts = [t('push.week.logged', { n: s.logged, of: s.of })]
     if (s.avgKcal !== null) parts.push(t('push.week.avg', { kcal: s.avgKcal.toLocaleString(intlLocale(u.locale)) }))
     if (s.proteinDays) parts.push(t('push.week.protein', { n: s.proteinHit }))
-    const n = await sendTo(db, u.id, { title: s.logged >= 5 ? t('push.week.titleGood') : t('push.week.title'), body: parts.join(' · '), tag: `week-${local.date}`, url: '/stats' })
+    const n = await sendTo(db, u.id, { title: s.logged >= 5 ? t('push.week.titleGood') : t('push.week.title'), body: parts.join(' · '), tag: `week-${local.date}`, url: '/stats' }, { now })
     if (n) sent++
   }
   return sent
@@ -294,7 +327,7 @@ export async function fastingTick(db: Db, now = new Date()): Promise<number> {
     const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:fast:${f.startedAt}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
     if (!claimed) continue
     const t = translator(u.locale)
-    if (await sendTo(db, u.id, { title: t('push.fast.title'), body: t('push.fast.body', { h: f.goalHours }), tag: 'fast', url: '/' })) sent++
+    if (await sendTo(db, u.id, { title: t('push.fast.title'), body: t('push.fast.body', { h: f.goalHours }), tag: 'fast', url: '/' }, { now })) sent++
   }
   return sent
 }
@@ -315,7 +348,7 @@ export async function logReminderTick(db: Db, now = new Date()): Promise<number>
     const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:log:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
     if (!claimed) continue
     const t = translator(u.locale)
-    if (await sendTo(db, u.id, { title: t('push.log.title'), body: t('push.log.body'), tag: `log-${local.date}`, url: '/add' })) sent++
+    if (await sendTo(db, u.id, { title: t('push.log.title'), body: t('push.log.body'), tag: `log-${local.date}`, url: '/add' }, { now })) sent++
   }
   return sent
 }
@@ -345,7 +378,7 @@ export async function proteinNudgeTick(db: Db, now = new Date()): Promise<number
     const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:protein:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
     if (!claimed) continue
     const t = translator(u.locale)
-    if (await sendTo(db, u.id, { title: t('push.protein.title'), body: t('push.protein.body', { g: gap }), tag: `protein-${local.date}`, url: '/' })) sent++
+    if (await sendTo(db, u.id, { title: t('push.protein.title'), body: t('push.protein.body', { g: gap }), tag: `protein-${local.date}`, url: '/' }, { now })) sent++
   }
   return sent
 }
@@ -366,7 +399,7 @@ export async function weighInTick(db: Db, now = new Date()): Promise<number> {
     const [claimed] = await db.insert(idempotencyKeys).values({ userId: u.id, key: `push:weigh:${local.date}`, status: 200, response: null }).onConflictDoNothing().returning({ key: idempotencyKeys.key })
     if (!claimed) continue
     const t = translator(u.locale)
-    if (await sendTo(db, u.id, { title: t('push.weigh.title'), body: t('push.weigh.body'), tag: `weigh-${local.date}`, url: '/stats' })) sent++
+    if (await sendTo(db, u.id, { title: t('push.weigh.title'), body: t('push.weigh.body'), tag: `weigh-${local.date}`, url: '/stats' }, { now })) sent++
   }
   return sent
 }

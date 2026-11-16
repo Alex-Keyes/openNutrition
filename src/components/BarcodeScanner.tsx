@@ -58,7 +58,7 @@ function NativeScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: s
   }, [rearm])
   return (
     <div className="card text-center mb-3">
-      <span className="text-[34px] dim inline-block mb-2"><Icon name="camera" /></span>
+      <span className="text-[2.125rem] dim inline-block mb-2"><Icon name="camera" /></span>
       {error && <p className="mb-3">{t('scan.deniedApp')}</p>}
       <button className="btn tinted sm" disabled={busy || paused} onClick={() => void open.current()}>
         {t('scan.start')}
@@ -156,7 +156,7 @@ function WebScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: stri
     const msg = error === 'denied' ? t('scan.denied') : error === 'insecure' ? t('scan.insecure') : t('scan.unavailable')
     return (
       <div className="card text-center">
-        <span className="text-[34px] dim inline-block mb-2"><Icon name="camera" /></span>
+        <span className="text-[2.125rem] dim inline-block mb-2"><Icon name="camera" /></span>
         <p className="mb-3">{msg}</p>
         {error === 'denied' && (
           <button className="btn tinted sm" onClick={() => { setError(null); setAttempt((a) => a + 1) }}>
@@ -172,7 +172,7 @@ function WebScanner({ onDetected, paused, rearm = 0 }: { onDetected: (code: stri
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="w-[78%] h-[38%] rounded-2xl" style={{ boxShadow: '0 0 0 9999px rgba(0,0,0,.45)', border: '2px solid var(--acc)' }} />
       </div>
-      <p className="absolute bottom-2 inset-x-0 text-center text-[13px] text-white/80">{t('scan.hold')}</p>
+      <p className="absolute bottom-2 inset-x-0 text-center text-[0.8125rem] text-white/80">{t('scan.hold')}</p>
     </div>
   )
 }

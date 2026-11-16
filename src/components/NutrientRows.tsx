@@ -25,7 +25,7 @@ export function NutrientRows({ nutrients, flags = {}, codes, showMissing = true 
   const indent = new Set<NutrientCode>(['sugars', 'starch', 'fibre', 'saturated_fat', 'monounsaturated_fat', 'polyunsaturated_fat', 'trans_fat'])
   return (
     <div>
-      <dl className="text-[15px]">
+      <dl className="text-[0.9375rem]">
         {known.map((c) => {
           const flag = flagLabel(t, flags[c])
           return (

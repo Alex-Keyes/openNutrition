@@ -88,7 +88,7 @@ export function ImportPage() {
         <label className="lrow tap">
           <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="download" /></span>
           <span className="lrow-m">
-            <span className="lrow-t text-acc">{files.length ? t('import.chosen', { n: files.length }) : t('import.choose')}</span>
+            <span className="lrow-t text-acc-ink">{files.length ? t('import.chosen', { n: files.length }) : t('import.choose')}</span>
             <span className="lrow-s">{t('import.apps')}</span>
           </span>
           <input ref={input} type="file" accept=".csv,text/csv,text/plain" multiple className="sr-only" aria-label={t('import.choose')} onChange={(e) => void choose([...(e.target.files ?? [])])} />

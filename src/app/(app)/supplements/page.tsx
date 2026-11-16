@@ -8,10 +8,7 @@ import { SwipeRow } from '@/components/SwipeRow'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
 import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText, Tip } from '@/components/ui'
-import { ensurePush } from '@/lib/client/push'
-import { allowNativeReminders, nativeRemindersAvailable, syncNativeReminders } from '@/lib/client/nativeReminders'
-import { useHasPlugin } from '@/lib/client/native'
-import { usePatchMe } from '../settings/sections'
+import { nativeRemindersAvailable, syncNativeReminders } from '@/lib/client/nativeReminders'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO } from '@/lib/client/format'
 import type { Intake, StackItem, Supplement } from '@/lib/client/types'
@@ -98,7 +95,7 @@ export default function SupplementsPage() {
       <Header
         title={t('supp.title')}
         sub={date === localISO() ? undefined : fmt.date(date)}
-        right={<button className="iconbtn !bg-acc-soft !text-acc" onClick={() => { setFindMode('manage'); setFinding(true) }} aria-label={t('supp.find')}><Icon name="plus" /></button>}
+        right={<button className="iconbtn !bg-acc-soft !text-acc-ink" onClick={() => { setFindMode('manage'); setFinding(true) }} aria-label={t('supp.find')}><Icon name="plus" /></button>}
       />
       {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} stale={!!stack.data} />}
 
@@ -122,7 +119,7 @@ export default function SupplementsPage() {
         </>
       )}
 
-      <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc hit" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
+      <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc-ink hit" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
       {stack.loading && <Skeleton h={60} />}
       {stack.data && !items.length && (
         <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('supp.find')}</button>}>
@@ -137,7 +134,7 @@ export default function SupplementsPage() {
             <button className="lrow tap" onClick={() => openItem(i)}>
               <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
               <span className="lrow-m">
-                <span className="lrow-t flex items-center gap-1.5 min-w-0">{i.favourite && <Icon name="starFill" className="text-acc flex-none text-[14px]" label={t('supp.favourite')} />}<span className="truncate">{i.supplement.name}</span></span>
+                <span className="lrow-t flex items-center gap-1.5 min-w-0">{i.favourite && <Icon name="starFill" className="text-acc-ink flex-none text-[0.875rem]" label={t('supp.favourite')} />}<span className="truncate">{i.supplement.name}</span></span>
                 <span className="lrow-s truncate">
                   {[i.supplement.brand, t(`supp.cat.${i.supplement.category}` as MessageKey), i.schedule?.times.join(', ')].filter(Boolean).join(' · ')}
                   {!i.active && ' · off'}
@@ -196,34 +193,17 @@ export default function SupplementsPage() {
   )
 }
 
-/** Push at the scheduled time of a dose that is still open, with a "Taken" button. */
+/** The dose reminder moved to Settings, Notifications (2026-11-17); this row says whether it is on and leads there. */
 function ReminderRow() {
   const { t, user } = useApp()
-  const patch = usePatchMe()
-  const [busy, setBusy] = useState(false)
-  const on = !!user.settings.supplementReminders
-  const native = useHasPlugin('LocalNotifications')
-  async function toggle(v: boolean) {
-    setBusy(true)
-    try {
-      if (v && native) {
-        if (!(await allowNativeReminders())) throw new Error(t('iphone.notifyDenied'))
-      } else if (v) await ensurePush(t)
-      await patch({ settings: { supplementReminders: v } })
-      if (v) toast(t('supp.remindOn'))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <section className="sect-b mb-3">
-      <div className="lrow">
+      <Link className="lrow tap" href="/settings/notifications">
         <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="bell" /></span>
-        <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('supp.remindHint')}{native ? ` ${t('iphone.remindersLocal')}` : ''}</span></span>
-        <Switch checked={on} onChange={(v) => void toggle(v)} label={t('supp.remind')} disabled={busy} />
-      </div>
+        <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('notif.movedSub')}</span></span>
+        <span className="lrow-v">{user.settings.supplementReminders ? t('settings.on') : t('settings.off')}</span>
+        <span className="lrow-c"><Icon name="chevronRight" /></span>
+      </Link>
     </section>
   )
 }
@@ -363,7 +343,7 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
       <div className="card !bg-surface">
         <div className="flex items-center justify-between gap-3 mb-3">
           <div>
-            <div className="text-[15px]">{t('supp.servingsPerDose')}</div>
+            <div className="text-[0.9375rem]">{t('supp.servingsPerDose')}</div>
             <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${unitWord(s.servingUnit, t)}` : '–'}</div>
           </div>
           <div style={{ width: 150 }}><Stepper value={servings} onChange={setServings} step={1} min={0.5} max={50} ariaLabel={t('supp.servingsPerDose')} /></div>
@@ -397,11 +377,11 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
             ))}
           </div>
           <div className="flex items-center justify-between gap-3 py-2">
-            <div><div className="text-[15px]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
+            <div><div className="text-[0.9375rem]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
             <Switch checked={counts} onChange={setCounts} label={t('supp.counts')} />
           </div>
           <div className="flex items-center justify-between gap-3 py-2">
-            <div className="text-[15px]">{t('supp.favourite')}</div>
+            <div className="text-[0.9375rem]">{t('supp.favourite')}</div>
             <Switch checked={fav} onChange={setFav} label={t('supp.favourite')} />
           </div>
           <button className="btn tinted mt-2" onClick={saveStack} disabled={busy}>{item ? t('common.save') : t('supp.addToStack')}</button>

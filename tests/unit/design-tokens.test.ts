@@ -47,7 +47,7 @@ describe('greys that carry words', () => {
 
   it('small text rules never use the placeholder grey', () => {
     expect(css).toMatch(/\.dim \{ color: var\(--label-dim\); \}/)
-    expect(css).not.toMatch(/font-size: 1[1-3]px;[^}]*color: var\(--label-3\)/)
+    expect(css).not.toMatch(/font-size: 0\.(6875|75|8125)rem;[^}]*color: var\(--label-3\)/)
   })
 })
 

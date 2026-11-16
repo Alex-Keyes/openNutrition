@@ -391,7 +391,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         <summary>{t('food.more')}</summary>
         <div className="card !bg-surface mt-2 !mb-0">
           <div className="flex items-center justify-between gap-3 mb-3">
-            <span className="text-[15px]">{t('food.markEstimated')}</span>
+            <span className="text-[0.9375rem]">{t('food.markEstimated')}</span>
             <Switch checked={estimated} onChange={setEstimated} label={t('food.markEstimated')} />
           </div>
           <p className="small dim">

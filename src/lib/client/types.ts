@@ -22,6 +22,9 @@ export interface User {
     mealSplit?: { enabled: boolean; pct: Record<string, number> }
     allergens?: string[]
     seenNews?: string
+    accent?: string
+    today?: { order: string[]; hidden: string[] } | null
+    quietHours?: { enabled: boolean; from: string; to: string }
     proteinNudge?: { enabled: boolean; time: string }
     weighInReminder?: { enabled: boolean; time: string }
     timezone?: string

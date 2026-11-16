@@ -8,12 +8,13 @@ import { localISO, addDays } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
-export const NEWS_ID = '2026-11-16'
-const ITEMS: { icon: string; tint: string; key: MessageKey; href: string }[] = [
-  { icon: 'info', tint: 'var(--blue)', key: 'news.how', href: '/how' },
-  { icon: 'target', tint: 'var(--green)', key: 'news.landing', href: '/checkin' },
-  { icon: 'moon', tint: 'var(--indigo)', key: 'news.dayStart', href: '/settings/general' },
-  { icon: 'flame', tint: 'var(--pink)', key: 'news.perKg', href: '/settings/targets' },
+export const NEWS_ID = '2026-11-17'
+const ITEMS: { icon: string; tint?: string; key: MessageKey; href: string }[] = [
+  // no tint: this tile wears the accent itself
+  { icon: 'drop', key: 'news.accent', href: '/settings/look' },
+  { icon: 'note', tint: 'var(--blue)', key: 'news.textSize', href: '/settings/look' },
+  { icon: 'house', tint: 'var(--orange)', key: 'news.todayCustom', href: '/settings/today' },
+  { icon: 'bell', tint: 'var(--red)', key: 'news.notif', href: '/settings/notifications' },
 ]
 
 export function WhatsNew() {
@@ -37,7 +38,7 @@ export function WhatsNew() {
       <div className="sect-b">
         {ITEMS.map((i) => (
           <Link key={i.key} href={i.href === 'tomorrow' ? `/?date=${addDays(localISO(), 1)}` : i.href} className="lrow tap">
-            <span className="lrow-i" style={{ '--tint': i.tint } as React.CSSProperties}><Icon name={i.icon} /></span>
+            <span className="lrow-i" style={i.tint ? ({ '--tint': i.tint } as React.CSSProperties) : undefined}><Icon name={i.icon} /></span>
             <span className="lrow-m"><span className="lrow-t">{t(i.key)}</span><span className="lrow-s">{t(`${i.key}Sub` as MessageKey)}</span></span>
             <span className="lrow-c"><Icon name="chevronRight" /></span>
           </Link>

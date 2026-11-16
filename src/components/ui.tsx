@@ -599,7 +599,7 @@ export function SelectRow<T extends string | number>({ icon, tint, title, value,
           {shown.map((o) => (
             <button key={String(o.value)} type="button" className="lrow tap" onClick={() => { setOpen(false); onChange(o.value) }}>
               <span className="lrow-m"><span className="lrow-t">{o.label}</span>{o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
-              {o.value === value && <span className="text-acc text-[18px]"><Icon name="check" /></span>}
+              {o.value === value && <span className="text-acc-ink text-[1.125rem]"><Icon name="check" /></span>}
             </button>
           ))}
         </div>

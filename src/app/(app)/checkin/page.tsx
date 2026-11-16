@@ -164,7 +164,7 @@ export default function CheckInPage() {
             <div className="lrow !flex-wrap">
               <span className="lrow-m"><span className="lrow-t">{t('checkin.paceUnit')}</span><span className="lrow-s">{pctMode && bodyKg && paceNow !== 0 ? t('checkin.pace.pctNow', { kg: fmt.num(Math.abs(s.pace.kgPerWeek), 2) }) : t('checkin.paceUnitSub')}</span></span>
               <div style={{ width: 190 }}>
-                <Segmented value={pctMode ? 'pct' : 'kg'} onChange={setPaceUnit} label={t('checkin.paceUnit')} options={[{ value: 'kg', label: <span className="text-[13px]">kg</span> }, { value: 'pct', label: <span className="text-[13px]">{t('checkin.paceUnitPct')}</span> }]} />
+                <Segmented value={pctMode ? 'pct' : 'kg'} onChange={setPaceUnit} label={t('checkin.paceUnit')} options={[{ value: 'kg', label: <span className="text-[0.8125rem]">kg</span> }, { value: 'pct', label: <span className="text-[0.8125rem]">{t('checkin.paceUnitPct')}</span> }]} />
               </div>
             </div>
             {!!user.settings.targetWeightKg && paceNow !== 0 && (

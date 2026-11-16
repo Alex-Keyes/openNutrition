@@ -83,8 +83,8 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     <main className="app" style={{ maxWidth: 420, paddingTop: 'calc(var(--sat) + 10vh)' }}>
       <div className="flex flex-col items-center text-center mb-8">
         <Mark size={64} />
-        <h1 className="mt-4 text-[28px] font-bold tracking-tight">{mode === 'login' ? t('auth.welcome') : t('auth.create')}</h1>
-        <p className="muted mt-1 text-[15px]">{t('app.tagline')}</p>
+        <h1 className="mt-4 text-[1.75rem] font-bold tracking-tight">{mode === 'login' ? t('auth.welcome') : t('auth.create')}</h1>
+        <p className="muted mt-1 text-[0.9375rem]">{t('app.tagline')}</p>
       </div>
       {mode === 'login' && canPasskey && (
         <>
@@ -132,7 +132,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         )}
         {canPasskey && (
           <p className="text-center small mt-4">
-            <button type="button" className="text-acc hit" onClick={() => { setWithPassword(!withPassword); setError(null) }}>
+            <button type="button" className="text-acc-ink hit" onClick={() => { setWithPassword(!withPassword); setError(null) }}>
               {withPassword ? t('auth.usePasskey') : mode === 'login' ? t('auth.usePasswordLogin') : t('auth.usePassword')}
             </button>
           </p>
@@ -141,11 +141,11 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
       <p className="text-center muted small mt-6">
         {mode === 'login' ? (
           <>
-            {t('auth.noAccount')} <Link href="/register" className="text-acc">{t('auth.signUp')}</Link>
+            {t('auth.noAccount')} <Link href="/register" className="text-acc-ink">{t('auth.signUp')}</Link>
           </>
         ) : (
           <>
-            {t('auth.haveAccount')} <Link href="/login" className="text-acc">{t('auth.signIn')}</Link>
+            {t('auth.haveAccount')} <Link href="/login" className="text-acc-ink">{t('auth.signIn')}</Link>
             <br />
             <span className="dim">{t('auth.firstAdmin')}</span>
           </>

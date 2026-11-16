@@ -26,7 +26,7 @@ export function IngredientLine({ i }: { i: SupplementIngredient }) {
     note = <span className="dim">{t('supp.notCounted')}</span>
   }
   return (
-    <div className="flex justify-between gap-3 py-2 hair text-[15px]">
+    <div className="flex justify-between gap-3 py-2 hair text-[0.9375rem]">
       <div className="min-w-0">
         <div>{i.name}</div>
         {i.form && <div className="small muted truncate">{i.form}</div>}

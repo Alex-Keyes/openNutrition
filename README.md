@@ -135,6 +135,17 @@ read) and the two apps start talking about the same person:
 - **Fasting timer**, **weekly summary** on Sunday evening, an **evening reminder** on days with nothing
   logged, a **morning weigh-in reminder** and an **evening protein check**, all opt-in. Protein targets also shown in g per kg of body weight.
 
+### Make it yours
+
+- **Accent colour**: lime by default (the family's logo green), eight more in Settings → Look & Today. Every
+  accent is measured for contrast in both themes; your macro and ring colours stay as they are.
+- **Text size and motion**: six text sizes (the default follows the phone or the browser) with a live
+  preview, and a "Less" motion switch on top of the system's Reduce Motion. Kept per device.
+- **Your Today**: hide the cards you never look at (week strip, what fits, drinks, fasting, supplements, day
+  note, the openGym chip) and put the rest in your order. Overview and meals always stay.
+- **Notifications in one place**: every reminder with its switch and time, **quiet hours** in your own time
+  zone, and a test notification. On iPhone the page says plainly that the app has to be on the Home Screen first.
+
 ### The rest
 
 - **Supplements** as first-class records: label ingredients, compound vs elemental amounts, schedules, push
@@ -158,7 +169,7 @@ read) and the two apps start talking about the same person:
   like iPhone settings, and the **edge swipe back** (home-screen app on iPhone, Android) shows the page you
   came from under your finger, then lands right where you had scrolled to. Back always returns to the spot
   you left, tabs do not pile up in history, Increase Contrast and Reduce Motion are respected.
-- PWA, system/dark/light theme, **English, German, French, Italian, Spanish and Portuguese**, metric/imperial,
+- PWA, system/dark/light theme with your own accent colour, **English, German, French, Italian, Spanish and Portuguese**, metric/imperial,
   kcal/kJ.
 
 ## Quick start (Docker)
@@ -262,13 +273,14 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## Testing
 
-- `npm test` runs 601 unit and integration tests: adaptive expenditure on simulated people, the check-in and
+- `npm test` runs 665 unit and integration tests: adaptive expenditure on simulated people, the check-in and
   its strength card, the openGym training maths (lift estimates, trends, session cost, protein meals, usual training time),
   imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
   report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
   authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
   values, recipes, barcode normalisation and provider failures (timeouts, outages, caching, concurrent scans),
-  AI response validation and the photo job, supplement compound/elemental maths, reminders, the offline
+  AI response validation and the photo job, supplement compound/elemental maths, reminders, quiet hours and the
+  test notification, accent colours (contrast in both themes), text size and motion preferences, the Today order, the offline
   outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
   link, import idempotency, search ranking, CSV export, migrations on existing rows, translations, text contrast
   of the light theme and every grey that carries words in both themes, the client's date around midnight, the page stack's history index and the edge swipe's decisions, and the iPhone app's side (server picker addresses, Apple Health

@@ -7,16 +7,17 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
 import { ImportPage } from './ImportPage'
+import { LookPage, NotificationsPage, TodaySettingsPage } from './personal'
+import { usePatchMe } from './usePatchMe'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
-import { ensurePush, pushSupported } from '@/lib/client/push'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addPasskey, deviceLabel, passkeyAssertion, passkeyCancelled, passkeysSupported } from '@/lib/client/passkey'
 import { addDays, localISO } from '@/lib/client/format'
 import { ActivityRings } from '@/components/ActivityRings'
 import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
-import type { Targets, User } from '@/lib/client/types'
+import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { ALLERGENS } from '@/lib/allergens'
 import { DEFAULT_DAY_TARGETS, balanceWeek, weekBalance } from '@/lib/dayTargets'
@@ -25,28 +26,21 @@ import { intlLocale } from '@/i18n/locales'
 export const PAGES = {
   targets: { title: 'settings.targets', icon: 'target', tint: 'var(--green)' },
   rings: { title: 'rings.title', icon: 'circle', tint: 'var(--rc-coral)' },
-  drinks: { title: 'drinks.settingsTitle', icon: 'glass', tint: 'var(--rc-sky)' },
+  drinks: { title: 'drinks.title', icon: 'glass', tint: 'var(--rc-sky)' },
+  notifications: { title: 'notif.title', icon: 'bell', tint: 'var(--red)' },
   meals: { title: 'settings.meals', icon: 'utensils', tint: 'var(--orange)' },
   general: { title: 'settings.general', icon: 'globe', tint: 'var(--teal)' },
-  look: { title: 'settings.theme', icon: 'moon', tint: 'var(--indigo)' },
+  look: { title: 'look.title', icon: 'moon', tint: 'var(--indigo)' },
+  // a page under Look & Today: its back button goes there, and the settings root does not list it
+  today: { title: 'today.custom.title', icon: 'house', tint: 'var(--orange)', parent: 'look' },
   photos: { title: 'settings.ai', icon: 'sparkles', tint: 'var(--purple)' },
   data: { title: 'settings.data', icon: 'lock', tint: 'var(--blue)' },
   import: { title: 'import.title', icon: 'download', tint: 'var(--indigo)' },
   account: { title: 'settings.account', icon: 'person', tint: 'var(--grey)' },
-} as const satisfies Record<string, { title: MessageKey; icon: string; tint: string }>
+} as const satisfies Record<string, { title: MessageKey; icon: string; tint: string; parent?: string }>
 export type PageId = keyof typeof PAGES
 
-export function usePatchMe() {
-  const { setUser, t } = useApp()
-  return async (body: Record<string, unknown>) => {
-    try {
-      const r = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body })
-      setUser(r.user)
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
-}
+export { usePatchMe }
 
 export function SettingsPageBody({ page }: { page: PageId }) {
   switch (page) {
@@ -62,6 +56,10 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <GeneralPage />
     case 'look':
       return <LookPage />
+    case 'today':
+      return <TodaySettingsPage />
+    case 'notifications':
+      return <NotificationsPage />
     case 'photos':
       return <PhotosPage />
     case 'data':
@@ -116,7 +114,7 @@ function DayTargetsSection({ base }: { base: Targets | null }) {
   const custom = c.source === 'custom'
   const perDay = Array.from({ length: 7 }, (_, i) => c.perDay?.[i] ?? 0)
   const off = weekBalance(perDay)
-  const sources = [...(og.data?.linked ? [{ value: 'opengym' as const, label: <span className="text-[13px]">openGym</span> }] : []), { value: 'weekdays' as const, label: <span className="text-[13px]">{t('dayT.weekdays')}</span> }, { value: 'custom' as const, label: <span className="text-[13px]">{t('dayT.custom')}</span> }]
+  const sources = [...(og.data?.linked ? [{ value: 'opengym' as const, label: <span className="text-[0.8125rem]">openGym</span> }] : []), { value: 'weekdays' as const, label: <span className="text-[0.8125rem]">{t('dayT.weekdays')}</span> }, { value: 'custom' as const, label: <span className="text-[0.8125rem]">{t('dayT.custom')}</span> }]
   return (
     <section className="sect">
       <span className="sect-t">{t('dayT.title')}</span>
@@ -473,14 +471,9 @@ function DrinksPage() {
   const { t, fmt, user } = useApp()
   const patch = usePatchMe()
   const targets = useApi<TargetsResp>('/api/v1/me/targets')
-  const push = useApi<{ publicKey: string; devices: number }>('/api/v1/push')
   const cur = targets.data?.base ?? targets.data?.current ?? null
   const [goal, setGoal] = useState<number | null>(null)
   const shownGoal = goal ?? cur?.water ?? null
-  const r = user.settings.waterReminders ?? { enabled: false, from: '09:00', to: '21:00', everyMin: 120 }
-  const [busy, setBusy] = useState(false)
-  const supported = pushSupported()
-  const standaloneIOS = typeof window !== 'undefined' && /iPhone|iPad/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches
 
   async function saveGoal() {
     if (!shownGoal) return
@@ -489,83 +482,6 @@ function DrinksPage() {
       invalidate('/api/v1/me/targets', '/api/v1/analytics/', '/api/v1/diary/')
       setGoal(null)
       toast(t('common.saved'))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
-  async function enable(on: boolean) {
-    if (!on) return patch({ settings: { waterReminders: { ...r, enabled: false } } })
-    setBusy(true)
-    try {
-      await ensurePush(t)
-      await patch({ settings: { waterReminders: { ...r, enabled: true } } })
-      invalidate('/api/v1/push')
-      if (!cur?.water) toast(t('drinks.push.needGoal'))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function weighIn(on: boolean) {
-    const time = user.settings.weighInReminder?.time ?? '07:00'
-    if (!on) return patch({ settings: { weighInReminder: { enabled: false, time } } })
-    setBusy(true)
-    try {
-      await ensurePush(t)
-      await patch({ settings: { weighInReminder: { enabled: true, time } } })
-      invalidate('/api/v1/push')
-    } catch (e) {
-      toast(errorText(e, t), true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function proteinNudge(on: boolean) {
-    const time = user.settings.proteinNudge?.time ?? '19:00'
-    if (!on) return patch({ settings: { proteinNudge: { enabled: false, time } } })
-    setBusy(true)
-    try {
-      await ensurePush(t)
-      await patch({ settings: { proteinNudge: { enabled: true, time } } })
-      invalidate('/api/v1/push')
-    } catch (e) {
-      toast(errorText(e, t), true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function logReminder(on: boolean) {
-    const time = user.settings.logReminder?.time ?? '20:00'
-    if (!on) return patch({ settings: { logReminder: { enabled: false, time } } })
-    setBusy(true)
-    try {
-      await ensurePush(t)
-      await patch({ settings: { logReminder: { enabled: true, time } } })
-      invalidate('/api/v1/push')
-    } catch (e) {
-      toast(errorText(e, t), true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function weekly(on: boolean) {
-    if (!on) return patch({ settings: { weeklySummary: false } })
-    setBusy(true)
-    try {
-      await ensurePush(t)
-      await patch({ settings: { weeklySummary: true } })
-      invalidate('/api/v1/push')
-    } catch (e) {
-      toast(errorText(e, t), true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  async function test() {
-    try {
-      await api('/api/v1/push/test', { method: 'POST' })
-      toast(t('drinks.push.testSent'))
     } catch (e) {
       toast(errorText(e, t), true)
     }
@@ -584,94 +500,31 @@ function DrinksPage() {
         )}
       </Section>
 
-      <section className="sect">
-        <span className="sect-t">{t('drinks.reminders')}</span>
-        <div className="sect-b">
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--red)' } as React.CSSProperties}><Icon name="bell" /></span>
-            <span className="lrow-m"><span className="lrow-t">{t('drinks.push.enable')}</span><span className="lrow-s">{t('drinks.push.enableHint')}</span></span>
-            <Switch checked={r.enabled} onChange={enable} label={t('drinks.push.enable')} disabled={busy} />
-          </div>
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="calendar" /></span>
-            <span className="lrow-m"><span className="lrow-t">{t('push.week.setting')}</span><span className="lrow-s">{t('push.week.settingHint')}</span></span>
-            <Switch checked={!!user.settings.weeklySummary} onChange={weekly} label={t('push.week.setting')} disabled={busy} />
-          </div>
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="bell" /></span>
-            <span className="lrow-m"><span className="lrow-t">{t('push.log.setting')}</span><span className="lrow-s">{t('push.log.settingHint')}</span></span>
-            <Switch checked={!!user.settings.logReminder?.enabled} onChange={logReminder} label={t('push.log.setting')} disabled={busy} />
-          </div>
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="scale" /></span>
-            <span className="lrow-m"><span className="lrow-t">{t('push.weigh.setting')}</span><span className="lrow-s">{t('push.weigh.settingHint')}</span></span>
-            <Switch checked={!!user.settings.weighInReminder?.enabled} onChange={weighIn} label={t('push.weigh.setting')} disabled={busy} />
-          </div>
-          {user.settings.weighInReminder?.enabled && (
-            <div className="lrow">
-              <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>
-              <input type="time" className="timef" value={user.settings.weighInReminder.time} onChange={(e) => e.target.value && patch({ settings: { weighInReminder: { enabled: true, time: e.target.value } } })} aria-label={t('push.weigh.setting')} />
-            </div>
-          )}
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--protein)' } as React.CSSProperties}><Icon name="drumstick" /></span>
-            <span className="lrow-m"><span className="lrow-t">{t('push.protein.setting')}</span><span className="lrow-s">{t('push.protein.settingHint')}</span></span>
-            <Switch checked={!!user.settings.proteinNudge?.enabled} onChange={proteinNudge} label={t('push.protein.setting')} disabled={busy} />
-          </div>
-          {user.settings.proteinNudge?.enabled && (
-            <div className="lrow">
-              <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>
-              <input type="time" className="timef" value={user.settings.proteinNudge.time} onChange={(e) => e.target.value && patch({ settings: { proteinNudge: { enabled: true, time: e.target.value } } })} aria-label={t('push.protein.setting')} />
-            </div>
-          )}
-          {user.settings.logReminder?.enabled && (
-            <div className="lrow">
-              <span className="lrow-m"><span className="lrow-t">{t('push.log.time')}</span></span>
-              <input type="time" className="timef" value={user.settings.logReminder.time} onChange={(e) => e.target.value && patch({ settings: { logReminder: { enabled: true, time: e.target.value } } })} aria-label={t('push.log.time')} />
-            </div>
-          )}
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="moon" /></span>
-            <span className="lrow-m"><span className="lrow-t">{t('fast.setting')}</span><span className="lrow-s">{t('fast.settingHint')}</span></span>
-            <Switch checked={!!user.settings.fasting?.enabled} onChange={(v) => patch({ settings: { fasting: { goalHours: 16, startedAt: null, past: [], ...user.settings.fasting, enabled: v } } })} label={t('fast.setting')} />
-          </div>
-          {user.settings.fasting?.enabled && (
-            <div className="lrow !block">
-              <p className="small muted">{t('fast.care')} <a className="text-acc" href="https://findahelpline.com" target="_blank" rel="noreferrer noopener">{t('fast.careLink')}</a></p>
-            </div>
-          )}
-          {user.settings.fasting?.enabled && (
-            <div className="lrow !flex-wrap">
-              <span className="lrow-m"><span className="lrow-t">{t('fast.goal')}</span></span>
-              <div style={{ width: 230 }}>
-                <Segmented value={String(user.settings.fasting.goalHours)} onChange={(v) => patch({ settings: { fasting: { ...user.settings.fasting!, goalHours: Number(v) } } })} options={['12', '14', '16', '18', '20'].map((h) => ({ value: h, label: <span className="text-[13px]">{h} h</span> }))} />
-              </div>
-            </div>
-          )}
-          {r.enabled && (
-            <>
-              <div className="lrow">
-                <span className="lrow-m"><span className="lrow-t">{t('drinks.push.from')}</span></span>
-                <input type="time" className="timef" value={r.from} onChange={(e) => e.target.value && patch({ settings: { waterReminders: { ...r, from: e.target.value } } })} aria-label={t('drinks.push.from')} />
-              </div>
-              <div className="lrow">
-                <span className="lrow-m"><span className="lrow-t">{t('drinks.push.to')}</span></span>
-                <input type="time" className="timef" value={r.to} onChange={(e) => e.target.value && patch({ settings: { waterReminders: { ...r, to: e.target.value } } })} aria-label={t('drinks.push.to')} />
-              </div>
-              <div className="lrow !flex-wrap">
-                <span className="lrow-m"><span className="lrow-t">{t('drinks.push.every')}</span></span>
-                <div style={{ width: 210 }}>
-                  <Segmented value={String(r.everyMin)} onChange={(v) => patch({ settings: { waterReminders: { ...r, everyMin: Number(v) } } })} options={['60', '90', '120', '180'].map((m) => ({ value: m, label: <span className="text-[13px]">{Number(m) / 60 === Math.round(Number(m) / 60) ? `${Number(m) / 60} h` : `${m} min`}</span> }))} />
-                </div>
-              </div>
-              <button className="lrow tap acc" onClick={test}><span className="lrow-i"><Icon name="bell" /></span><span className="lrow-t">{t('drinks.push.test')}</span></button>
-            </>
-          )}
+      {/* the water reminder and every other push moved to Settings, Notifications (2026-11-17) */}
+      <Section title={t('drinks.reminders')}>
+        <SettingsLink id="notifications" subtitle={t('notif.movedSub')} />
+      </Section>
+
+      <Section title={t('fast.title')}>
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="moon" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('fast.setting')}</span><span className="lrow-s">{t('fast.settingHint')}</span></span>
+          <Switch checked={!!user.settings.fasting?.enabled} onChange={(v) => patch({ settings: { fasting: { goalHours: 16, startedAt: null, past: [], ...user.settings.fasting, enabled: v } } })} label={t('fast.setting')} />
         </div>
-        <div className="sect-f">
-          {!supported ? t('drinks.push.unsupported') : standaloneIOS ? t('drinks.push.ios') : r.enabled ? t('drinks.push.how', { n: push.data?.devices ?? 0 }) : t('drinks.push.off')}
-        </div>
-      </section>
+        {user.settings.fasting?.enabled && (
+          <div className="lrow !block">
+            <p className="small muted">{t('fast.care')} <a className="text-acc-ink" href="https://findahelpline.com" target="_blank" rel="noreferrer noopener">{t('fast.careLink')}</a></p>
+          </div>
+        )}
+        {user.settings.fasting?.enabled && (
+          <div className="lrow !flex-wrap">
+            <span className="lrow-m"><span className="lrow-t">{t('fast.goal')}</span></span>
+            <div style={{ width: 230 }}>
+              <Segmented value={String(user.settings.fasting.goalHours)} onChange={(v) => patch({ settings: { fasting: { ...user.settings.fasting!, goalHours: Number(v) } } })} options={['12', '14', '16', '18', '20'].map((h) => ({ value: h, label: <span className="text-[0.8125rem]">{h} h</span> }))} />
+            </div>
+          </div>
+        )}
+      </Section>
     </>
   )
 }
@@ -717,7 +570,7 @@ function GeneralPage() {
       <Section title={t('settings.language')}>
         {LOCALES.map((l) => (
           <Row key={l.id} title={l.name} onClick={() => patch({ locale: l.id })}>
-            {user.locale === l.id && <span className="text-acc text-[18px]"><Icon name="check" /></span>}
+            {user.locale === l.id && <span className="text-acc-ink text-[1.125rem]"><Icon name="check" /></span>}
           </Row>
         ))}
       </Section>
@@ -762,21 +615,6 @@ function GeneralPage() {
         />
       </Section>
     </>
-  )
-}
-
-function LookPage() {
-  const { t, user } = useApp()
-  const patch = usePatchMe()
-  const opts = ['system', 'dark', 'light'] as const
-  return (
-    <Section>
-      {opts.map((v) => (
-        <Row key={v} icon={v === 'dark' ? 'moon' : v === 'light' ? 'star' : 'gear'} tint={v === 'dark' ? 'var(--indigo)' : v === 'light' ? 'var(--yellow)' : 'var(--grey)'} title={t(`settings.theme.${v}` as MessageKey)} onClick={() => patch({ theme: v })}>
-          {user.theme === v && <span className="text-acc text-[18px]"><Icon name="check" /></span>}
-        </Row>
-      ))}
-    </Section>
   )
 }
 
@@ -896,7 +734,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
               )}
             </div>
             <div className="flex items-center justify-between gap-3 mb-3">
-              <span className="text-[15px]">{t('ai.remoteOllama')}<span className="block small muted">{t('ai.remoteOllamaHint')}</span></span>
+              <span className="text-[0.9375rem]">{t('ai.remoteOllama')}<span className="block small muted">{t('ai.remoteOllamaHint')}</span></span>
               <Switch checked={remoteOllama} onChange={setRemoteOllama} label={t('ai.remoteOllama')} />
             </div>
           </>
@@ -980,7 +818,7 @@ function DataPage() {
         {newToken ? (
           <>
             <div className="banner"><Icon name="warning" /><span>{t('settings.tokenOnce')}</span></div>
-            <code className="block break-all rounded-[10px] bg-surface p-3 mb-3 text-[13px]">{newToken}</code>
+            <code className="block break-all rounded-[10px] bg-surface p-3 mb-3 text-[0.8125rem]">{newToken}</code>
             <button className="btn tinted" onClick={() => navigator.clipboard?.writeText(newToken).then(() => toast(t('common.copy')))}><Icon name="copy" /> {t('common.copy')}</button>
           </>
         ) : (
@@ -1046,7 +884,7 @@ function LinkOpenGym() {
   const mmss = `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')}`
   return (
     <>
-      <Row icon="dumbbell" tint="var(--acc)" title={t('pair.row')} subtitle={t('pair.rowSub')} chevron onClick={() => { setOpen(true); if (!code || left <= 0 || linked) void make() }} />
+      <Row icon="dumbbell" title={t('pair.row')} subtitle={t('pair.rowSub')} chevron onClick={() => { setOpen(true); if (!code || left <= 0 || linked) void make() }} />
       <Sheet open={open} onClose={() => setOpen(false)} title={t('pair.row')}>
         {linked ? (
           <div className="pair-done" role="status">
@@ -1137,7 +975,7 @@ function OpenGymSection() {
                 <Icon name="magnifier" /> {busy === 'find' ? '…' : t('og.find')}
               </button>
             </div>
-            {found !== null && <p className={'small mb-2 ' + (found ? 'text-acc' : 'miss')}>{found ? t('og.found') : t('og.notFound')}</p>}
+            {found !== null && <p className={'small mb-2 ' + (found ? 'text-acc-ink' : 'miss')}>{found ? t('og.found') : t('og.notFound')}</p>}
             <ol className="og-steps small muted my-3">
               <li>{t('og.step1')}</li>
               <li>{t('og.step2')}</li>
@@ -1185,11 +1023,11 @@ function CoachShare() {
     <Section title={t('share.settingsTitle')} footer={t('share.settingsHint')}>
       {link ? (
         <div className="lrow !flex-wrap gap-2">
-          <input className="field on2 flex-1 min-w-0 num text-[13px]" readOnly value={link} aria-label={t('share.settingsTitle')} onFocus={(e) => e.target.select()} />
+          <input className="field on2 flex-1 min-w-0 num text-[0.8125rem]" readOnly value={link} aria-label={t('share.settingsTitle')} onFocus={(e) => e.target.select()} />
           <button className="btn tinted xs" onClick={() => void copy()}>{t('share.copy')}</button>
         </div>
       ) : (
-        <Row icon="person" tint="var(--teal)" title={<span className="text-acc">{t('share.create')}</span>} onClick={busy ? undefined : () => void create()} />
+        <Row icon="person" tint="var(--teal)" title={<span className="text-acc-ink">{t('share.create')}</span>} onClick={busy ? undefined : () => void create()} />
       )}
     </Section>
   )
@@ -1256,14 +1094,13 @@ function AccountPage() {
           <SwipeRow key={k.id} onDelete={() => removeKey(k.id)} deleteLabel={t('settings.passkeyRemove')}>
             <Row
               icon="key"
-              tint="var(--acc)"
               title={k.name ?? `Passkey ${i + 1}`}
               subtitle={`${fmt.date(k.createdAt.slice(0, 10))} · ${k.lastUsedAt ? t('settings.passkeyLastUsed', { date: fmt.date(k.lastUsedAt.slice(0, 10)) }) : t('settings.passkeyNever')}`}
               onClick={() => setRenaming({ id: k.id, name: k.name ?? '' })}
             />
           </SwipeRow>
         ))}
-        {canPasskey && <Row title={<span className="text-acc">{t('settings.passkeyAdd')}</span>} onClick={newPasskey} />}
+        {canPasskey && <Row title={<span className="text-acc-ink">{t('settings.passkeyAdd')}</span>} onClick={newPasskey} />}
       </Section>
       <Section footer={hasPassword ? user.email : `${user.email} · ${t('settings.noPassword')}`}>
         <Row icon="lock" tint="var(--grey)" title={hasPassword ? t('settings.password') : t('settings.setPassword')} chevron onClick={() => setPwOpen(true)} />
@@ -1272,7 +1109,7 @@ function AccountPage() {
         {sessions.data?.sessions.map((s, i) => (
           <Row key={i} icon="globe" tint="var(--blue)" title={deviceName(s.userAgent)} subtitle={`${fmt.date(s.lastSeenAt.slice(0, 10))}${s.current ? ` · ${t('settings.current')}` : ''}`} />
         ))}
-        <Row title={<span className="text-acc">{t('settings.signOutOthers')}</span>} onClick={async () => { await api('/api/v1/me/sessions', { method: 'DELETE' }); invalidate('/api/v1/me/sessions'); toast(t('common.saved')) }} />
+        <Row title={<span className="text-acc-ink">{t('settings.signOutOthers')}</span>} onClick={async () => { await api('/api/v1/me/sessions', { method: 'DELETE' }); invalidate('/api/v1/me/sessions'); toast(t('common.saved')) }} />
       </Section>
       <Section footer={t('settings.deleteHint')}>
         <Row icon="trash" tint="var(--red)" title={t('settings.delete')} danger onClick={() => setDelOpen(true)} />

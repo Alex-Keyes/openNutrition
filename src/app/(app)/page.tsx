@@ -31,6 +31,7 @@ import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
 import { proteinFeedings, sessionKcal, usualStartMinutes } from '@/lib/training'
+import { todayHidden, todayVisible, type TodayCard } from '@/lib/todayLayout'
 
 /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
 async function logAgain(e: Entry) {
@@ -172,6 +173,181 @@ export default function TodayPage() {
     }
   }
 
+  // Today's cards by id, drawn in the person's own order (Settings, Look & Today; lib/todayLayout.ts).
+  // The default order is the one this screen always had. Getting started and What's new are not
+  // cards of their own: they stay right under the overview.
+  const blocks: Record<TodayCard, React.ReactNode> = {
+    week: (
+      <>
+        <WeekStrip date={date} today={today} onPick={setDate} />
+      </>
+    ),
+    overview: (
+      <>
+        <Tip id="swipe-day" icon="sparkles">{t('tip.swipeDay')}</Tip>
+
+        {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} stale={!!day.data} />}
+
+        {/* overview: swipe sideways for the day before or after */}
+        <section className="card overview" ref={card} aria-labelledby="ov-h" aria-roledescription={t('dash.swipeHint')}>
+          <h2 id="ov-h" className="flex justify-between items-center gap-2 min-h-[38px]">
+            <span>{t('dash.overview')}</span>
+            {hasSupplements && (
+              <span style={{ width: '10.625rem', maxWidth: '60%' }} data-noswipe>
+                <Segmented
+                  value={scope}
+                  onChange={setScope}
+                  options={[
+                    { value: 'combined', label: <span className="text-[0.75rem]">{t('dash.all')}</span> },
+                    { value: 'food', label: <span className="text-[0.75rem]">{t('dash.foodOnly')}</span> },
+                  ]}
+                />
+              </span>
+            )}
+          </h2>
+          {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} doses={doses} water={day.data?.drinks.ml ?? 0} />}
+          {day.data && <ProteinMeals day={day.data} weightKg={lastKg} target={tg?.protein} date={date} />}
+          {!tg && totals && (
+            <Link href="/settings/targets" className="btn tinted sm mt-3">
+              <Icon name="target" /> {t('dash.setGoals')}
+            </Link>
+          )}
+        </section>
+
+        {date === today && <GettingStarted />}
+        {date === today && <WhatsNew />}
+      </>
+    ),
+    fits: (
+      <>
+        {date === today && totals && tg && <WhatFits totals={totals} targets={tg} date={date} />}
+      </>
+    ),
+    drinks: (
+      <>
+        <WaterCard day={day.data} goal={tg?.water} date={date} />
+      </>
+    ),
+    fasting: (
+      <>
+        {date === today && <FastingCard />}
+      </>
+    ),
+    meals: (
+      <>
+        {day.data && day.data.possibleDoubleCount.length > 0 && (
+          <div className="banner" role="note">
+            <Icon name="warning" />
+            <span>{t('dash.doubleCount')}</span>
+          </div>
+        )}
+
+        {/* meals */}
+        <div className="sec-t">
+          <span className="h-ic"><Icon name="utensils" />{t('dash.meals')}</span>
+          {day.data && day.data.meals.every((m) => m.entries.length === 0) && prevMeals > 0 && (
+            <button className="btn plain xs" onClick={() => copyFrom(addDays(date, -1))}>
+              <Icon name="repeat" /> {t('meal.repeatYesterday')}
+            </button>
+          )}
+        </div>
+        {day.data && day.data.meals.some((m) => m.entries.length > 0) && <Tip id="swipe-entry" icon="arrowsCycle">{t('tip.swipeEntry')}</Tip>}
+        {day.data && day.data.totals.food.count === 0 && (
+          <Empty icon="bowl" title={t('dash.emptyDay')} action={date === today ? <Link href="/settings/import" className="btn plain sm">{t('welcome.import')}</Link> : undefined}>
+            {t('dash.emptyDayHint')}
+          </Empty>
+        )}
+        {!day.data && !day.error && (
+          <>
+            <Skeleton h={70} />
+            <Skeleton h={70} />
+          </>
+        )}
+        {day.data?.meals.map((m) => {
+          // an empty meal with nothing to offer is one quiet row; neighbouring ones group into one list
+          const bare = !m.entries.length && !prev.data?.meals.find((x) => x.id === m.id)?.entries.length && !comp.data?.meals[m.id]?.length
+          return (
+          <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty') + (bare ? ' meal-bare' : '')} aria-label={m.name}>
+            <div className={'flex items-center gap-3 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
+              <span className="meal-i" style={{ '--tint': MEAL_TINT[mealIcon(m.id, m.name)] } as React.CSSProperties} aria-hidden="true"><Icon name={mealIcon(m.id, m.name)} /></span>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-[1.0625rem]">{m.name}</div>
+                <div className="small muted num">
+                  {mealGoal(m.id) !== null
+                    ? m.entries.length
+                      ? t('meal.ofGoal', { v: m.subtotal.totals.energy !== undefined ? fmt.energyNum(m.subtotal.totals.energy) : '?', goal: fmt.energy(mealGoal(m.id)!) })
+                      : t('meal.budget', { goal: fmt.energy(mealGoal(m.id)!) })
+                    : m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : bare ? null : t('meal.empty')}
+                  {isPartial(m.subtotal, 'energy') && <span className="miss"> · ≥</span>}
+                  {m.entries.length > 0 && m.subtotal.totals.protein !== undefined && ` · ${fmt.num(m.subtotal.totals.protein, 0)} g ${t('nutrient.protein')}`}
+                </div>
+              </div>
+              <button className="iconbtn" onClick={() => setMealMenu(m.id)} aria-label={t('common.more')}>
+                <Icon name="more" />
+              </button>
+              <Link href={`/add?date=${date}&meal=${m.id}`} className="iconbtn !bg-acc-soft !text-acc-ink" aria-label={t('dash.addTo', { meal: m.name })}>
+                <Icon name="plus" />
+              </Link>
+            </div>
+            {m.entries.length === 0 && (() => {
+              // an empty meal offers what was eaten there the day before: one tap, done
+              const was = prev.data?.meals.find((x) => x.id === m.id)
+              if (!was?.entries.length) return null
+              const names = was.entries.map((e) => e.name.split(',')[0]).slice(0, 2).join(', ') + (was.entries.length > 2 ? ` +${was.entries.length - 2}` : '')
+              return (
+                <button className="lrow tap meal-again" onClick={() => copyFrom(addDays(date, -1), m.id, m.id)}>
+                  <span className="meal-again-i" aria-hidden="true"><Icon name="repeat" /></span>
+                  <span className="lrow-m">
+                    <span className="lrow-t">{t(date === today ? 'meal.likeYesterday' : 'meal.likeDayBefore')}</span>
+                    <span className="lrow-s truncate">{names}</span>
+                  </span>
+                  {was.subtotal.totals.energy !== undefined && <span className="lrow-v num muted">{fmt.energy(was.subtotal.totals.energy)}</span>}
+                </button>
+              )
+            })()}
+            {m.entries.map((e) => (
+              <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
+              <button className={'lrow tap' + (e.pending ? ' opacity-70' : '')} onClick={() => (e.pending ? toast(t('sync.pending')) : setEditing(e))}>
+                <span className="lrow-m">
+                  <span className="lrow-t clamp2">{e.pending && <span className="pending-dot me-1" title={t('sync.pending')}><Icon name="clock2" label={t('sync.pending')} /></span>}{e.name}</span>
+                  <span className="lrow-s truncate">
+                    {formatAmount(e, fmt, t)}
+                    {e.brand ? ` · ${e.brand}` : ''}
+                    {e.estimated && <span className="est"> · {t('food.estimated')}</span>}
+                  </span>
+                </span>
+                <span className="lrow-v num">{e.nutrients.energy !== undefined ? fmt.energyNum(e.nutrients.energy) : <span className="miss">?</span>}</span>
+              </button>
+              </SwipeRow>
+            ))}
+            {comp.data?.meals[m.id]?.map((c) => (
+              <button key={c.foodId} className="lrow tap meal-again" onClick={() => void addCompanion(m.id, c)}>
+                <span className="meal-again-i" aria-hidden="true"><Icon name="plus" /></span>
+                <span className="lrow-m">
+                  <span className="lrow-t clamp2">{c.name}</span>
+                  <span className="lrow-s truncate">{t('meal.usuallyWith', { name: c.with.split(',')[0], amount: c.unit === 'g' || c.unit === 'ml' ? fmt.grams(c.amount, c.unit) : `${fmt.num(c.amount)} ×` })}</span>
+                </span>
+                {c.energy !== null && <span className="lrow-v num muted">{fmt.energy(c.energy)}</span>}
+              </button>
+            ))}
+          </section>
+          )
+        })}
+      </>
+    ),
+    supplements: (
+      <>
+        <SupplementsToday items={stack.data?.items} date={date} />
+      </>
+    ),
+    note: (
+      <>
+        {day.data && <DayNote key={date} date={date} note={day.data.note} />}
+      </>
+    ),
+  }
+  const hiddenToday = todayHidden(user.settings.today)
+
   return (
     <>
       <header className="hdr">
@@ -200,7 +376,7 @@ export default function TodayPage() {
         {planned && <span className="train-chip"><Icon name="calendar" /> {t('plan.chip')}</span>}
         {canPlan && <button className="train-chip" onClick={() => setPlanOpen(true)}><Icon name="sparkles" /> {t('autoplan.chip')}</button>}
         {planned && <Link href="/shopping" className="train-chip done"><Icon name="bag" /> {t('plan.shopping')}</Link>}
-        <TrainingChip date={date} weightKg={lastKg} />
+        {!hiddenToday.has('training') && <TrainingChip date={date} weightKg={lastKg} />}
         {date === today && <WeekPill today={today} />}
         {targets.data?.day && targets.data.day.delta !== 0 && (
           <span className={'train-chip' + ((targets.data.day.training ?? targets.data.day.delta > 0) ? ' done' : ' rest')}>
@@ -210,145 +386,9 @@ export default function TodayPage() {
         )}
       </div>
       <PlanDaySheet key={date} open={planOpen} onClose={() => setPlanOpen(false)} date={date} />
-      <WeekStrip date={date} today={today} onPick={setDate} />
-      <Tip id="swipe-day" icon="sparkles">{t('tip.swipeDay')}</Tip>
-
-      {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} stale={!!day.data} />}
-
-      {/* overview: swipe sideways for the day before or after */}
-      <section className="card overview" ref={card} aria-labelledby="ov-h" aria-roledescription={t('dash.swipeHint')}>
-        <h2 id="ov-h" className="flex justify-between items-center gap-2 min-h-[38px]">
-          <span>{t('dash.overview')}</span>
-          {hasSupplements && (
-            <span style={{ width: 170 }} data-noswipe>
-              <Segmented
-                value={scope}
-                onChange={setScope}
-                options={[
-                  { value: 'combined', label: <span className="text-[12px]">{t('dash.all')}</span> },
-                  { value: 'food', label: <span className="text-[12px]">{t('dash.foodOnly')}</span> },
-                ]}
-              />
-            </span>
-          )}
-        </h2>
-        {!totals ? <Skeleton h={232} /> : <Overview totals={totals} targets={tg} doses={doses} water={day.data?.drinks.ml ?? 0} />}
-        {day.data && <ProteinMeals day={day.data} weightKg={lastKg} target={tg?.protein} date={date} />}
-        {!tg && totals && (
-          <Link href="/settings/targets" className="btn tinted sm mt-3">
-            <Icon name="target" /> {t('dash.setGoals')}
-          </Link>
-        )}
-      </section>
-
-      {date === today && <GettingStarted />}
-      {date === today && <WhatsNew />}
-      {date === today && totals && tg && <WhatFits totals={totals} targets={tg} date={date} />}
-      <WaterCard day={day.data} goal={tg?.water} date={date} />
-      {date === today && <FastingCard />}
-
-      {day.data && day.data.possibleDoubleCount.length > 0 && (
-        <div className="banner" role="note">
-          <Icon name="warning" />
-          <span>{t('dash.doubleCount')}</span>
-        </div>
-      )}
-
-      {/* meals */}
-      <div className="sec-t">
-        <span className="h-ic"><Icon name="utensils" />{t('dash.meals')}</span>
-        {day.data && day.data.meals.every((m) => m.entries.length === 0) && prevMeals > 0 && (
-          <button className="btn plain xs" onClick={() => copyFrom(addDays(date, -1))}>
-            <Icon name="repeat" /> {t('meal.repeatYesterday')}
-          </button>
-        )}
-      </div>
-      {day.data && day.data.meals.some((m) => m.entries.length > 0) && <Tip id="swipe-entry" icon="arrowsCycle">{t('tip.swipeEntry')}</Tip>}
-      {day.data && day.data.totals.food.count === 0 && (
-        <Empty icon="bowl" title={t('dash.emptyDay')} action={date === today ? <Link href="/settings/import" className="btn plain sm">{t('welcome.import')}</Link> : undefined}>
-          {t('dash.emptyDayHint')}
-        </Empty>
-      )}
-      {!day.data && !day.error && (
-        <>
-          <Skeleton h={70} />
-          <Skeleton h={70} />
-        </>
-      )}
-      {day.data?.meals.map((m) => {
-        // an empty meal with nothing to offer is one quiet row; neighbouring ones group into one list
-        const bare = !m.entries.length && !prev.data?.meals.find((x) => x.id === m.id)?.entries.length && !comp.data?.meals[m.id]?.length
-        return (
-        <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty') + (bare ? ' meal-bare' : '')} aria-label={m.name}>
-          <div className={'flex items-center gap-3 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
-            <span className="meal-i" style={{ '--tint': MEAL_TINT[mealIcon(m.id, m.name)] } as React.CSSProperties} aria-hidden="true"><Icon name={mealIcon(m.id, m.name)} /></span>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-[17px]">{m.name}</div>
-              <div className="small muted num">
-                {mealGoal(m.id) !== null
-                  ? m.entries.length
-                    ? t('meal.ofGoal', { v: m.subtotal.totals.energy !== undefined ? fmt.energyNum(m.subtotal.totals.energy) : '?', goal: fmt.energy(mealGoal(m.id)!) })
-                    : t('meal.budget', { goal: fmt.energy(mealGoal(m.id)!) })
-                  : m.entries.length ? (m.subtotal.totals.energy !== undefined ? fmt.energy(m.subtotal.totals.energy) : t('common.unknown')) : bare ? null : t('meal.empty')}
-                {isPartial(m.subtotal, 'energy') && <span className="miss"> · ≥</span>}
-                {m.entries.length > 0 && m.subtotal.totals.protein !== undefined && ` · ${fmt.num(m.subtotal.totals.protein, 0)} g ${t('nutrient.protein')}`}
-              </div>
-            </div>
-            <button className="iconbtn" onClick={() => setMealMenu(m.id)} aria-label={t('common.more')}>
-              <Icon name="more" />
-            </button>
-            <Link href={`/add?date=${date}&meal=${m.id}`} className="iconbtn !bg-acc-soft !text-acc" aria-label={t('dash.addTo', { meal: m.name })}>
-              <Icon name="plus" />
-            </Link>
-          </div>
-          {m.entries.length === 0 && (() => {
-            // an empty meal offers what was eaten there the day before: one tap, done
-            const was = prev.data?.meals.find((x) => x.id === m.id)
-            if (!was?.entries.length) return null
-            const names = was.entries.map((e) => e.name.split(',')[0]).slice(0, 2).join(', ') + (was.entries.length > 2 ? ` +${was.entries.length - 2}` : '')
-            return (
-              <button className="lrow tap meal-again" onClick={() => copyFrom(addDays(date, -1), m.id, m.id)}>
-                <span className="meal-again-i" aria-hidden="true"><Icon name="repeat" /></span>
-                <span className="lrow-m">
-                  <span className="lrow-t">{t(date === today ? 'meal.likeYesterday' : 'meal.likeDayBefore')}</span>
-                  <span className="lrow-s truncate">{names}</span>
-                </span>
-                {was.subtotal.totals.energy !== undefined && <span className="lrow-v num muted">{fmt.energy(was.subtotal.totals.energy)}</span>}
-              </button>
-            )
-          })()}
-          {m.entries.map((e) => (
-            <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
-            <button className={'lrow tap' + (e.pending ? ' opacity-70' : '')} onClick={() => (e.pending ? toast(t('sync.pending')) : setEditing(e))}>
-              <span className="lrow-m">
-                <span className="lrow-t clamp2">{e.pending && <span className="pending-dot me-1" title={t('sync.pending')}><Icon name="clock2" label={t('sync.pending')} /></span>}{e.name}</span>
-                <span className="lrow-s truncate">
-                  {formatAmount(e, fmt, t)}
-                  {e.brand ? ` · ${e.brand}` : ''}
-                  {e.estimated && <span className="est"> · {t('food.estimated')}</span>}
-                </span>
-              </span>
-              <span className="lrow-v num">{e.nutrients.energy !== undefined ? fmt.energyNum(e.nutrients.energy) : <span className="miss">?</span>}</span>
-            </button>
-            </SwipeRow>
-          ))}
-          {comp.data?.meals[m.id]?.map((c) => (
-            <button key={c.foodId} className="lrow tap meal-again" onClick={() => void addCompanion(m.id, c)}>
-              <span className="meal-again-i" aria-hidden="true"><Icon name="plus" /></span>
-              <span className="lrow-m">
-                <span className="lrow-t clamp2">{c.name}</span>
-                <span className="lrow-s truncate">{t('meal.usuallyWith', { name: c.with.split(',')[0], amount: c.unit === 'g' || c.unit === 'ml' ? fmt.grams(c.amount, c.unit) : `${fmt.num(c.amount)} ×` })}</span>
-              </span>
-              {c.energy !== null && <span className="lrow-v num muted">{fmt.energy(c.energy)}</span>}
-            </button>
-          ))}
-        </section>
-        )
-      })}
-
-      {/* supplements due */}
-      <SupplementsToday items={stack.data?.items} date={date} />
-      {day.data && <DayNote key={date} date={date} note={day.data.note} />}
+      {todayVisible(user.settings.today).map((id) => (
+        <Fragment key={id}>{blocks[id]}</Fragment>
+      ))}
 
       <p className="small dim mt-4 flex flex-wrap gap-x-4 gap-y-1">
         <span><span className="est">●</span> {t('dash.legend.estimated')}</span>
@@ -532,7 +572,7 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
       {isPartial(totals, 'energy') && <p className="small miss mt-2">{t('dash.partial', { value: fmt.energyNum(eaten ?? 0), n: totals.missing.energy ?? 0 })}</p>}
       {!conf.some((r) => r.metric === 'fat') && (
       <div className="mt-4">
-        <div className="flex justify-between text-[15px] mb-1.5">
+        <div className="flex justify-between text-[0.9375rem] mb-1.5">
           <span>{t('nutrient.fat')}</span>
           <span className="num">
             {val('fat') === undefined ? <span className="miss">{t('common.unknown')}</span> : <>{isPartial(totals, 'fat') && <span className="miss">≥ </span>}{fmt.num(val('fat')!, 0)}</>}
@@ -544,7 +584,7 @@ function Overview({ totals, targets, doses, water }: { totals: Totals; targets: 
       )}
       <details className="mt-3" data-noswipe>
         <summary className="small muted cursor-pointer select-none">{t('dash.details')}</summary>
-        <dl className="mt-2 text-[15px]">
+        <dl className="mt-2 text-[0.9375rem]">
           {minor.map((c) => {
             const v = val(c)
             const g = c === 'fibre' || c === 'sugars' || c === 'sodium' ? targets?.[c] : undefined
@@ -640,7 +680,7 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
     <>
       <div className="sec-t">
         <span className="h-ic"><Icon name="pill" />{t('dash.supplementsToday')}</span>
-        <Link href="/supplements" className="hit text-acc">{t('common.more')}</Link>
+        <Link href="/supplements" className="hit text-acc-ink">{t('common.more')}</Link>
       </div>
       <section className="sect-b mb-3">
         {groups.map(([time, list]) => {
@@ -788,7 +828,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
     <section className="card water-card" aria-labelledby="water-h">
       <h2 id="water-h" className="!mb-1 flex items-center justify-between">
         <span className="h-ic"><Icon name="glass" />{t('drinks.title')}</span>
-        <Link href="/settings/drinks" className="hit text-acc text-[13px] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
+        <Link href="/settings/notifications" className="hit text-acc-ink text-[0.8125rem] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
       </h2>
       <div className="water-head">
         <b className="num">{fmt.num(ml / 1000, ml % 1000 === 0 ? 0 : 2)} l</b>

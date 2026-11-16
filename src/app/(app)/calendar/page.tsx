@@ -141,7 +141,7 @@ export default function CalendarPage() {
                   <ActivityRings rings={ringsFor(day)} size={46} />
                   <span className="lrow-m">
                     <RingValues day={day} compact />
-                    {trained.has(d) && <span className="small text-acc inline-flex items-center gap-1 mt-0.5"><Icon name="dumbbell" /> {trained.get(d)!.name}</span>}
+                    {trained.has(d) && <span className="small text-acc-ink inline-flex items-center gap-1 mt-0.5"><Icon name="dumbbell" /> {trained.get(d)!.name}</span>}
                   </span>
                   <span className="lrow-c"><Icon name="chevronRight" /></span>
                 </Link>
@@ -177,7 +177,7 @@ export default function CalendarPage() {
           <div className="flex items-center gap-4">
             <ActivityRings rings={ringsFor(sel)} size={92} label={dayLabel(selected, sel)} />
             <div className="flex-1 min-w-0">
-              <div className="font-semibold text-[17px] mb-1">{fmt.date(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+              <div className="font-semibold text-[1.0625rem] mb-1">{fmt.date(selected, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
               <RingValues day={sel} />
             </div>
           </div>
@@ -194,7 +194,7 @@ export default function CalendarPage() {
       </div>
       {data.data && !data.data.days.some((d) => Object.keys(d.targets).length) && (
         <p className="small muted text-center mt-2">
-          {t('cal.noTargets')} <Link href="/settings/targets" className="text-acc">{t('dash.setGoals')}</Link>
+          {t('cal.noTargets')} <Link href="/settings/targets" className="text-acc-ink">{t('dash.setGoals')}</Link>
         </p>
       )}
     </>

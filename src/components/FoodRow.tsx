@@ -25,10 +25,10 @@ export function FoodRow({ food, onClick, onQuick, checked, showDensity }: { food
           {t(`source.${food.source}` as MessageKey)}
           {food.status === 'pending' && ` · ${t('food.pending').split('.')[0]}`}
           {food.completeness < 0.5 && <span className="miss"> · {Math.round(food.completeness * 100)}%</span>}
-          {showDensity && food.nutrients.protein !== undefined && (food.nutrients.energy ?? 0) >= 10 && <span className="text-acc"> · {t('add.densityValue', { g: fmt.num((food.nutrients.protein / food.nutrients.energy!) * 100, 1) })}</span>}
+          {showDensity && food.nutrients.protein !== undefined && (food.nutrients.energy ?? 0) >= 10 && <span className="text-acc-ink"> · {t('add.densityValue', { g: fmt.num((food.nutrients.protein / food.nutrients.energy!) * 100, 1) })}</span>}
         </span>
       </span>
-      <span className="lrow-v num text-[15px]">
+      <span className="lrow-v num text-[0.9375rem]">
         {e !== undefined ? fmt.energyNum(e) : <span className="miss">?</span>}
         <span className="block small dim truncate max-w-[110px]">{per}</span>
       </span>
