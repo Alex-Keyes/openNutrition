@@ -1,6 +1,6 @@
 {
   "name": "opennutrition-mobile",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
@@ -8,7 +8,7 @@
   "scripts": {
     "build:shell": "node scripts/build-shell.mjs",
     "build:mobile": "node scripts/build-shell.mjs && cap sync ios",
-    "build:android": "node scripts/build-shell.mjs && cap sync android",
+    "build:android": "node scripts/build-shell.mjs --local && cap sync android",
     "release:android": "scripts/build-android-release.sh",
     "icons": "node scripts/build-app-icons.mjs",
     "icons:android": "node scripts/build-android-icons.mjs"

@@ -2,7 +2,7 @@
 // main.ts bundled by esbuild, index.html twice (the picker, and offline.html, Capacitor's errorPath
 // for a server that does not load), the stylesheet and the logo.
 import { build } from 'esbuild'
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -11,9 +11,20 @@ const src = join(mobile, 'shell')
 const out = join(mobile, 'www')
 rmSync(out, { recursive: true, force: true })
 mkdirSync(out, { recursive: true })
+// The on-phone app (local/README.md), when it was built (node scripts/local/build.mjs) and asked
+// for (--local): its files first, so the picker's own index.html and offline.html win below.
+const local = join(mobile, '..', '.local-out')
+if (process.argv.includes('--local')) {
+  if (!existsSync(join(local, 'app-index.html')) || !existsSync(join(local, 'local/w/worker.js')) || !existsSync(join(local, 'local/seed.tar.gz'))) {
+    console.error('the on-phone app is not built: run `node scripts/local/build.mjs` in the repository root first')
+    process.exit(1)
+  }
+  cpSync(local, out, { recursive: true, filter: (f) => !f.split('/').pop().startsWith('.') })
+  rmSync(join(out, 'index.html'), { force: true })
+}
 await build({ entryPoints: [join(src, 'main.ts')], bundle: true, format: 'iife', target: 'safari15', minify: true, outfile: join(out, 'main.js'), logLevel: 'warning' })
 const html = readFileSync(join(src, 'index.html'), 'utf8')
 writeFileSync(join(out, 'index.html'), html)
 writeFileSync(join(out, 'offline.html'), html.replace('data-mode="picker"', 'data-mode="offline"'))
 for (const f of ['style.css', 'logo.png']) cpSync(join(src, f), join(out, f))
-console.log('shell built into www/')
+console.log('shell built into www/' + (process.argv.includes('--local') ? ' (with the on-phone app)' : ''))

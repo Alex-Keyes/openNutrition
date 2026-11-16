@@ -93,7 +93,9 @@ async function app() {
   await rm(src, { recursive: true, force: true })
   await mkdir(src, { recursive: true })
   for (const f of ['src', 'public', 'local', 'package.json', 'tsconfig.json', 'postcss.config.mjs', 'next-env.d.ts']) await cp(r(f), path.join(src, f), { recursive: true })
-  for (const gone of ['src/app/api', 'src/app/(auth)', 'src/proxy.ts', 'src/instrumentation.ts', 'public/sw.js']) await rm(path.join(src, gone), { recursive: true, force: true })
+  // of local/ the screens only need the page's side (client.ts); the rest is the worker's
+  for (const e of await readdir(path.join(src, 'local'))) if (!['client.ts', 'protocol.ts'].includes(e)) await rm(path.join(src, 'local', e), { recursive: true, force: true })
+  for (const gone of ['src/app/api', 'src/app/(auth)', 'src/proxy.ts', 'src/instrumentation.ts', 'src/app/manifest.ts', 'src/app/(public)/offline', 'src/app/(public)/share', 'public/sw.js']) await rm(path.join(src, gone), { recursive: true, force: true })
   await cp(r('local/app/not-found.tsx'), path.join(src, 'src/app/not-found.tsx'))
   await cp(r('local/app/next.config.ts'), path.join(src, 'next.config.ts'))
   // A page with a placeholder in its address needs to say which addresses exist. The pages are
@@ -119,6 +121,7 @@ async function app() {
   // index.html and offline.html are the server picker's names in the app (mobile/shell)
   await cp(path.join(OUT, 'index.html'), path.join(OUT, 'app-index.html'))
   await rm(path.join(OUT, 'offline.html'), { force: true })
+  await rm(path.join(OUT, 'index.html'), { force: true })
   await rm(src, { recursive: true, force: true })
 }
 
