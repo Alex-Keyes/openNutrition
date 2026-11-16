@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true })
 // for (--local): its files first, so the picker's own index.html and offline.html win below.
 const local = join(mobile, '..', '.local-out')
 if (process.argv.includes('--local')) {
-  if (!existsSync(join(local, 'app-index.html')) || !existsSync(join(local, 'local/w/worker.js')) || !existsSync(join(local, 'local/seed.tar.gz'))) {
+  if (!existsSync(join(local, 'app-index.html')) || !existsSync(join(local, 'local/w/worker.js')) || !existsSync(join(local, 'local/seed.bundle'))) {
     console.error('the on-phone app is not built: run `node scripts/local/build.mjs` in the repository root first')
     process.exit(1)
   }

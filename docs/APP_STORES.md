@@ -260,7 +260,7 @@ The Android app carries the whole of openNutrition and can run with no server at
   `scripts/local/serve.mjs` follows the same rules for a desktop browser.
 - The server is a Web Worker (`local/worker.ts`) with the route handlers of `src/app/api` over
   PGlite in IndexedDB. `LOGIN_REQUIRED=false`: one local user, no accounts. The catalogue comes as
-  a ready-made database (`seed.tar.gz`: USDA Foundation, SR Legacy and FNDDS, all public domain;
+  a ready-made database (`seed.bundle`: USDA Foundation, SR Legacy and FNDDS, all public domain;
   nothing whose licence forbids passing it on).
 - Updating the app keeps the data (it is the app's own storage, same package, same key). Removing
   the app removes it: Settings, Your data, **Save a backup** hands the whole database to the share

@@ -2,7 +2,7 @@
 // route handlers a real server uses (src/app/api), over a database in IndexedDB.
 import './shims/globals'
 import { ROUTES } from './routes.gen'
-import { backup, getDb, onBootStep, restore } from './shims/db'
+import { backup, bootTimes, getDb, onBootStep, restore } from './shims/db'
 import type { FromWorker, LocalRequest, LocalResponse, ToWorker } from './protocol'
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response> | Response
@@ -33,6 +33,7 @@ const running = new Map<number, AbortController>()
 
 /** Two answers only the phone has: the whole database as a file, and taking one back. */
 async function phoneOnly(r: LocalRequest, url: URL): Promise<Response | null> {
+  if (url.pathname === '/api/local/boot' && r.method === 'GET') return new Response(JSON.stringify({ times: bootTimes }), { headers: { 'content-type': 'application/json' } })
   if (url.pathname === '/api/local/backup' && r.method === 'GET') {
     const file = await backup()
     const day = new Date().toISOString().slice(0, 10)

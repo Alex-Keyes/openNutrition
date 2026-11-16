@@ -12,7 +12,7 @@ Then everything a server does happens inside the app:
 - `shims/` replaces what only exists in Node: crypto, the file system (photos go to IndexedDB),
   sharp (the canvas resizes photos), web push (there is nobody to push from).
 - `scripts/local/build.mjs` builds it: the worker bundle, the catalogue as a ready-made database
-  (`seed.tar.gz`, public-domain USDA data only), and the screens as a static export of the same
+  (`seed.bundle`, public-domain USDA data only), and the screens as a static export of the same
   Next.js app. `mobile/scripts/build-android-release.sh` puts the result into the APK.
 
 Nothing here is used by a normal server build.

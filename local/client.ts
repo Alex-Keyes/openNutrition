@@ -23,6 +23,9 @@ function start(): Worker {
     } else if (m.type === 'response') {
       const p = waiting.get(m.res.id)
       if (!p) return
+      // when the first answer came, in ms since the page began (read by the tests)
+      const g = window as unknown as { __onFirstAnswer?: number }
+      g.__onFirstAnswer ??= Math.round(performance.now())
       waiting.delete(m.res.id)
       // a body is not allowed on these statuses
       const empty = m.res.status === 204 || m.res.status === 205 || m.res.status === 304

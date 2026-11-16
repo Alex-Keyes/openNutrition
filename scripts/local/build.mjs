@@ -71,7 +71,8 @@ async function worker() {
   // extension one level up ('../pg_trgm.tar.gz')
   const pg = r('node_modules/@electric-sql/pglite/dist')
   for (const f of ['pglite.wasm', 'pglite.data', 'initdb.wasm']) await cp(path.join(pg, f), path.join(dir, f))
-  await cp(path.join(pg, 'pg_trgm.tar.gz'), path.join(OUT, 'local/pg_trgm.tar.gz'))
+  // not *.gz: Android's packaging unpacks those and drops the ending (local/shims/db.ts)
+  await cp(path.join(pg, 'pg_trgm.tar.gz'), path.join(OUT, 'local/pg_trgm.bundle'))
   const size = (await stat(path.join(dir, 'worker.js'))).size
   const node = Object.keys(res.metafile.inputs).filter((i) => /^node:/.test(i))
   console.log(`worker: ${(size / 1e6).toFixed(1)} MB`, node.length ? `UNRESOLVED NODE: ${node}` : '')
@@ -82,7 +83,7 @@ async function seed() {
   const dir = path.join(OUT, '.seed-db')
   await rm(dir, { recursive: true, force: true })
   await mkdir(path.join(OUT, 'local'), { recursive: true })
-  const env = { ...process.env, DATABASE_URL: `pglite:${dir}`, SEED_OUT: path.join(OUT, 'local/seed.tar.gz') }
+  const env = { ...process.env, DATABASE_URL: `pglite:${dir}`, SEED_OUT: path.join(OUT, 'local/seed.bundle') }
   execFileSync('npx', ['tsx', 'scripts/local/seed.ts'], { cwd: ROOT, env, stdio: 'inherit' })
   await rm(dir, { recursive: true, force: true })
 }
