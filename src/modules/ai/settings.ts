@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { appConfig } from '@/db/schema'
-import { envAiConfig, visionProvider, type AiConfig, type AiErrorKind } from './providers'
+import { claudeCode, envAiConfig, visionProvider, type AiConfig, type AiErrorKind } from './providers'
 
 // only the stored row is cached; the environment is read fresh, so a config change applies at once
 let cache: { at: number; db: Db; saved: Partial<AiConfig> | undefined } | null = null
@@ -32,12 +32,25 @@ export const aiConfigSchema = z.object({
   anthropicApiKey: z.string().trim().max(400).default(''),
   clearAnthropicKey: z.boolean().default(false),
   anthropicModel: z.string().trim().max(120).default(''),
+  /** Claude Code on this server, for the admin's own photos: on or off, the bridge's address, and
+   * its secret (empty keeps the stored one) */
+  claudeCode: z.boolean().optional(),
+  claudeCodeUrl: z.string().trim().max(300).default(''),
+  claudeCodeSecret: z.string().trim().max(200).default(''),
   thirdParty: z.boolean().default(true),
 })
 
-export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>) {
+export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>, adminId?: string) {
   const { cfg } = await loadAiConfig(db)
-  const { clearKey, clearAnthropicKey, ...rest } = input
+  const { clearKey, clearAnthropicKey, claudeCode: bridge, ...rest } = input
+  // undefined leaves the bridge as it is (an older page that does not know about it)
+  const cc =
+    bridge === undefined
+      ? { claudeCodeUrl: cfg.claudeCodeUrl, claudeCodeSecret: cfg.claudeCodeSecret, claudeCodeUserId: cfg.claudeCodeUserId }
+      : bridge
+        ? // it belongs to the admin who switches it on: their Claude plan, their photos, nobody else's
+          { claudeCodeUrl: rest.claudeCodeUrl || cfg.claudeCodeUrl, claudeCodeSecret: rest.claudeCodeSecret || ((rest.claudeCodeUrl || cfg.claudeCodeUrl) === cfg.claudeCodeUrl ? cfg.claudeCodeSecret : ''), claudeCodeUserId: adminId ?? cfg.claudeCodeUserId }
+        : { claudeCodeUrl: cfg.claudeCodeUrl, claudeCodeSecret: cfg.claudeCodeSecret, claudeCodeUserId: '' }
   // a stored key is only kept for the same address: it never goes to a host it was not made for
   const keep = !clearKey && (rest.baseUrl || cfg.baseUrl) === cfg.baseUrl
   const value: AiConfig = {
@@ -48,24 +61,36 @@ export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>
     anthropicModel: rest.anthropicModel || cfg.anthropicModel,
     // Anthropic is always someone else's computer
     thirdParty: rest.provider === 'anthropic' ? true : rest.thirdParty,
+    ...cc,
   }
   await db.insert(appConfig).values({ key: 'ai', value }).onConflictDoUpdate({ target: appConfig.key, set: { value, updatedAt: new Date() } })
   cache = null
-  return publicAiConfig(db)
+  return publicAiConfig(db, adminId)
 }
 
 /** Back to the server's environment settings. */
-export async function resetAiConfig(db: Db) {
+export async function resetAiConfig(db: Db, adminId?: string) {
   await db.delete(appConfig).where(eq(appConfig.key, 'ai'))
   cache = null
-  return publicAiConfig(db)
+  return publicAiConfig(db, adminId)
 }
 
-export async function publicAiConfig(db: Db) {
+/** Is the Claude Code bridge there and does it take the secret? */
+export async function testClaudeCode(db: Db): Promise<{ ok: boolean; code?: AiErrorKind }> {
+  const { cfg } = await loadAiConfig(db)
+  if (!cfg.claudeCodeUrl || !cfg.claudeCodeSecret) return { ok: false, code: 'unavailable' }
+  const code = await claudeCode(cfg).diagnose!(AbortSignal.timeout(15_000))
+  return code ? { ok: false, code } : { ok: true }
+}
+
+export async function publicAiConfig(db: Db, viewerId?: string) {
   const { cfg, fromApp } = await loadAiConfig(db)
-  const { apiKey, anthropicApiKey, ...rest } = cfg
+  const { apiKey, anthropicApiKey, claudeCodeSecret, claudeCodeUserId, ...rest } = cfg
   return {
     ...rest,
+    claudeCode: !!(cfg.claudeCodeUrl && claudeCodeSecret && claudeCodeUserId),
+    claudeCodeMine: !!claudeCodeUserId && claudeCodeUserId === viewerId,
+    hasClaudeCodeSecret: !!claudeCodeSecret,
     hasKey: !!apiKey,
     keyHint: apiKey ? '…' + apiKey.slice(-4) : null,
     hasAnthropicKey: !!anthropicApiKey,

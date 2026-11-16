@@ -1500,6 +1500,18 @@ const de: Record<MessageKey, string> = {
   'local.boot.catalogue': 'Deine Lebensmittel-Datenbank wird eingerichtet. Das passiert einmal und dauert einen Moment.',
   'local.boot.opening': 'Dein Tagebuch wird geöffnet',
   'local.boot.failed': 'Die App konnte ihre Datenbank nicht öffnen. Schliess sie ganz und öffne sie nochmal.',
+  'ai.cc.title': 'Claude Code auf diesem Server',
+  'ai.cc.switch': 'Mein Claude-Abo für meine Fotos nutzen',
+  'ai.cc.switchHint': 'Deine Fotos laufen über Claude Code, bei dem du dich auf diesem Server angemeldet hast. Kein API-Key, keine Extrakosten.',
+  'ai.cc.other': 'Ein anderer Admin hat sein Claude-Abo schon verbunden. Es gilt nur für seine Fotos.',
+  'ai.cc.address': 'Adresse der Brücke',
+  'ai.cc.secret': 'Passwort der Brücke',
+  'ai.cc.secretKept': 'Gespeichert. Leer lassen, um es zu behalten.',
+  'ai.cc.how': 'Auf dem Server: Claude Code installieren, claude starten und mit /login anmelden, dann die Brücke (scripts/claude-code-bridge.mjs) mit einem Passwort starten und dasselbe Passwort hier einfügen. Die Schritte stehen in der Doku.',
+  'ai.cc.ok': 'Läuft. Deine Fotos gehen jetzt über Claude Code.',
+  'ai.cc.badSecret': 'Die Brücke hat das Passwort nicht angenommen. Es muss auf beiden Seiten derselbe Text sein.',
+  'ai.cc.notRunning': 'Unter dieser Adresse antwortet keine Brücke. Läuft sie, und kann dieser Server sie erreichen?',
+  'ai.cc.footer': 'Das nutzt nur dein eigenes Konto. Anthropic erlaubt nicht, dass ein Claude-Abo für andere Leute mitläuft, darum bleibt für alle anderen auf diesem Server der Anbieter oben.',
 }
 
 export default de

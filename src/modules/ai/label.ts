@@ -7,7 +7,7 @@ import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { processMealPhoto } from './image'
-import { AI_ERROR_STATUS, AiProviderError, visionProvider } from './providers'
+import { AI_ERROR_STATUS, AiProviderError, providerFor } from './providers'
 import { loadAiConfig } from './settings'
 import { timeoutFor } from './service'
 
@@ -104,7 +104,7 @@ export function labelToNutrients(raw: unknown): LabelReading | null {
 }
 
 export async function readLabel(db: Db, user: User, file: Buffer): Promise<LabelReading> {
-  const provider = visionProvider((await loadAiConfig(db)).cfg)
+  const provider = providerFor((await loadAiConfig(db)).cfg, user.id)
   if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo reading is not set up on this server. Type the values in instead.')
   if (provider.thirdParty && !user.settings.aiPhotoConsent) throw new HttpError(412, 'consent_required', 'This server sends photos to an external AI provider. Confirm in Settings first.')
   const jpeg = await processMealPhoto(file, config().MAX_UPLOAD_MB * 1048576)

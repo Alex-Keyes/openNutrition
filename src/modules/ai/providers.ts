@@ -81,6 +81,14 @@ export interface AiConfig {
   /** Claude: its own key and model, so a key for another service is never sent to Anthropic */
   anthropicApiKey: string
   anthropicModel: string
+  /**
+   * Claude Code on this server (scripts/claude-code-bridge.mjs), signed in with one person's own
+   * Claude plan. Only that person's photos go there: `claudeCodeUserId`. Everyone else on the
+   * server gets `provider`. Anthropic's terms do not allow one plan to serve other people.
+   */
+  claudeCodeUrl: string
+  claudeCodeSecret: string
+  claudeCodeUserId: string
   /** images leave this server; users must agree first */
   thirdParty: boolean
 }
@@ -98,6 +106,10 @@ export function envAiConfig(): AiConfig {
     model: c.OPENAI_COMPAT_MODEL ?? '',
     anthropicApiKey: c.ANTHROPIC_API_KEY ?? '',
     anthropicModel: c.ANTHROPIC_MODEL || ANTHROPIC_DEFAULT_MODEL,
+    // from the environment the bridge has no owner yet: the admin switches it on in the app
+    claudeCodeUrl: c.CLAUDE_CODE_BRIDGE_URL ?? '',
+    claudeCodeSecret: c.CLAUDE_CODE_BRIDGE_SECRET ?? '',
+    claudeCodeUserId: '',
     thirdParty: c.AI_PROVIDER === 'openai-compatible' || c.AI_PROVIDER === 'anthropic' ? true : c.AI_IS_THIRD_PARTY,
   }
 }
@@ -282,6 +294,79 @@ function anthropic(c: AiConfig): VisionProvider {
       return (await this.diagnose!(signal)) === null
     },
   }
+}
+
+const KINDS: AiErrorKind[] = ['unavailable', 'timeout', 'bad_response', 'auth', 'billing', 'rate_limit', 'overloaded', 'too_large', 'refused', 'model']
+
+/** A model that writes more than the app's limits allow is trimmed, not rejected. */
+function fit(v: unknown): unknown {
+  const cut = (x: unknown, n: number) => (typeof x === 'string' && x.length > n ? x.slice(0, n - 1).trimEnd() + '…' : x)
+  if (!v || typeof v !== 'object') return v
+  const a = v as { foods?: unknown; uncertainties?: unknown }
+  if (!Array.isArray(a.foods)) return v
+  return {
+    ...a,
+    foods: a.foods.slice(0, 12).map((f) => {
+      const x = f as Record<string, unknown>
+      return { ...x, name: cut(x.name, 120), label: cut(x.label, 120), searchTerms: Array.isArray(x.searchTerms) ? x.searchTerms.slice(0, 5).map((t) => cut(t, 80)) : x.searchTerms, portionDescription: cut(x.portionDescription, 160), notes: cut(x.notes, 300) }
+    }),
+    uncertainties: Array.isArray(a.uncertainties) ? a.uncertainties.slice(0, 10).map((u) => cut(u, 300)) : a.uncertainties,
+  }
+}
+
+/**
+ * Claude Code on this server, through the bridge beside it (scripts/claude-code-bridge.mjs). The
+ * bridge runs Anthropic's own `claude` program, signed in by the person who runs the server; this
+ * app never sees that login. Used for that one person only (providerFor).
+ */
+export function claudeCode(c: AiConfig): VisionProvider {
+  const base = c.claudeCodeUrl.replace(/\/+$/, '')
+  const headers = { authorization: `Bearer ${c.claudeCodeSecret}`, 'content-type': 'application/json' }
+  const fail = (data: unknown, status: number) => {
+    const d = data as { error?: string; message?: string } | null
+    const kind = KINDS.includes(d?.error as AiErrorKind) ? (d!.error as AiErrorKind) : status === 401 ? 'auth' : 'bad_response'
+    // a wrong secret is this server's setting, not the person's Claude login
+    return new AiProviderError(kind, status === 401 ? 'The Claude Code bridge did not accept the secret' : (d?.message ?? 'Claude Code could not analyse the photo'))
+  }
+  return {
+    id: 'claude-code',
+    model: 'Claude Code',
+    thirdParty: true,
+    async analyze(img, signal, locale = 'en', task) {
+      let res: Response
+      try {
+        res = await fetch(`${base}/analyze`, { method: 'POST', headers, signal, body: JSON.stringify({ image: img, prompt: task?.prompt ?? promptFor(locale), schema: task?.schema ?? analysisJsonSchema }) })
+      } catch {
+        if (signal.aborted) throw new AiProviderError('timeout', 'Claude Code did not answer in time')
+        throw new AiProviderError('unavailable', 'The Claude Code bridge on this server is not running')
+      }
+      const data = (await res.json().catch(() => null)) as { output?: unknown } | null
+      if (!res.ok || !data || data.output == null) throw fail(data, res.status)
+      return task ? data.output : fit(data.output)
+    },
+    async diagnose(signal) {
+      try {
+        const res = await fetch(`${base}/health`, { headers, signal })
+        if (res.status === 401) return 'auth'
+        const d = (await res.json().catch(() => null)) as { ok?: boolean } | null
+        return res.ok && d?.ok ? null : 'unavailable'
+      } catch {
+        return 'unavailable'
+      }
+    },
+    async ping(signal) {
+      return (await this.diagnose!(signal)) === null
+    },
+  }
+}
+
+/**
+ * The provider for this person: Claude Code when they are the one who signed it in on this
+ * server, otherwise the server's provider.
+ */
+export function providerFor(c: AiConfig, userId: string): VisionProvider | null {
+  if (c.claudeCodeUrl && c.claudeCodeSecret && c.claudeCodeUserId && c.claudeCodeUserId === userId) return claudeCode(c)
+  return visionProvider(c)
 }
 
 /** A fixed answer for tests and demos. Says it is a mock in its uncertainties. */

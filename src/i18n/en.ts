@@ -1499,6 +1499,18 @@ const en = {
   'local.boot.catalogue': 'Setting up your food database. This happens once and takes a moment.',
   'local.boot.opening': 'Opening your diary',
   'local.boot.failed': 'The app could not open its database. Close it fully and open it again.',
+  'ai.cc.title': 'Claude Code on this server',
+  'ai.cc.switch': 'Use my Claude plan for my photos',
+  'ai.cc.switchHint': 'Your photos go through Claude Code, which you signed in to on this server. No API key, nothing extra to pay.',
+  'ai.cc.other': 'Another admin has already connected their Claude plan. It works for their photos only.',
+  'ai.cc.address': 'Address of the bridge',
+  'ai.cc.secret': 'Secret',
+  'ai.cc.secretKept': 'Saved. Leave empty to keep it.',
+  'ai.cc.how': 'On the server: install Claude Code, run claude and sign in with /login, then start the bridge (scripts/claude-code-bridge.mjs) with a secret and paste the same secret here. The steps are in the docs.',
+  'ai.cc.ok': 'Works. Your photos now go through Claude Code.',
+  'ai.cc.badSecret': 'The bridge did not accept the secret. It must be the same text on both sides.',
+  'ai.cc.notRunning': 'The bridge does not answer at this address. Is it running, and can this server reach it?',
+  'ai.cc.footer': 'Only your own account uses this. Anthropic does not allow one person\'s Claude plan to serve other people, so everyone else on this server keeps the provider above.',
 } as const
 
 export type MessageKey = keyof typeof en

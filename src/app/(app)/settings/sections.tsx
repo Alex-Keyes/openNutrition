@@ -653,7 +653,7 @@ function PhotosPage() {
   )
 }
 
-type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'anthropic' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; anthropicModel: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; hasAnthropicKey: boolean; anthropicKeyHint: string | null; fromApp: boolean }
+type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'anthropic' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; anthropicModel: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; hasAnthropicKey: boolean; anthropicKeyHint: string | null; claudeCode: boolean; claudeCodeMine: boolean; claudeCodeUrl: string; hasClaudeCodeSecret: boolean; fromApp: boolean }
 /** Claude models that read photos, best first. The admin can type any other model id. */
 const CLAUDE_MODELS = [
   { id: 'claude-opus-5-5', label: 'Opus 5.5' },
@@ -671,7 +671,73 @@ function AiSetup({ onSaved }: { onSaved: () => void }) {
   const { t } = useApp()
   const r = useApi<AiCfg>('/api/v1/admin/ai')
   if (!r.data) return <div className="sect-b skeleton" style={{ height: 160 }} />
-  return <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />
+  return (
+    <>
+      <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />
+      {/* not in the on-phone app: there is no server to run Claude Code on */}
+      {!IS_LOCAL && <ClaudeCodeSetup key={'cc' + JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />}
+    </>
+  )
+}
+
+/**
+ * Claude Code on this server, signed in with the admin's own Claude plan: for the admin's own
+ * photos only. The save sends the other settings back unchanged.
+ */
+function ClaudeCodeSetup({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {
+  const [on, setOn] = useState(cur.claudeCode && cur.claudeCodeMine)
+  const [url, setUrl] = useState(cur.claudeCodeUrl || 'http://host.docker.internal:8788')
+  const [secret, setSecret] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<{ ok: boolean; code?: string } | null>(null)
+  const takenByOther = cur.claudeCode && !cur.claudeCodeMine
+  async function save(next: boolean) {
+    setBusy(true)
+    setResult(null)
+    try {
+      await api('/api/v1/admin/ai', {
+        method: 'PUT',
+        body: { provider: cur.provider === 'mock' ? 'none' : cur.provider, ollamaBaseUrl: cur.ollamaBaseUrl, ollamaModel: cur.ollamaModel, baseUrl: cur.baseUrl, model: cur.model, anthropicModel: cur.anthropicModel, thirdParty: cur.thirdParty, claudeCode: next, claudeCodeUrl: url.trim(), claudeCodeSecret: secret.trim() },
+      })
+      setSecret('')
+      if (next) setResult(await api<{ ok: boolean; code?: string }>('/api/v1/admin/ai/test?what=claude-code', { method: 'POST' }).catch(() => ({ ok: false })))
+      toast(t('common.saved'))
+      onSaved()
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="sect" id="claude-code">
+      <span className="sect-t">{t('ai.cc.title')}</span>
+      <div className="sect-b p-4">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <span className="text-[0.9375rem]">{t('ai.cc.switch')}<span className="block small muted">{t('ai.cc.switchHint')}</span></span>
+          <Switch checked={on} onChange={(v) => { setOn(v); if (!v && cur.claudeCode) void save(false) }} label={t('ai.cc.switch')} disabled={busy} />
+        </div>
+        {takenByOther && <p className="callout">{t('ai.cc.other')}</p>}
+        {on && (
+          <>
+            <label className="lbl" htmlFor="cc-url">{t('ai.cc.address')}</label>
+            <input id="cc-url" className="field on2 mb-3" inputMode="url" autoCapitalize="off" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <label className="lbl" htmlFor="cc-secret">{t('ai.cc.secret')}</label>
+            <input id="cc-secret" className="field on2 mb-1" type="password" autoComplete="off" autoCapitalize="off" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder={cur.hasClaudeCodeSecret ? t('ai.cc.secretKept') : ''} />
+            <p className="small muted mb-3">{t('ai.cc.how')}</p>
+            {result && (
+              <div className={'banner ' + (result.ok ? 'info' : 'bad')}>
+                <Icon name={result.ok ? 'checkCircle' : 'warning'} />
+                <span>{result.ok ? t('ai.cc.ok') : t(result.code === 'auth' ? 'ai.cc.badSecret' : 'ai.cc.notRunning')}</span>
+              </div>
+            )}
+            <button className="btn primary" disabled={busy || !url.trim() || (!secret.trim() && !cur.hasClaudeCodeSecret)} onClick={() => void save(true)}>{busy ? t('common.loading') : t('ai.saveTest')}</button>
+          </>
+        )}
+      </div>
+      <div className="sect-f">{t('ai.cc.footer')}</div>
+    </section>
+  )
 }
 
 function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {

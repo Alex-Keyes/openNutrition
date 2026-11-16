@@ -15,7 +15,7 @@ import type { User } from '@/server/session'
 import { addEntry, entryDto } from '../diary/service'
 import { foodDto, searchFoods, type Food } from '../foods/service'
 import { processMealPhoto } from './image'
-import { AI_ERROR_STATUS, AiProviderError, visionProvider } from './providers'
+import { AI_ERROR_STATUS, AiProviderError, providerFor } from './providers'
 import { loadAiConfig } from './settings'
 import { parseAnalysis, type AiCandidate } from './schema'
 
@@ -46,7 +46,7 @@ function photoDir(userId: string) {
 let pingCache: { at: number; ok: boolean; key: string } | null = null
 
 export async function aiStatus(db: Db, user: User) {
-  const p = visionProvider((await loadAiConfig(db)).cfg)
+  const p = providerFor((await loadAiConfig(db)).cfg, user.id)
   if (!p) return { enabled: false, available: false, provider: 'none', model: null, thirdParty: false, consentRequired: false, canConfigure: user.role === 'admin' }
   const key = p.id + p.model
   if (!pingCache || pingCache.key !== key || Date.now() - pingCache.at > 30_000) pingCache = { at: Date.now(), ok: await p.ping(AbortSignal.timeout(2500)), key }
@@ -133,7 +133,7 @@ function dedupe(foods: AiCandidate[]): AiCandidate[] {
  * polls `GET /api/v1/ai/analyses/{id}`, which shows status "pending" until then.
  */
 export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: { wait?: number; onLate?: (a: Analysis) => void } = {}) {
-  const provider = visionProvider((await loadAiConfig(db)).cfg)
+  const provider = providerFor((await loadAiConfig(db)).cfg, user.id)
   if (!provider) throw new HttpError(503, 'ai_disabled', 'Photo analysis is not set up on this server. Add the foods manually.')
   if (provider.thirdParty && !user.settings.aiPhotoConsent)
     throw new HttpError(412, 'consent_required', 'This server sends photos to an external AI provider. Confirm in Settings before using photo analysis.')

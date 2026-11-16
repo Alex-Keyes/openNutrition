@@ -1500,6 +1500,18 @@ const pt: Record<MessageKey, string> = {
   'local.boot.catalogue': 'A preparar a tua base de alimentos. Acontece uma vez e demora um momento.',
   'local.boot.opening': 'A abrir o teu diário',
   'local.boot.failed': 'A app não conseguiu abrir a base de dados. Fecha-a por completo e abre-a de novo.',
+  'ai.cc.title': 'Claude Code neste servidor',
+  'ai.cc.switch': 'Usar o meu plano Claude para as minhas fotos',
+  'ai.cc.switchHint': 'As tuas fotos passam pelo Claude Code, onde iniciaste sessão neste servidor. Sem chave de API, sem pagar mais nada.',
+  'ai.cc.other': 'Outro administrador já ligou o seu plano Claude. Só vale para as fotos dele.',
+  'ai.cc.address': 'Endereço da ponte',
+  'ai.cc.secret': 'Segredo',
+  'ai.cc.secretKept': 'Guardado. Deixa vazio para o manter.',
+  'ai.cc.how': 'No servidor: instala o Claude Code, corre claude e inicia sessão com /login, depois arranca a ponte (scripts/claude-code-bridge.mjs) com um segredo e cola o mesmo segredo aqui. Os passos estão na documentação.',
+  'ai.cc.ok': 'Funciona. As tuas fotos passam agora pelo Claude Code.',
+  'ai.cc.badSecret': 'A ponte não aceitou o segredo. Tem de ser o mesmo texto dos dois lados.',
+  'ai.cc.notRunning': 'Nenhuma ponte responde neste endereço. Está a correr, e este servidor consegue chegar a ela?',
+  'ai.cc.footer': 'Só a tua conta usa isto. A Anthropic não permite que um plano Claude sirva outras pessoas, por isso todas as outras contas deste servidor ficam com o fornecedor acima.',
 }
 
 export default pt

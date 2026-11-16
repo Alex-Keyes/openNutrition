@@ -1500,6 +1500,18 @@ const fr: Record<MessageKey, string> = {
   'local.boot.catalogue': 'Préparation de votre base d\'aliments. Cela n\'arrive qu\'une fois et prend un instant.',
   'local.boot.opening': 'Ouverture de votre journal',
   'local.boot.failed': 'L\'app n\'a pas pu ouvrir sa base de données. Fermez-la complètement et rouvrez-la.',
+  'ai.cc.title': 'Claude Code sur ce serveur',
+  'ai.cc.switch': 'Utiliser mon abonnement Claude pour mes photos',
+  'ai.cc.switchHint': 'Vos photos passent par Claude Code, auquel vous vous êtes connecté sur ce serveur. Pas de clé API, rien à payer en plus.',
+  'ai.cc.other': 'Un autre admin a déjà connecté son abonnement Claude. Il ne sert que pour ses photos.',
+  'ai.cc.address': 'Adresse du pont',
+  'ai.cc.secret': 'Secret',
+  'ai.cc.secretKept': 'Enregistré. Laissez vide pour le garder.',
+  'ai.cc.how': 'Sur le serveur : installez Claude Code, lancez claude et connectez-vous avec /login, puis démarrez le pont (scripts/claude-code-bridge.mjs) avec un secret et collez le même secret ici. Les étapes sont dans la documentation.',
+  'ai.cc.ok': 'Ça marche. Vos photos passent maintenant par Claude Code.',
+  'ai.cc.badSecret': 'Le pont n\'a pas accepté le secret. Il doit être identique des deux côtés.',
+  'ai.cc.notRunning': 'Aucun pont ne répond à cette adresse. Est-il lancé, et ce serveur peut-il le joindre ?',
+  'ai.cc.footer': 'Seul votre propre compte l\'utilise. Anthropic n\'autorise pas qu\'un abonnement Claude serve à d\'autres personnes : tous les autres comptes de ce serveur gardent le fournisseur ci-dessus.',
 }
 
 export default fr
