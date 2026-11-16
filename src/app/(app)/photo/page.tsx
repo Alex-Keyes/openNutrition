@@ -40,6 +40,7 @@ interface Analysis {
   model: string
   status: 'pending' | 'done' | 'failed' | 'confirmed' | 'discarded'
   error: string | null
+  errorCode?: string | null
   createdAt: string
   hasPhoto: boolean
   result: { isFood: boolean; uncertainties: string[]; candidates: Candidate[] } | null
@@ -106,7 +107,7 @@ export default function PhotoPage() {
   function apply(a: Analysis) {
     setPending(null)
     if (a.status === 'failed') {
-      setError(new ApiError(502, 'ai_failed', (a.error ?? '') + (a.error?.endsWith('.') ? '' : '.')))
+      setError(new ApiError(502, a.errorCode ?? 'ai_failed', (a.error ?? '') + (a.error?.endsWith('.') ? '' : '.')))
       return
     }
     if (a.status !== 'done' || !a.result) return

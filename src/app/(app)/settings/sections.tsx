@@ -8,6 +8,7 @@ import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
 import { ImportPage } from './ImportPage'
 import { Invites } from './Invites'
+import { UpdatesPage } from './Updates'
 import { LookPage, NotificationsPage, TodaySettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
@@ -38,6 +39,8 @@ export const PAGES = {
   data: { title: 'settings.data', icon: 'lock', tint: 'var(--blue)' },
   import: { title: 'import.title', icon: 'download', tint: 'var(--indigo)' },
   account: { title: 'settings.account', icon: 'person', tint: 'var(--grey)' },
+  // only reachable from the app section of the settings root (the Android app)
+  updates: { title: 'update.title', icon: 'download', tint: 'var(--blue)' },
 } as const satisfies Record<string, { title: MessageKey; icon: string; tint: string; parent?: string }>
 export type PageId = keyof typeof PAGES
 
@@ -69,6 +72,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <ImportPage />
     case 'account':
       return <AccountPage />
+    case 'updates':
+      return <UpdatesPage />
   }
 }
 
@@ -645,11 +650,16 @@ function PhotosPage() {
   )
 }
 
-type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; fromApp: boolean }
+type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'anthropic' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; anthropicModel: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; hasAnthropicKey: boolean; anthropicKeyHint: string | null; fromApp: boolean }
+/** Claude models that read photos, best first. The admin can type any other model id. */
+const CLAUDE_MODELS = [
+  { id: 'claude-opus-5-5', label: 'Opus 5.5' },
+  { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5' },
+  { id: 'claude-haiku-5-5', label: 'Haiku 5.5' },
+]
 const AI_PRESETS = [
   { id: 'openai', label: 'OpenAI', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' },
   { id: 'gemini', label: 'Google Gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.0-flash' },
-  { id: 'anthropic', label: 'Anthropic', baseUrl: 'https://api.anthropic.com/v1', model: 'claude-haiku-4-5' },
   { id: 'openrouter', label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1', model: 'openai/gpt-4o-mini' },
 ]
 
@@ -662,7 +672,9 @@ function AiSetup({ onSaved }: { onSaved: () => void }) {
 }
 
 function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {
-  const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible'>(cur.provider === 'mock' ? 'none' : cur.provider)
+  const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible' | 'anthropic'>(cur.provider === 'mock' ? 'none' : cur.provider)
+  const [anthropicModel, setAnthropicModel] = useState(cur.anthropicModel || CLAUDE_MODELS[0].id)
+  const [anthropicApiKey, setAnthropicApiKey] = useState('')
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState(cur.ollamaBaseUrl || 'http://ollama:11434')
   const [ollamaModel, setOllamaModel] = useState(cur.ollamaModel || 'gemma3:4b')
   // the address the model list was fetched for: updated when the field loses focus
@@ -686,7 +698,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   const [apiKey, setApiKey] = useState('')
   const [remoteOllama, setRemoteOllama] = useState(cur.provider === 'ollama' && cur.thirdParty)
   const [busy, setBusy] = useState<string | null>(null)
-  const [result, setResult] = useState<{ ok: boolean; message?: string } | null>(null)
+  const [result, setResult] = useState<{ ok: boolean; message?: string; code?: string } | null>(null)
   const run = async (what: string, fn: () => Promise<void>) => {
     setBusy(what)
     try {
@@ -699,9 +711,10 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
   }
   const save = () =>
     run('save', async () => {
-      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, thirdParty: provider === 'openai-compatible' || (provider === 'ollama' && remoteOllama) } })
+      await api('/api/v1/admin/ai', { method: 'PUT', body: { provider, ollamaBaseUrl, ollamaModel, baseUrl, model, apiKey, anthropicApiKey, anthropicModel, thirdParty: provider === 'openai-compatible' || provider === 'anthropic' || (provider === 'ollama' && remoteOllama) } })
       setApiKey('')
-      const test = await api<{ ok: boolean; message?: string }>('/api/v1/admin/ai/test', { method: 'POST' }).catch(() => null)
+      setAnthropicApiKey('')
+      const test = await api<{ ok: boolean; message?: string; code?: string }>('/api/v1/admin/ai/test', { method: 'POST' }).catch(() => null)
       setResult(provider === 'none' ? null : test)
       toast(t('common.saved'))
       onSaved()
@@ -711,7 +724,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
       <span className="sect-t">{t('ai.setup')}</span>
       <div className="sect-b p-4">
         <div className="mb-3">
-          <Segmented value={provider} onChange={setProvider} options={[{ value: 'none', label: t('ai.off') }, { value: 'ollama', label: 'Ollama' }, { value: 'openai-compatible', label: t('ai.online') }]} />
+          <Segmented value={provider} onChange={setProvider} options={[{ value: 'none', label: t('ai.off') }, { value: 'ollama', label: 'Ollama' }, { value: 'anthropic', label: 'Claude' }, { value: 'openai-compatible', label: t('ai.online') }]} />
         </div>
         {provider === 'ollama' && (
           <>
@@ -740,6 +753,22 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
             </div>
           </>
         )}
+        {provider === 'anthropic' && (
+          <>
+            <p className="small muted mb-3">{t('ai.claudeHint')}</p>
+            <label className="lbl" htmlFor="ai-ckey">{t('ai.key')}</label>
+            <input id="ai-ckey" className="field on2 mb-1" type="password" autoComplete="off" autoCapitalize="off" value={anthropicApiKey} onChange={(e) => setAnthropicApiKey(e.target.value)} placeholder={cur.hasAnthropicKey ? t('ai.keyKept', { hint: cur.anthropicKeyHint ?? '' }) : 'sk-ant-…'} />
+            <p className="small muted mb-3">{t('ai.claudeKeyHint')} <a className="text-acc-ink" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">console.anthropic.com</a></p>
+            <label className="lbl" htmlFor="ai-cmodel">{t('ai.model')}</label>
+            <div className="chips mb-2">
+              {CLAUDE_MODELS.map((m) => (
+                <button key={m.id} className={'chip' + (anthropicModel === m.id ? ' on' : '')} onClick={() => setAnthropicModel(m.id)}>{m.label}</button>
+              ))}
+            </div>
+            <input id="ai-cmodel" className="field on2 mb-1" autoCapitalize="off" value={anthropicModel} onChange={(e) => setAnthropicModel(e.target.value)} />
+            <p className="small muted mb-3">{t('ai.claudeModelHint')}</p>
+          </>
+        )}
         {provider === 'openai-compatible' && (
           <>
             <div className="chips mb-3">
@@ -759,7 +788,7 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
         {result && (
           <div className={'banner ' + (result.ok ? 'info' : 'bad')}>
             <Icon name={result.ok ? 'checkCircle' : 'warning'} />
-            <span>{result.ok ? t('ai.testOk') : (result.message ?? t('ai.testFailed'))}</span>
+            <span>{result.ok ? t('ai.testOk') : result.code ? t(`error.ai.${result.code}` as MessageKey) : (result.message ?? t('ai.testFailed'))}</span>
           </div>
         )}
         <button className="btn primary mb-2" disabled={busy !== null} onClick={save}>{busy === 'save' ? t('common.loading') : t('ai.saveTest')}</button>

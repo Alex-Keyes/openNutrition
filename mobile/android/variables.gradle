@@ -18,4 +18,5 @@ ext {
     androidxCameraVersion = '1.5.2'
     mlkitBarcodeScanningVersion = '17.3.0'
     listenableFutureVersion = '1.0'
+    androidxWorkVersion = '2.11.2'
 }

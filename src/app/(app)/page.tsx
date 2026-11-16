@@ -16,6 +16,7 @@ import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { PlanDaySheet } from '@/components/PlanDaySheet'
 import { DayNote } from '@/components/DayNote'
 import { WhatsNew } from '@/components/WhatsNew'
+import { UpdateCard } from '@/components/UpdateCard'
 import { mondayOf, weekBalance } from '@/lib/weekBalance'
 import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
@@ -215,6 +216,7 @@ export default function TodayPage() {
         </section>
 
         {date === today && <GettingStarted />}
+        {date === today && <UpdateCard />}
         {date === today && <WhatsNew />}
       </>
     ),

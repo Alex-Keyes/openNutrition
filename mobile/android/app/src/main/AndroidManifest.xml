@@ -71,6 +71,10 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
+    <!-- Updates from inside the app (Settings, Updates): the app downloads its own newer APK from
+         the project site and hands it to Android's installer, after the person allowed it once. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- Since Android 11 an app only sees other apps it names. Capacitor asks whether a camera app
          exists before it offers "take a photo" for <input type="file" capture>; without this it
          finds none and only shows the photo picker. -->

@@ -28,6 +28,7 @@
     "import:swiss-names": "tsx scripts/import/swiss-names.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.8.0",
     "@electric-sql/pglite": "^0.5.8",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.3",

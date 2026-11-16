@@ -4,8 +4,13 @@
 //  - ollama:            local/self-hosted Ollama with a vision model (default, free)
 //  - openai-compatible: any /chat/completions endpoint that accepts image_url parts
 //                       (vLLM, LM Studio, llama.cpp server, or a hosted API you choose)
+//  - anthropic:         Claude through Anthropic's API, with an API key from console.anthropic.com
+//                       (never a Claude.ai subscription login: Anthropic does not allow those in
+//                       other apps)
 //  - mock:              deterministic answer for tests and demos; never use in production
 
+import Anthropic from '@anthropic-ai/sdk'
+import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema'
 import { config } from '@/server/config'
 import { analysisJsonSchema, promptFor } from './schema'
 
@@ -17,6 +22,8 @@ export interface VisionProvider {
   /** a meal photo by default; `task` asks something else of the same model (a nutrition label) */
   analyze(jpegBase64: string, signal: AbortSignal, locale?: string, task?: VisionTask): Promise<unknown>
   ping(signal: AbortSignal): Promise<boolean>
+  /** Like ping, but says what is wrong (a bad key, no credit, an unknown model). */
+  diagnose?(signal: AbortSignal): Promise<AiErrorKind | null>
 }
 
 export interface VisionTask {
@@ -25,9 +32,19 @@ export interface VisionTask {
   schema: object
 }
 
+/**
+ * Why an analysis failed, in words the app can translate (error.ai.* in the language files):
+ * unavailable (not reachable), timeout, bad_response (an answer nobody can use), auth (the key is
+ * wrong or was revoked), billing (no credit left), rate_limit, overloaded (the provider is busy or
+ * down), too_large (the photo), refused (the model declined), model (no such model for this key).
+ */
+export type AiErrorKind = 'unavailable' | 'timeout' | 'bad_response' | 'auth' | 'billing' | 'rate_limit' | 'overloaded' | 'too_large' | 'refused' | 'model'
+
+export const AI_ERROR_STATUS: Record<AiErrorKind, number> = { unavailable: 503, timeout: 504, bad_response: 502, auth: 502, billing: 502, rate_limit: 503, overloaded: 503, too_large: 413, refused: 422, model: 502 }
+
 export class AiProviderError extends Error {
   constructor(
-    public kind: 'unavailable' | 'timeout' | 'bad_response',
+    public kind: AiErrorKind,
     message: string,
   ) {
     super(message)
@@ -55,15 +72,20 @@ async function post(url: string, body: unknown, signal: AbortSignal, headers: Re
 
 /** Where photos go. From the environment, or set by the admin in the app (which then wins). */
 export interface AiConfig {
-  provider: 'none' | 'ollama' | 'openai-compatible' | 'mock'
+  provider: 'none' | 'ollama' | 'openai-compatible' | 'anthropic' | 'mock'
   ollamaBaseUrl: string
   ollamaModel: string
   baseUrl: string
   apiKey: string
   model: string
+  /** Claude: its own key and model, so a key for another service is never sent to Anthropic */
+  anthropicApiKey: string
+  anthropicModel: string
   /** images leave this server; users must agree first */
   thirdParty: boolean
 }
+
+export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-5'
 
 export function envAiConfig(): AiConfig {
   const c = config()
@@ -74,7 +96,9 @@ export function envAiConfig(): AiConfig {
     baseUrl: c.OPENAI_COMPAT_BASE_URL ?? '',
     apiKey: c.OPENAI_COMPAT_API_KEY ?? '',
     model: c.OPENAI_COMPAT_MODEL ?? '',
-    thirdParty: c.AI_PROVIDER === 'openai-compatible' ? true : c.AI_IS_THIRD_PARTY,
+    anthropicApiKey: c.ANTHROPIC_API_KEY ?? '',
+    anthropicModel: c.ANTHROPIC_MODEL || ANTHROPIC_DEFAULT_MODEL,
+    thirdParty: c.AI_PROVIDER === 'openai-compatible' || c.AI_PROVIDER === 'anthropic' ? true : c.AI_IS_THIRD_PARTY,
   }
 }
 
@@ -180,6 +204,86 @@ function openaiCompatible(c: AiConfig): VisionProvider {
   }
 }
 
+/** What went wrong with a call to Anthropic, as one of our kinds. Most specific class first. */
+export function anthropicError(e: unknown, signal?: AbortSignal): AiProviderError {
+  if (e instanceof AiProviderError) return e
+  if (e instanceof Anthropic.APIUserAbortError || signal?.aborted) return new AiProviderError('timeout', 'Claude did not answer in time')
+  if (e instanceof Anthropic.APIConnectionTimeoutError) return new AiProviderError('timeout', 'Claude did not answer in time')
+  if (e instanceof Anthropic.APIConnectionError) return new AiProviderError('unavailable', 'Anthropic could not be reached')
+  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return new AiProviderError('auth', 'Anthropic did not accept the API key')
+  if (e instanceof Anthropic.NotFoundError) return new AiProviderError('model', 'Anthropic does not know this model for this key')
+  if (e instanceof Anthropic.RateLimitError) return new AiProviderError('rate_limit', 'Anthropic is limiting requests for this key right now')
+  if (e instanceof Anthropic.APIError) {
+    if (e.status === 402) return new AiProviderError('billing', 'The Anthropic account has no credit left')
+    if (e.status === 413) return new AiProviderError('too_large', 'The photo is too large for Claude')
+    if (e.type === 'timeout_error') return new AiProviderError('timeout', 'Claude did not answer in time')
+    if (e.type === 'overloaded_error' || (e.status ?? 0) >= 500) return new AiProviderError('overloaded', 'Anthropic is busy right now')
+    return new AiProviderError('bad_response', `Anthropic refused the request (HTTP ${e.status ?? '?'})`)
+  }
+  // not from the network (the SDK wraps those): an answer that could not be read, cut off or not JSON
+  return new AiProviderError('bad_response', 'Claude returned an answer that could not be read')
+}
+
+/**
+ * Claude with an API key. The answer is constrained to the JSON schema (structured outputs), so
+ * what comes back is the shape the app asked for or an error, never prose around it.
+ */
+function anthropic(c: AiConfig): VisionProvider {
+  const model = c.anthropicModel || ANTHROPIC_DEFAULT_MODEL
+  // dangerouslyAllowBrowser: the on-phone build runs this in the app's own web view, with the key
+  // the person typed in on that phone. On a server the option changes nothing.
+  const client = () => new Anthropic({ apiKey: c.anthropicApiKey, maxRetries: 2, dangerouslyAllowBrowser: true })
+  return {
+    id: 'anthropic',
+    model,
+    thirdParty: true,
+    async analyze(img, signal, locale = 'en', task) {
+      if (!c.anthropicApiKey) throw new AiProviderError('auth', 'No Anthropic API key is set')
+      try {
+        const res = await client().messages.parse(
+          {
+            model,
+            max_tokens: 16000,
+            // naming what is on a plate is a short job: a quick answer matters more than long thought
+            output_config: { effort: 'low', format: jsonSchemaOutputFormat((task?.schema ?? analysisJsonSchema) as Parameters<typeof jsonSchemaOutputFormat>[0]) },
+            messages: [
+              {
+                role: 'user',
+                content: [
+                  { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } },
+                  { type: 'text', text: task?.prompt ?? promptFor(locale) },
+                ],
+              },
+            ],
+          },
+          { signal },
+        )
+        if (res.stop_reason === 'refusal') throw new AiProviderError('refused', 'Claude declined to look at this photo')
+        if (res.stop_reason === 'max_tokens') throw new AiProviderError('bad_response', 'Claude ran out of room before it finished')
+        if (res.parsed_output != null) return res.parsed_output
+        const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
+        if (!text) throw new AiProviderError('bad_response', 'Claude returned no answer')
+        return text
+      } catch (e) {
+        throw anthropicError(e, signal)
+      }
+    },
+    async diagnose(signal) {
+      if (!c.anthropicApiKey) return 'auth'
+      try {
+        // asks nothing of the model and costs nothing: is the key good, and does it see this model?
+        await client().models.retrieve(model, {}, { signal })
+        return null
+      } catch (e) {
+        return anthropicError(e, signal).kind
+      }
+    },
+    async ping(signal) {
+      return (await this.diagnose!(signal)) === null
+    },
+  }
+}
+
 /** A fixed answer for tests and demos. Says it is a mock in its uncertainties. */
 function mock(): VisionProvider {
   return {
@@ -210,6 +314,8 @@ export function visionProvider(c: AiConfig = envAiConfig()): VisionProvider | nu
       return ollama(c)
     case 'openai-compatible':
       return openaiCompatible(c)
+    case 'anthropic':
+      return anthropic(c)
     case 'mock':
       return mock()
     default:

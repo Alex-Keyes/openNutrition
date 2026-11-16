@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { appConfig } from '@/db/schema'
-import { envAiConfig, visionProvider, type AiConfig } from './providers'
+import { envAiConfig, visionProvider, type AiConfig, type AiErrorKind } from './providers'
 
 // only the stored row is cached; the environment is read fresh, so a config change applies at once
 let cache: { at: number; db: Db; saved: Partial<AiConfig> | undefined } | null = null
@@ -20,7 +20,7 @@ export async function loadAiConfig(db: Db): Promise<{ cfg: AiConfig; fromApp: bo
 }
 
 export const aiConfigSchema = z.object({
-  provider: z.enum(['none', 'ollama', 'openai-compatible']),
+  provider: z.enum(['none', 'ollama', 'openai-compatible', 'anthropic']),
   ollamaBaseUrl: z.string().trim().max(300).default(''),
   ollamaModel: z.string().trim().max(120).default(''),
   baseUrl: z.string().trim().max(300).default(''),
@@ -28,15 +28,27 @@ export const aiConfigSchema = z.object({
   apiKey: z.string().trim().max(400).default(''),
   clearKey: z.boolean().default(false),
   model: z.string().trim().max(120).default(''),
+  /** empty keeps the stored key; `clearAnthropicKey` removes it */
+  anthropicApiKey: z.string().trim().max(400).default(''),
+  clearAnthropicKey: z.boolean().default(false),
+  anthropicModel: z.string().trim().max(120).default(''),
   thirdParty: z.boolean().default(true),
 })
 
 export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>) {
   const { cfg } = await loadAiConfig(db)
-  const { clearKey, ...rest } = input
+  const { clearKey, clearAnthropicKey, ...rest } = input
   // a stored key is only kept for the same address: it never goes to a host it was not made for
   const keep = !clearKey && (rest.baseUrl || cfg.baseUrl) === cfg.baseUrl
-  const value: AiConfig = { ...cfg, ...rest, apiKey: rest.apiKey || (keep ? cfg.apiKey : '') }
+  const value: AiConfig = {
+    ...cfg,
+    ...rest,
+    apiKey: rest.apiKey || (keep ? cfg.apiKey : ''),
+    anthropicApiKey: rest.anthropicApiKey || (clearAnthropicKey ? '' : cfg.anthropicApiKey),
+    anthropicModel: rest.anthropicModel || cfg.anthropicModel,
+    // Anthropic is always someone else's computer
+    thirdParty: rest.provider === 'anthropic' ? true : rest.thirdParty,
+  }
   await db.insert(appConfig).values({ key: 'ai', value }).onConflictDoUpdate({ target: appConfig.key, set: { value, updatedAt: new Date() } })
   cache = null
   return publicAiConfig(db)
@@ -51,15 +63,27 @@ export async function resetAiConfig(db: Db) {
 
 export async function publicAiConfig(db: Db) {
   const { cfg, fromApp } = await loadAiConfig(db)
-  const { apiKey, ...rest } = cfg
-  return { ...rest, hasKey: !!apiKey, keyHint: apiKey ? '…' + apiKey.slice(-4) : null, fromApp }
+  const { apiKey, anthropicApiKey, ...rest } = cfg
+  return {
+    ...rest,
+    hasKey: !!apiKey,
+    keyHint: apiKey ? '…' + apiKey.slice(-4) : null,
+    hasAnthropicKey: !!anthropicApiKey,
+    anthropicKeyHint: anthropicApiKey ? '…' + anthropicApiKey.slice(-4) : null,
+    fromApp,
+  }
 }
 
 /** Can the configured provider be reached with the configured model? */
-export async function testAiConfig(db: Db): Promise<{ ok: boolean; message?: string }> {
+export async function testAiConfig(db: Db): Promise<{ ok: boolean; message?: string; code?: AiErrorKind }> {
   const { cfg } = await loadAiConfig(db)
   const p = visionProvider(cfg)
   if (!p) return { ok: false, message: 'No provider chosen' }
+  if (p.diagnose) {
+    // a provider that can say what is wrong: the page turns the code into a sentence
+    const code = await p.diagnose(AbortSignal.timeout(10_000))
+    return code ? { ok: false, code } : { ok: true }
+  }
   const ok = await p.ping(AbortSignal.timeout(6000))
   return ok ? { ok } : { ok, message: cfg.provider === 'ollama' ? `Ollama did not answer at ${cfg.ollamaBaseUrl}, or the model ${cfg.ollamaModel} is not pulled` : 'The provider did not accept the address or key' }
 }

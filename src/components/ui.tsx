@@ -347,7 +347,9 @@ export function Empty({ icon = 'leaf', title, children, action }: { icon?: strin
   )
 }
 
-type ErrT = (k: 'common.offline' | 'common.error' | 'common.retry' | 'error.provider' | 'error.rateLimited' | 'error.notFound' | 'error.invalid' | 'error.ai') => string
+type AiErr = 'unavailable' | 'timeout' | 'bad_response' | 'auth' | 'billing' | 'rate_limit' | 'overloaded' | 'too_large' | 'refused' | 'model'
+const AI_ERRS: AiErr[] = ['unavailable', 'timeout', 'bad_response', 'auth', 'billing', 'rate_limit', 'overloaded', 'too_large', 'refused', 'model']
+type ErrT = (k: 'common.offline' | 'common.error' | 'common.retry' | 'error.provider' | 'error.rateLimited' | 'error.notFound' | 'error.invalid' | 'error.ai' | `error.ai.${AiErr}`) => string
 
 /**
  * A message people can read: server texts are English and technical ("Open Food Facts answered
@@ -358,6 +360,9 @@ export function errorText(e: unknown, t: ErrT, locale?: string): string {
   // our own client-side errors already carry a message in the user's language
   if (!(e instanceof ApiError)) return e instanceof Error && e.name === 'Error' && e.message ? e.message : t('common.error')
   if (e.offline) return t('common.offline')
+  // photo analysis says what went wrong (a bad key, no credit, a busy provider), not just "failed"
+  const ai = e.code.startsWith('ai_') ? (e.code.slice(3) as AiErr) : null
+  if (ai && AI_ERRS.includes(ai)) return t(`error.ai.${ai}`)
   if (e.status === 429 || e.code.endsWith('rate_limited')) return t('error.rateLimited')
   if (e.code.startsWith('provider_') || e.code === 'opengym_unreachable' || e.code.startsWith('off_') || e.code === 'upstream') return t('error.provider')
   if (e.code.startsWith('ai_')) return t('error.ai')

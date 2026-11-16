@@ -7,7 +7,7 @@ import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { processMealPhoto } from './image'
-import { AiProviderError, visionProvider } from './providers'
+import { AI_ERROR_STATUS, AiProviderError, visionProvider } from './providers'
 import { loadAiConfig } from './settings'
 import { timeoutFor } from './service'
 
@@ -115,6 +115,6 @@ export async function readLabel(db: Db, user: User, file: Buffer): Promise<Label
   } catch (e) {
     if (e instanceof HttpError) throw e
     const err = e as AiProviderError
-    throw new HttpError(err.kind === 'timeout' ? 504 : err.kind === 'unavailable' ? 503 : 502, `ai_${err.kind ?? 'bad_response'}`, `${err.message}. You can still type the values in.`)
+    throw new HttpError(AI_ERROR_STATUS[err.kind] ?? 502, `ai_${err.kind ?? 'bad_response'}`, `${err.message}. You can still type the values in.`)
   }
 }

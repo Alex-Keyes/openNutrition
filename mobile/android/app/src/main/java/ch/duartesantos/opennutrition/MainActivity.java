@@ -23,6 +23,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(OnServerPlugin.class);
         registerPlugin(OnScanPlugin.class);
+        registerPlugin(OnUpdatePlugin.class);
         super.onCreate(savedInstanceState);
         if (bridge == null) return;
 
@@ -33,6 +34,9 @@ public class MainActivity extends BridgeActivity {
         if (remoteBridge != null && saved != null) remoteBridge.allow(saved);
 
         bridge.setWebViewClient(new OnWebViewClient(bridge));
+
+        // a look at the project site twice a day: one notification when a newer build is out
+        Updates.schedule(this);
 
         // Back (the button or the gesture) goes back in the web view's history, and leaves the app
         // where there is nothing to go back to. The offline screen sits on top of the page that
@@ -50,6 +54,13 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        // the page asks OnUpdate.opened() whether it was the update notification
+        setIntent(intent);
     }
 
     RemoteBridge remoteBridge() {

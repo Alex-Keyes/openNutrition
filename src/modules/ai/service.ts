@@ -15,7 +15,7 @@ import type { User } from '@/server/session'
 import { addEntry, entryDto } from '../diary/service'
 import { foodDto, searchFoods, type Food } from '../foods/service'
 import { processMealPhoto } from './image'
-import { AiProviderError, visionProvider } from './providers'
+import { AI_ERROR_STATUS, AiProviderError, visionProvider } from './providers'
 import { loadAiConfig } from './settings'
 import { parseAnalysis, type AiCandidate } from './schema'
 
@@ -162,9 +162,11 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: {
       parsed = parseAnalysis(await provider.analyze(jpeg.toString('base64'), signal, user.locale))
     } catch (e) {
       const message = e instanceof AiProviderError ? e.message : (e as Error).message
-      const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: message.slice(0, 500) }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()
-      const status = e instanceof AiProviderError ? (e.kind === 'timeout' ? 504 : e.kind === 'unavailable' ? 503 : 502) : 502
-      return { row, error: new HttpError(status, e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response', message + '. You can still add the foods manually.', { analysisId: id }) }
+      const code = e instanceof AiProviderError ? `ai_${e.kind}` : 'ai_bad_response'
+      // the code goes in front of the stored text, so a later poll can still say what happened
+      const [row] = await db.update(aiAnalyses).set({ status: 'failed', error: `[${code}] ${message}`.slice(0, 500) }).where(and(eq(aiAnalyses.id, id), eq(aiAnalyses.status, 'pending'))).returning()
+      const status = e instanceof AiProviderError ? AI_ERROR_STATUS[e.kind] : 502
+      return { row, error: new HttpError(status, code, message + '. You can still add the foods manually.', { analysisId: id }) }
     }
     const candidates: CandidateWithMatches[] = []
     try {
@@ -194,8 +196,10 @@ export async function analyzeMealPhoto(db: Db, user: User, file: Buffer, opts: {
 }
 
 export function analysisDto(a: Analysis) {
-  const { userId: _u, imagePath, ...rest } = a
-  return { ...rest, hasPhoto: !!imagePath }
+  const { userId: _u, imagePath, error, ...rest } = a
+  // a failed analysis stores "[ai_auth] text": the code for the app's own words, the text for logs
+  const m = /^\[(ai_[a-z_]+)\] (.*)$/s.exec(error ?? '')
+  return { ...rest, error: m ? m[2] : error, errorCode: m ? m[1] : null, hasPhoto: !!imagePath }
 }
 
 export async function getAnalysis(db: Db, userId: string, id: string): Promise<Analysis> {

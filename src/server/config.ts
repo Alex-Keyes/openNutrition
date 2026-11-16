@@ -48,7 +48,10 @@ const schema = z.object({
   COMMERCIAL_BARCODE_PROVIDER: z.string().optional(),
   COMMERCIAL_BARCODE_API_KEY: z.string().optional(),
 
-  AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'mock']).default('none'),
+  AI_PROVIDER: z.enum(['none', 'ollama', 'openai-compatible', 'anthropic', 'mock']).default('none'),
+  /** Claude through Anthropic's API: a key from console.anthropic.com (not a Claude.ai login) */
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().optional(),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434'),
   OLLAMA_MODEL: z.string().default('gemma3:4b'),
   OPENAI_COMPAT_BASE_URL: z.string().optional(),

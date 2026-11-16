@@ -6,6 +6,8 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Row, Section, Switch, toast } from '@/components/ui'
 import { appInfo, openServerPicker, useHasPlugin } from '@/lib/client/native'
+import { checkUpdate, type UpdateState } from '@/lib/client/appUpdate'
+import { SettingsLink } from './sections'
 import { appleHealthEnabled, disableAppleHealth, enableAppleHealth } from '@/lib/client/appleHealth'
 
 const noSubscribe = () => () => {}
@@ -14,6 +16,8 @@ export function IphoneSection() {
   const { t } = useApp()
   const inApp = useHasPlugin('OnServer')
   const health = useHasPlugin('OnHealth')
+  const updates = useHasPlugin('OnUpdate')
+  const [update, setUpdate] = useState<UpdateState | null>(null)
   const [info, setInfo] = useState<{ url: string | null; version: string; build: string } | null>(null)
   const savedOn = useSyncExternalStore(noSubscribe, appleHealthEnabled, () => false)
   const [healthOn, setHealthOn] = useState<boolean | null>(null)
@@ -21,6 +25,9 @@ export function IphoneSection() {
   useEffect(() => {
     if (inApp) appInfo().then(setInfo, () => {})
   }, [inApp])
+  useEffect(() => {
+    if (updates) checkUpdate().then(setUpdate, () => {})
+  }, [updates])
   if (!inApp) return null
   const on = healthOn ?? savedOn
 
@@ -46,9 +53,10 @@ export function IphoneSection() {
 
   const host = info?.url ? info.url.replace(/^https?:\/\//, '') : '…'
   return (
-    <Section title={t('iphone.section')} footer={health ? t('iphone.healthHint') : undefined}>
+    <Section title={t(updates ? 'update.appSection' : 'iphone.section')} footer={health ? t('iphone.healthHint') : undefined}>
       <Row icon="globe" tint="var(--blue)" title={t('iphone.server')} value={host} subtitle={info?.version ? t('iphone.version', { v: `${info.version} (${info.build})` }) : undefined} />
       <Row icon="phone" tint="var(--grey)" title={t('iphone.changeServer')} chevron onClick={() => void openServerPicker()} />
+      {updates && <SettingsLink id="updates" value={update?.available && update.latest ? <span className="text-acc-ink">{t('update.availableShort', { v: update.latest.version })}</span> : undefined} />}
       {health && (
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--pink, #ff375f)' } as React.CSSProperties}><Icon name="heart" /></span>
