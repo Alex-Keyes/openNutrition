@@ -2,7 +2,7 @@
 // route handlers a real server uses (src/app/api), over a database in IndexedDB.
 import './shims/globals'
 import { ROUTES } from './routes.gen'
-import { getDb, onBootStep } from './shims/db'
+import { backup, getDb, onBootStep, restore } from './shims/db'
 import type { FromWorker, LocalRequest, LocalResponse, ToWorker } from './protocol'
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response> | Response
@@ -31,8 +31,30 @@ const json = (status: number, code: string, message: string) => new Response(JSO
 
 const running = new Map<number, AbortController>()
 
+/** Two answers only the phone has: the whole database as a file, and taking one back. */
+async function phoneOnly(r: LocalRequest, url: URL): Promise<Response | null> {
+  if (url.pathname === '/api/local/backup' && r.method === 'GET') {
+    const file = await backup()
+    const day = new Date().toISOString().slice(0, 10)
+    return new Response(file, { headers: { 'content-type': 'application/gzip', 'content-disposition': `attachment; filename="opennutrition-backup-${day}.tar.gz"` } })
+  }
+  if (url.pathname === '/api/local/restore' && r.method === 'POST') {
+    if (!r.body || r.body.byteLength < 1000) return json(400, 'not_a_backup', 'That file is not an openNutrition backup')
+    try {
+      await restore(new Blob([r.body]))
+    } catch (e) {
+      if ((e as Error).message === 'not_a_backup') return json(400, 'not_a_backup', 'That file is not an openNutrition backup')
+      throw e
+    }
+    return new Response(JSON.stringify({ ok: true }), { headers: { 'content-type': 'application/json; charset=utf-8' } })
+  }
+  return null
+}
+
 async function handle(r: LocalRequest): Promise<Response> {
   const url = new URL(r.url, self.location.origin)
+  const own = await phoneOnly(r, url)
+  if (own) return own
   const hit = table.find((t) => t.re.test(url.pathname))
   if (!hit) return json(404, 'not_found', 'No such route')
   const m = hit.re.exec(url.pathname)!

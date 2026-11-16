@@ -60,6 +60,25 @@ async function migrate(db: Db) {
   await d.dialect.migrate(migrations, d.session, {})
 }
 
+let current: PGlite | null = null
+
+async function open(loadDataDir?: Blob): Promise<DbHandle> {
+  const client = new PGlite({ dataDir: DATA_DIR, extensions: { pg_trgm }, ...(loadDataDir ? { loadDataDir } : {}) })
+  await client.waitReady
+  current = client
+  const db = drizzle(client, { schema }) as unknown as Db
+  onStep('migrating')
+  await migrate(db)
+  onStep('ready')
+  return {
+    db,
+    close: async () => {
+      if (current === client) current = null
+      await client.close()
+    },
+  }
+}
+
 export async function createDb(): Promise<DbHandle> {
   onStep('opening')
   const fresh = !(await exists())
@@ -68,16 +87,63 @@ export async function createDb(): Promise<DbHandle> {
     onStep('catalogue')
     loadDataDir = (await seed()) ?? undefined
   }
-  const client = new PGlite({ dataDir: DATA_DIR, extensions: { pg_trgm }, ...(loadDataDir ? { loadDataDir } : {}) })
-  await client.waitReady
-  const db = drizzle(client, { schema }) as unknown as Db
-  onStep('migrating')
-  await migrate(db)
-  onStep('ready')
-  return { db, close: () => client.close() }
+  return open(loadDataDir)
 }
 
 const g = globalThis as unknown as { __onDb?: Promise<DbHandle> }
+
+/** Everything on this phone as one file: the database's data directory, packed. */
+export async function backup(): Promise<Blob> {
+  await getDb()
+  if (!current) throw new Error('the database is not open')
+  await current.exec('CHECKPOINT')
+  return current.dumpDataDir('gzip')
+}
+
+function deleteDatabases(): Promise<void[]> {
+  return indexedDB.databases().then((all) =>
+    Promise.all(
+      all
+        .filter((d) => d.name?.includes(NAME) && !d.name.includes('files'))
+        .map(
+          (d) =>
+            new Promise<void>((resolve, reject) => {
+              const req = indexedDB.deleteDatabase(d.name!)
+              req.onsuccess = () => resolve()
+              req.onerror = () => reject(req.error)
+              req.onblocked = () => reject(new Error('the database is still in use'))
+            }),
+        ),
+    ),
+  )
+}
+
+/**
+ * Replace what is on this phone with a backup. The file is opened in memory first: only a
+ * database that starts and has openNutrition's tables in it may replace the real one.
+ */
+export async function restore(file: Blob): Promise<void> {
+  let probe: PGlite | null = null
+  try {
+    probe = new PGlite({ extensions: { pg_trgm }, loadDataDir: file })
+    await probe.waitReady
+    await probe.query('select 1 from users limit 1')
+    await probe.query('select 1 from diary_entries limit 1')
+  } catch {
+    throw new Error('not_a_backup')
+  } finally {
+    await probe?.close().catch(() => {})
+  }
+  const old = g.__onDb
+  g.__onDb = undefined
+  if (old) await (await old).close().catch(() => {})
+  await deleteDatabases()
+  g.__onDb = open(file).catch((e) => {
+    g.__onDb = undefined
+    throw e
+  })
+  await g.__onDb
+}
 
 export function getDb(): Promise<Db> {
   g.__onDb ??= createDb().catch((e) => {

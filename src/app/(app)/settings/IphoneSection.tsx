@@ -8,6 +8,7 @@ import { Row, Section, Switch, toast } from '@/components/ui'
 import { appInfo, openServerPicker, useHasPlugin } from '@/lib/client/native'
 import { checkUpdate, type UpdateState } from '@/lib/client/appUpdate'
 import { SettingsLink } from './sections'
+import { IS_LOCAL } from '@/lib/client/local'
 import { appleHealthEnabled, disableAppleHealth, enableAppleHealth } from '@/lib/client/appleHealth'
 
 const noSubscribe = () => () => {}
@@ -51,11 +52,11 @@ export function IphoneSection() {
     }
   }
 
-  const host = info?.url ? info.url.replace(/^https?:\/\//, '') : '…'
+  const host = IS_LOCAL ? t('local.thisPhone') : info?.url ? info.url.replace(/^https?:\/\//, '') : '…'
   return (
     <Section title={t(updates ? 'update.appSection' : 'iphone.section')} footer={health ? t('iphone.healthHint') : undefined}>
       <Row icon="globe" tint="var(--blue)" title={t('iphone.server')} value={host} subtitle={info?.version ? t('iphone.version', { v: `${info.version} (${info.build})` }) : undefined} />
-      <Row icon="phone" tint="var(--grey)" title={t('iphone.changeServer')} chevron onClick={() => void openServerPicker()} />
+      <Row icon="phone" tint="var(--grey)" title={t(IS_LOCAL ? 'local.useServer' : 'iphone.changeServer')} chevron onClick={() => void openServerPicker()} />
       {updates && <SettingsLink id="updates" value={update?.available && update.latest ? <span className="text-acc-ink">{t('update.availableShort', { v: update.latest.version })}</span> : undefined} />}
       {health && (
         <div className="lrow">

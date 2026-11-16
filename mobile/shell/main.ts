@@ -25,6 +25,16 @@ async function savedServer(): Promise<string | null> {
   }
 }
 
+/** Does this app carry the on-phone version, and is it the one in use? (Android; never in a browser) */
+async function localState(): Promise<{ can: boolean; on: boolean }> {
+  try {
+    const r = await native<{ canLocal?: boolean; local?: boolean }>('OnServer', 'get')
+    return { can: !!r.canLocal, on: !!r.local }
+  } catch {
+    return { can: false, on: false }
+  }
+}
+
 async function saveServer(url: string) {
   try {
     await native('OnServer', 'set', { url })
@@ -88,12 +98,24 @@ function fill() {
 async function start() {
   fill()
   const saved = await savedServer()
+  const local = await localState()
   const offline = document.body.dataset.mode === 'offline'
   const change = new URLSearchParams(location.search).has('change')
   const input = $<HTMLInputElement>('address')
   const error = $('error')
   const button = $<HTMLButtonElement>('connect')
   if (saved) input.value = hostOf(saved)
+  // "Use on this phone only": no server, the app keeps everything itself. The app then starts
+  // straight on its own pages (OnWebViewClient), and this screen only shows for "use another server".
+  if (local.can) {
+    $('local').hidden = false
+    $<HTMLButtonElement>('use-local').onclick = async () => {
+      await native('OnServer', 'set', { url: 'local' })
+      $('opening-text').textContent = t('localOpening')
+      show('opening')
+      location.replace('/')
+    }
+  }
 
   if (offline && saved) {
     $('offline-lead').textContent = t('offlineLead', { host: hostOf(saved) })

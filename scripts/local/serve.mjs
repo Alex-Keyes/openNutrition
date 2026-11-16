@@ -21,7 +21,7 @@ const isFile = async (p) => {
 /** The same rules as mobile/android OnWebViewClient.localPath. */
 export async function resolve(pathname) {
   let p = decodeURIComponent(pathname)
-  if (p === '/') return '/index.html'
+  if (p === '/') return '/app-index.html'
   if (await isFile(path.join(OUT, p))) return p
   if (!path.extname(p) && (await isFile(path.join(OUT, p + '.html')))) return p + '.html'
   const m = /^\/recipes\/([^/.]+)(.*)$/.exec(p)

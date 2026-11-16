@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OnServerPlugin.class);
         registerPlugin(OnScanPlugin.class);
         registerPlugin(OnUpdatePlugin.class);
+        registerPlugin(OnFilesPlugin.class);
         super.onCreate(savedInstanceState);
         if (bridge == null) return;
 

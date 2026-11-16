@@ -1486,6 +1486,20 @@ const de: Record<MessageKey, string> = {
   'error.ai.too_large': 'Dieses Foto ist zu gross. Mach es nochmal aus etwas mehr Abstand oder schneide es zu.',
   'error.ai.refused': 'Das Modell wollte dieses Foto nicht ansehen. Versuch ein anderes Foto, oder trag das Essen von Hand ein.',
   'error.ai.model': 'Dieses Modell gibt es für diesen Key nicht. Wähl in Einstellungen, Foto-Analyse ein anderes.',
+  'local.account': 'Alles, was du einträgst, liegt nur auf diesem Handy. Es gibt kein Konto und keine Anmeldung. Mach ab und zu ein Backup, unter Privatsphäre & Daten.',
+  'local.onThisPhone': 'Auf diesem Handy',
+  'local.thisPhone': 'Dieses Handy',
+  'local.useServer': 'Stattdessen einen Server nutzen',
+  'local.backupTitle': 'Dieses Handy',
+  'local.backupHint': 'Dein ganzes Tagebuch liegt auf diesem Handy. Ein Backup ist eine Datei mit allem drin. Bewahr sie woanders auf: geht das Handy verloren oder wird die App gelöscht, gibt es nur noch das Backup.',
+  'local.backup': 'Backup speichern',
+  'local.restore': 'Backup wiederherstellen',
+  'local.restoreConfirm': 'Alles auf diesem Handy durch dieses Backup ersetzen? Was jetzt hier ist, ist danach weg.',
+  'local.restored': 'Das Backup ist zurück. Alles ist wieder wie damals.',
+  'local.notABackup': 'Diese Datei ist kein openNutrition-Backup.',
+  'local.boot.catalogue': 'Deine Lebensmittel-Datenbank wird eingerichtet. Das passiert einmal und dauert einen Moment.',
+  'local.boot.opening': 'Dein Tagebuch wird geöffnet',
+  'local.boot.failed': 'Die App konnte ihre Datenbank nicht öffnen. Schliess sie ganz und öffne sie nochmal.',
 }
 
 export default de

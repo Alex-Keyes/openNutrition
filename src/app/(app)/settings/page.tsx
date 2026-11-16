@@ -14,6 +14,7 @@ import { SettingsLink } from './sections'
 import { remindersOn } from './personal'
 import { accentId } from '@/lib/accent'
 import { IphoneSection } from './IphoneSection'
+import { IS_LOCAL } from '@/lib/client/local'
 import { ringColor, userRings } from '@/lib/client/rings'
 
 export default function SettingsPage() {
@@ -46,7 +47,7 @@ export default function SettingsPage() {
         <span className="acct-av" aria-hidden="true">{user.displayName.trim().charAt(0).toUpperCase() || '?'}</span>
         <span className="lrow-m">
           <span className="acct-n">{user.displayName}</span>
-          <span className="lrow-s">{user.email}</span>
+          <span className="lrow-s">{IS_LOCAL ? t('local.onThisPhone') : user.email}</span>
         </span>
         <span className="lrow-c"><Icon name="chevronRight" /></span>
       </Link>

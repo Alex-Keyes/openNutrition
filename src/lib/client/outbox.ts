@@ -3,6 +3,7 @@
 // the write is stored here (per user, in localStorage), shown at once in the day it belongs to
 // (marked as pending), and sent when the connection is back. Every write carries an
 // Idempotency-Key from its first attempt, so a retry never logs anything twice.
+import { apiFetch } from './transport'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { NutrientMap } from '@/lib/nutrients/registry'
@@ -358,7 +359,7 @@ async function send(): Promise<void> {
       save()
       let res: Response
       try {
-        res = await fetch(op.path, {
+        res = await apiFetch(op.path, {
           method: op.method,
           headers: { accept: 'application/json', 'idempotency-key': op.id, 'x-outbox-user': user ?? '', ...(op.body !== undefined ? { 'content-type': 'application/json' } : {}) },
           body: op.body !== undefined ? JSON.stringify(op.body) : undefined,

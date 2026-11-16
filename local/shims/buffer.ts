@@ -1,6 +1,7 @@
 // The little of Node's Buffer the server code uses: bytes from an upload, and their base64.
+// @ts-expect-error from() is Node's Buffer.from (bytes, or text with an encoding), not Uint8Array.from
 export class LocalBuffer extends Uint8Array {
-  static from(data: ArrayBuffer | ArrayBufferView | string | number[], encoding?: string): LocalBuffer {
+  static from(data: ArrayBuffer | ArrayBufferView | string | ArrayLike<number>, encoding?: string): LocalBuffer {
     if (typeof data === 'string') {
       if (encoding === 'base64' || encoding === 'base64url') {
         const bin = atob(data.replace(/-/g, '+').replace(/_/g, '/'))

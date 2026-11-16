@@ -1486,6 +1486,20 @@ const fr: Record<MessageKey, string> = {
   'error.ai.too_large': 'Cette photo est trop grande. Reprenez-la d\'un peu plus loin ou recadrez-la.',
   'error.ai.refused': 'Le modèle n\'a pas voulu regarder cette photo. Essayez-en une autre, ou ajoutez l\'aliment à la main.',
   'error.ai.model': 'Ce modèle n\'existe pas pour cette clé. Choisissez-en un autre dans Réglages, Analyse photo.',
+  'local.account': 'Tout ce que vous saisissez reste uniquement sur ce téléphone. Il n\'y a ni compte ni connexion. Faites une sauvegarde de temps en temps, sous Confidentialité et données.',
+  'local.onThisPhone': 'Sur ce téléphone',
+  'local.thisPhone': 'Ce téléphone',
+  'local.useServer': 'Utiliser plutôt un serveur',
+  'local.backupTitle': 'Ce téléphone',
+  'local.backupHint': 'Tout votre journal est sur ce téléphone. Une sauvegarde est un seul fichier qui contient tout. Gardez-la ailleurs : si le téléphone est perdu ou l\'app supprimée, il ne reste que la sauvegarde.',
+  'local.backup': 'Enregistrer une sauvegarde',
+  'local.restore': 'Restaurer une sauvegarde',
+  'local.restoreConfirm': 'Remplacer tout ce qui est sur ce téléphone par cette sauvegarde ? Ce qui s\'y trouve maintenant disparaît.',
+  'local.restored': 'La sauvegarde est restaurée. Tout est comme à ce moment-là.',
+  'local.notABackup': 'Ce fichier n\'est pas une sauvegarde openNutrition.',
+  'local.boot.catalogue': 'Préparation de votre base d\'aliments. Cela n\'arrive qu\'une fois et prend un instant.',
+  'local.boot.opening': 'Ouverture de votre journal',
+  'local.boot.failed': 'L\'app n\'a pas pu ouvrir sa base de données. Fermez-la complètement et rouvrez-la.',
 }
 
 export default fr

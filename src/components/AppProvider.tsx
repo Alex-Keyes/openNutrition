@@ -1,5 +1,7 @@
 'use client'
 // Session, preferences, translations and formatting for every signed-in screen.
+import { IS_LOCAL } from '@/lib/client/local'
+import { LocalBoot } from './LocalBoot'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { translator, type T } from '@/i18n'
@@ -107,6 +109,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         <div className="skeleton" style={{ height: 40, width: '50%', margin: '24px 0' }} />
         <div className="skeleton" style={{ height: 180, marginBottom: 12 }} />
         <div className="skeleton" style={{ height: 120 }} />
+        {IS_LOCAL && <LocalBoot />}
       </div>
     )
   }

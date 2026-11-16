@@ -49,7 +49,7 @@ const phone = {
 async function worker() {
   console.log('worker:', await generate())
   const dir = path.join(OUT, 'local/w')
-  await rm(path.join(OUT, 'local'), { recursive: true, force: true })
+  await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   const res = await build({
     entryPoints: [r('local/worker.ts')],
@@ -96,10 +96,29 @@ async function app() {
   for (const gone of ['src/app/api', 'src/app/(auth)', 'src/proxy.ts', 'src/instrumentation.ts', 'public/sw.js']) await rm(path.join(src, gone), { recursive: true, force: true })
   await cp(r('local/app/not-found.tsx'), path.join(src, 'src/app/not-found.tsx'))
   await cp(r('local/app/next.config.ts'), path.join(src, 'next.config.ts'))
+  // A page with a placeholder in its address needs to say which addresses exist. The pages are
+  // client components, so each gets a small server page in front that lists them.
+  const wrap = async (dir, body) => {
+    const page = path.join(src, 'src/app', dir, 'page.tsx')
+    await cp(page, path.join(src, 'src/app', dir, 'PageClient.tsx'))
+    await writeFile(page, `import PageClient from './PageClient'\n${body}\nexport default function Page() {\n  return <PageClient />\n}\n`)
+  }
+  const sections = await readFile(r('src/app/(app)/settings/sections.tsx'), 'utf8')
+  const block = /export const PAGES = \{([\s\S]*?)\n\} as const/.exec(sections)?.[1] ?? ''
+  const pages = [...block.matchAll(/^  (\w+): \{/gm)].map((m) => m[1])
+  if (pages.length < 5) throw new Error('could not read the settings pages from sections.tsx')
+  await wrap('(app)/settings/[page]', `export const dynamicParams = false\nexport function generateStaticParams() {\n  return ${JSON.stringify(pages.map((page) => ({ page })))}\n}`)
+  await wrap('(app)/nutrients/[code]', `import { NUTRIENT_CODES } from '@/lib/nutrients/registry'\nexport const dynamicParams = false\nexport function generateStaticParams() {\n  return NUTRIENT_CODES.map((code) => ({ code }))\n}`)
+  // one exported page stands for every recipe ("_"); the app serves it for any id (OnWebViewClient)
+  await wrap('(app)/recipes/[id]', `export const dynamicParams = false\nexport function generateStaticParams() {\n  return [{ id: 'new' }, { id: '_' }]\n}`)
   execFileSync('ln', ['-s', r('node_modules'), path.join(src, 'node_modules')])
   execFileSync('nice', ['-n', '19', 'npx', 'next', 'build'], { cwd: src, env: { ...process.env, NEXT_PUBLIC_ON_LOCAL: '1', NEXT_TELEMETRY_DISABLED: '1' }, stdio: 'inherit' })
   const exported = path.join(src, 'out')
+  for (const e of await readdir(OUT)) if (e !== 'local' && !e.startsWith('.')) await rm(path.join(OUT, e), { recursive: true, force: true })
   for (const e of await readdir(exported)) await cp(path.join(exported, e), path.join(OUT, e), { recursive: true })
+  // index.html and offline.html are the server picker's names in the app (mobile/shell)
+  await cp(path.join(OUT, 'index.html'), path.join(OUT, 'app-index.html'))
+  await rm(path.join(OUT, 'offline.html'), { force: true })
   await rm(src, { recursive: true, force: true })
 }
 
@@ -107,5 +126,5 @@ await mkdir(OUT, { recursive: true })
 if (steps.includes('worker')) await worker()
 if (steps.includes('seed')) await seed()
 if (steps.includes('app')) await app()
-if (existsSync(path.join(OUT, 'index.html'))) await writeFile(path.join(OUT, 'local/built.json'), JSON.stringify({ at: new Date().toISOString() }))
+if (existsSync(path.join(OUT, 'app-index.html'))) await writeFile(path.join(OUT, 'local/built.json'), JSON.stringify({ at: new Date().toISOString() }))
 console.log('done:', OUT)

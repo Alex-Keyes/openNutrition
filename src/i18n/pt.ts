@@ -1486,6 +1486,20 @@ const pt: Record<MessageKey, string> = {
   'error.ai.too_large': 'Esta foto é demasiado grande. Tira-a outra vez de um pouco mais longe ou recorta-a.',
   'error.ai.refused': 'O modelo não quis olhar para esta foto. Experimenta outra, ou adiciona o alimento à mão.',
   'error.ai.model': 'Este modelo não existe para esta chave. Escolhe outro em Definições, Análise de fotos.',
+  'local.account': 'Tudo o que registas fica só neste telefone. Não há conta nem início de sessão. Guarda uma cópia de segurança de vez em quando, em Privacidade e dados.',
+  'local.onThisPhone': 'Neste telefone',
+  'local.thisPhone': 'Este telefone',
+  'local.useServer': 'Usar antes um servidor',
+  'local.backupTitle': 'Este telefone',
+  'local.backupHint': 'Todo o teu diário vive neste telefone. Uma cópia de segurança é um só ficheiro com tudo lá dentro. Guarda-a noutro sítio: se perderes o telefone ou a app for removida, só resta a cópia.',
+  'local.backup': 'Guardar uma cópia',
+  'local.restore': 'Restaurar uma cópia',
+  'local.restoreConfirm': 'Substituir tudo o que está neste telefone por esta cópia? O que cá está agora desaparece.',
+  'local.restored': 'A cópia foi restaurada. Está tudo como estava nessa altura.',
+  'local.notABackup': 'Esse ficheiro não é uma cópia de segurança do openNutrition.',
+  'local.boot.catalogue': 'A preparar a tua base de alimentos. Acontece uma vez e demora um momento.',
+  'local.boot.opening': 'A abrir o teu diário',
+  'local.boot.failed': 'A app não conseguiu abrir a base de dados. Fecha-a por completo e abre-a de novo.',
 }
 
 export default pt

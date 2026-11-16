@@ -9,6 +9,9 @@ import { SwipeRow } from '@/components/SwipeRow'
 import { ImportPage } from './ImportPage'
 import { Invites } from './Invites'
 import { UpdatesPage } from './Updates'
+import { IS_LOCAL } from '@/lib/client/local'
+import { saveFromApi } from '@/lib/client/saveFile'
+import { PhoneBackup } from './PhoneBackup'
 import { LookPage, NotificationsPage, TodaySettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
@@ -803,6 +806,15 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
 
 // --------------------------------------------------------------------- data --
 
+const EXPORTS: { path: string; title: MessageKey; tint: string }[] = [
+  { path: '/api/v1/me/export', title: 'settings.export', tint: 'var(--blue)' },
+  { path: '/api/v1/me/export?format=csv&kind=diary', title: 'settings.exportCsvDiary', tint: 'var(--green)' },
+  { path: '/api/v1/me/export?format=csv&kind=weights', title: 'settings.exportCsvWeights', tint: 'var(--green)' },
+  { path: '/api/v1/me/export?format=csv&kind=intakes', title: 'settings.exportCsvIntakes', tint: 'var(--green)' },
+  { path: '/api/v1/me/export?format=csv&kind=measurements', title: 'settings.exportCsvMeasurements', tint: 'var(--green)' },
+  { path: '/api/v1/me/export?format=csv&kind=notes', title: 'settings.exportCsvNotes', tint: 'var(--green)' },
+]
+
 function DataPage() {
   const { t, fmt } = useApp()
   const tokens = useApi<{ items: { id: string; name: string; hint: string; createdAt: string; lastUsedAt: string | null }[] }>('/api/v1/me/tokens')
@@ -811,14 +823,13 @@ function DataPage() {
   const [newToken, setNewToken] = useState<string | null>(null)
   return (
     <>
+      {IS_LOCAL && <PhoneBackup />}
       <OpenGymSection />
       <Section>
-        <Row icon="download" tint="var(--blue)" title={t('settings.export')} href="/api/v1/me/export" />
-        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvDiary')} href="/api/v1/me/export?format=csv&kind=diary" />
-        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvWeights')} href="/api/v1/me/export?format=csv&kind=weights" />
-        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvIntakes')} href="/api/v1/me/export?format=csv&kind=intakes" />
-        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvMeasurements')} href="/api/v1/me/export?format=csv&kind=measurements" />
-        <Row icon="download" tint="var(--green)" title={t('settings.exportCsvNotes')} href="/api/v1/me/export?format=csv&kind=notes" />
+        {EXPORTS.map((x) => (
+          // in the on-phone app a link to /api would leave the app: the file is handed over instead
+          <Row key={x.path} icon="download" tint={x.tint} title={t(x.title)} {...(IS_LOCAL ? { onClick: () => void saveFromApi(x.path, 'opennutrition-export').catch((e) => toast(errorText(e, t), true)) } : { href: x.path })} />
+        ))}
         <Row icon="shield" tint="var(--teal)" title={t('settings.privacy')} chevron href="/privacy" />
       </Section>
       <CoachShare />
@@ -1122,7 +1133,7 @@ function AccountPage() {
           <input className="t-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() && name.trim() !== user.displayName && patch({ displayName: name.trim() }).then(() => toast(t('common.saved')))} aria-label={t('auth.displayName')} />
         </div>
       </Section>
-      {noLogin && <p className="callout">{t('settings.noLogin')}</p>}
+      {noLogin && <p className="callout">{t(IS_LOCAL ? 'local.account' : 'settings.noLogin')}</p>}
       {!noLogin && (
         <>
       <Section title={t('settings.passkeys')} footer={t('settings.passkeysHint')}>
@@ -1140,9 +1151,11 @@ function AccountPage() {
       </Section>
         </>
       )}
+      {!IS_LOCAL && (
       <Section footer={noLogin ? t('settings.noLoginPassword', { email: user.email }) : hasPassword ? user.email : `${user.email} · ${t('settings.noPassword')}`}>
         <Row icon="lock" tint="var(--grey)" title={hasPassword ? t('settings.password') : t('settings.setPassword')} chevron onClick={() => setPwOpen(true)} />
       </Section>
+      )}
       {!noLogin && user.role === 'admin' && <Invites />}
       {!noLogin && (
         <>

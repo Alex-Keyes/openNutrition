@@ -1,6 +1,7 @@
 'use client'
 // Browser-side API client: typed errors, offline detection, a tiny cache with revalidation.
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { apiFetch } from './transport'
 import type { NutrientMap } from '@/lib/nutrients/registry'
 import { enqueue, entryPreview, outboxReady, overlay, PENDING, pendingOps, queueable, subscribeOutbox, type Preview } from './outbox'
 
@@ -73,7 +74,7 @@ async function send<T>(path: string, opts: Opts & { key?: string; timeout?: numb
   }
   let res: Response
   try {
-    res = await fetch(path, { method: opts.method ?? (body ? 'POST' : 'GET'), headers, body, credentials: 'same-origin', signal: opts.timeout ? AbortSignal.any([AbortSignal.timeout(opts.timeout), ...(opts.signal ? [opts.signal] : [])]) : opts.signal })
+    res = await apiFetch(path, { method: opts.method ?? (body ? 'POST' : 'GET'), headers, body, credentials: 'same-origin', signal: opts.timeout ? AbortSignal.any([AbortSignal.timeout(opts.timeout), ...(opts.signal ? [opts.signal] : [])]) : opts.signal })
   } catch (e) {
     // the caller cancelled; anything else (no network, our own timeout) counts as offline
     if (opts.signal?.aborted) throw e

@@ -1485,6 +1485,20 @@ const en = {
   'error.ai.too_large': 'This photo is too large. Take it again from a little further away or crop it.',
   'error.ai.refused': 'The model would not look at this photo. Try another photo, or add the food by hand.',
   'error.ai.model': 'This model does not exist for this key. Pick another model in Settings, Photo analysis.',
+  'local.account': 'Everything you log is stored on this phone only. There is no account and no sign-in. Save a backup now and then, under Privacy & data.',
+  'local.onThisPhone': 'On this phone',
+  'local.thisPhone': 'This phone',
+  'local.useServer': 'Use a server instead',
+  'local.backupTitle': 'This phone',
+  'local.backupHint': 'Your whole diary lives on this phone. A backup is one file with everything in it. Keep it somewhere else: if the phone is lost or the app is removed, the backup is all there is.',
+  'local.backup': 'Save a backup',
+  'local.restore': 'Restore a backup',
+  'local.restoreConfirm': 'Replace everything on this phone with this backup? What is here now is gone afterwards.',
+  'local.restored': 'The backup is back. Everything is as it was then.',
+  'local.notABackup': 'That file is not an openNutrition backup.',
+  'local.boot.catalogue': 'Setting up your food database. This happens once and takes a moment.',
+  'local.boot.opening': 'Opening your diary',
+  'local.boot.failed': 'The app could not open its database. Close it fully and open it again.',
 } as const
 
 export type MessageKey = keyof typeof en

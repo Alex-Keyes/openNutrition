@@ -1,7 +1,7 @@
 'use client'
 // Recipe editor. Nutrition is computed from the ingredients (live here with the same engine
 // the server uses), never typed in.
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodPicker } from '@/components/FoodPicker'
@@ -37,7 +37,10 @@ interface RecipeDto {
 }
 
 export default function RecipePage() {
-  const { id } = useParams<{ id: string }>()
+  const params = useParams<{ id: string }>()
+  const pathname = usePathname()
+  // the on-phone build exports one page for every recipe ("_"): the id is in the address then
+  const id = params.id === '_' ? (pathname.split('/').filter(Boolean).pop() ?? '_') : params.id
   const isNew = id === 'new'
   const { t } = useApp()
   const r = useApi<{ recipe: RecipeDto }>(isNew ? null : `/api/v1/recipes/${id}`)

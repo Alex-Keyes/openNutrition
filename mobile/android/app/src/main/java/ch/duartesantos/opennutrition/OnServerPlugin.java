@@ -29,6 +29,13 @@ public class OnServerPlugin extends Plugin {
 
     static final String PREFS = "openNutrition";
     static final String KEY = "serverURL";
+    /** Saved instead of an address: no server at all, the app's own database on this phone. */
+    static final String LOCAL = "local";
+
+    /** "Use on this phone only" was chosen (and this build carries the on-phone app). */
+    static boolean isLocal(Context context) {
+        return LOCAL.equals(prefs(context).getString(KEY, null));
+    }
 
     private static SharedPreferences prefs(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -37,7 +44,7 @@ public class OnServerPlugin extends Plugin {
     /** The saved server as an origin (scheme, host, port; never a path), or null. */
     static String savedOrigin(Context context) {
         String saved = prefs(context).getString(KEY, null);
-        return saved == null ? null : originOf(Uri.parse(saved));
+        return saved == null || LOCAL.equals(saved) ? null : originOf(Uri.parse(saved));
     }
 
     /** "https://food.example.org", "http://192.168.1.20:3000"; null when it is not a web address. */
@@ -78,6 +85,8 @@ public class OnServerPlugin extends Plugin {
         result.put("shell", bridge.getLocalUrl());
         String saved = savedOrigin(getContext());
         if (saved != null) result.put("url", saved);
+        result.put("local", isLocal(getContext()));
+        result.put("canLocal", OnWebViewClient.hasLocalApp(getContext()));
         String version = "";
         String build = "";
         try {
@@ -96,6 +105,16 @@ public class OnServerPlugin extends Plugin {
     @PluginMethod
     public void set(PluginCall call) {
         String s = call.getString("url");
+        if (LOCAL.equals(s)) {
+            if (!OnWebViewClient.hasLocalApp(getContext())) {
+                call.reject("this build has no on-phone app", "unavailable");
+                return;
+            }
+            prefs(getContext()).edit().putString(KEY, LOCAL).apply();
+            // no server, so no other origin gets the bridge
+            allow(null, call);
+            return;
+        }
         Uri url = s == null ? null : Uri.parse(s);
         String origin = url == null ? null : originOf(url);
         if (origin == null) {
