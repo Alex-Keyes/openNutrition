@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { POST as describeMeal } from '@/app/api/v1/foods/describe/route'
 import { splitMeal } from '@/modules/foods/match'
+import { resetConfig } from '@/server/config'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -42,6 +43,38 @@ describe('describe your meal', () => {
     expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
     expect(rock.food).toBeNull()
+  })
+  it('with the AI: the model names foods and amounts, the catalogue gives the nutrients, and what it lacks keeps the model\'s estimate', async () => {
+    const before = process.env.AI_PROVIDER
+    process.env.AI_PROVIDER = 'mock'
+    resetConfig()
+    try {
+      await upsertFoods(h.db, [base({ sourceId: 'o', name: 'Oats, rolled, dry', nutrients: { energy: 379 } })])
+      const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: 'a bowl of porridge and one of those pink smoothie bowls', ai: true } })
+      expect(r.status).toBe(200)
+      expect(r.json.ai).toBe(true)
+      const [oats, bowl] = r.json.items
+      expect(oats).toMatchObject({ line: 'Oats', food: { name: 'Oats, rolled, dry' }, amount: 60, unit: 'g', estimate: { nutrients: { energy: 228 } } })
+      expect(bowl).toMatchObject({ line: 'Smoothie bowl', food: null, estimate: { name: 'Smoothie bowl', grams: 350, nutrients: { energy: 310, protein: 6, carbohydrate: 58, fat: 5 } } })
+    } finally {
+      if (before === undefined) delete process.env.AI_PROVIDER
+      else process.env.AI_PROVIDER = before
+      resetConfig()
+    }
+  })
+  it('asked for the AI where none is set up: the plain search answers and says so', async () => {
+    const before = process.env.AI_PROVIDER
+    process.env.AI_PROVIDER = 'none'
+    resetConfig()
+    try {
+      const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs', ai: true } })
+      expect(r.json).toMatchObject({ ai: false, aiError: 'ai_disabled' })
+      expect(r.json.items[0]).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 2, estimate: null })
+    } finally {
+      if (before === undefined) delete process.env.AI_PROVIDER
+      else process.env.AI_PROVIDER = before
+      resetConfig()
+    }
   })
   it('a described plate means cooked rice, unless it says raw', async () => {
     const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '150 g rice, 80 g raw rice' } })

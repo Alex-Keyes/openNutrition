@@ -46,6 +46,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   const [view, setView] = useState<View>(mode === 'browse' ? 'categories' : 'recent')
   const [selected, setSelected] = useState<{ food: SheetFood; kind: string } | null>(null)
   const [quick, setQuick] = useState(false)
+  const [averaging, setAveraging] = useState(false)
   const [describing, setDescribing] = useState(false)
   // several foods at once: tap to tick, then one Log button
   const [multi, setMulti] = useState(false)
@@ -108,6 +109,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
               <Link href={`/photo${qs}`} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="camera" /></span>{t('dash.quick.photo')}</Link>
               <button onClick={() => setDescribing(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--pink, #ff375f)' } as React.CSSProperties}><Icon name="mic" /></span>{t('describe.short')}</button>
               <button onClick={() => setQuick(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="bolt" /></span>{t('add.tab.quick')}</button>
+              {meal !== 'drinks' && <button onClick={() => setAveraging(true)} className="fb-action"><span className="qa-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="clock" /></span>{t('avg.short')}</button>}
             </>
           ) : (
             <>
@@ -168,6 +170,7 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
         favourite={selected?.food.foodId ? favIds.has(selected.food.foodId) : false}
       />
       <QuickSheet open={quick} onClose={() => setQuick(false)} date={date} meal={meal} />
+      <AverageSheet open={averaging} onClose={() => setAveraging(false)} date={date} meal={meal} />
       <DescribeSheet open={describing} onClose={() => setDescribing(false)} date={date} meal={meal} />
       {multi && picked.length > 0 && <MultiBar picked={picked} date={date} meal={meal} onDone={() => { setPicked([]); setMulti(false) }} />}
     </>
@@ -492,6 +495,72 @@ function SavedMeals({ date, meal }: { date: string; meal: string }) {
         </div>
       ))}
     </section>
+  )
+}
+
+/**
+ * "My average dinner": for a meal that was not tracked. Shows what this meal usually is for this
+ * person (or, with too little history, a usual share of their day) and logs it as an estimate.
+ */
+function AverageSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date: string; meal: string }) {
+  const { t, user } = useApp()
+  const slot = user.settings.mealSlots.find((s) => s.id === meal)?.name ?? meal
+  return (
+    <Sheet open={open} onClose={onClose} title={t('avg.title', { meal: slot })}>
+      {open && <AverageBody onClose={onClose} date={date} meal={meal} slot={slot} />}
+    </Sheet>
+  )
+}
+
+type Average = { basis: 'own' | 'typical'; days: number; fromTargets: boolean; share: number; nutrients: Record<string, number> }
+
+function AverageBody({ onClose, date, meal, slot }: { onClose: () => void; date: string; meal: string; slot: string }) {
+  const { t, fmt } = useApp()
+  const router = useRouter()
+  const r = useApi<Average>(`/api/v1/diary/average?meal=${encodeURIComponent(meal)}&date=${date}`)
+  const [busy, setBusy] = useState(false)
+  const a = r.data
+  async function save() {
+    if (!a) return
+    setBusy(true)
+    try {
+      const name = t('avg.title', { meal: slot })
+      await api('/api/v1/diary/entries', {
+        hint: { name, nutrients: a.nutrients },
+        body: { date, mealSlot: meal, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true, snapshot: { name, source: 'average', sourceId: meal, basisUnit: 'serving', nutrients: a.nutrients, servings: [{ id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry' } },
+      })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      toast(t('add.logged', { name }))
+      onClose()
+      router.push(date === localISO() ? '/' : `/?date=${date}`)
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!a) return <div className="sect-b skeleton" style={{ height: 180 }} />
+  const row = (k: string, label: string) =>
+    a.nutrients[k] === undefined ? null : (
+      <div key={k} className="lrow t-row">
+        <span className="lrow-m"><span className="lrow-t">{label}</span></span>
+        <span className="num">{k === 'energy' ? `${fmt.energyNum(a.nutrients[k])} ${fmt.energyUnit}` : `${fmt.num(a.nutrients[k], 0)} g`}</span>
+      </div>
+    )
+  return (
+    <>
+      <p className="small muted mb-3">{a.basis === 'own' ? t('avg.own', { n: a.days, meal: slot }) : t(a.fromTargets ? 'avg.typicalTarget' : 'avg.typical', { pct: Math.round(a.share * 100), meal: slot })}</p>
+      <div className="sect-b !bg-surface mb-1">
+        {row('energy', t('nutrient.energy'))}
+        {row('protein', t('nutrient.protein'))}
+        {row('carbohydrate', t('nutrient.carbohydrate'))}
+        {row('fat', t('nutrient.fat'))}
+      </div>
+      <p className="small muted mt-2">{t('avg.note')}</p>
+      <div className="sheet-foot">
+        <button className="btn primary" disabled={busy} onClick={() => void save()}>{t('food.log')}</button>
+      </div>
+    </>
   )
 }
 

@@ -79,7 +79,7 @@ function stems(s: string): string[] {
  * must share a real word with what the model saw; the fuzzy search alone would otherwise offer
  * tomato purée for "pizza" when the catalogue has no pizza.
  */
-async function matchCandidate(db: Db, userId: string, c: AiCandidate): Promise<Food[]> {
+export async function matchCandidate(db: Db, userId: string, c: Pick<AiCandidate, 'name' | 'searchTerms'>): Promise<Food[]> {
   const want = new Set([c.name, ...c.searchTerms].flatMap(stems))
   const related = (f: Food) => {
     const words = (f.name + ' ' + (f.brand ?? '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/)

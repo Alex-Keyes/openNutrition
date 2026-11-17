@@ -117,6 +117,17 @@ async function start() {
     }
   }
 
+  // The phone runs on its own, and this screen came up anyway: the first page of a start can be
+  // answered before the app's own page rules are in place (seen on real phones, on every start).
+  // Ask for the start page once more; `local=1` marks the second try, so a build that really has
+  // no start page ends on the picker and not in a loop.
+  const query = new URLSearchParams(location.search)
+  if (local.on && !change && !offline && !query.has('local')) {
+    $('opening-text').textContent = t('localOpening')
+    show('opening')
+    return location.replace('/?local=1')
+  }
+
   if (offline && saved) {
     $('offline-lead').textContent = t('offlineLead', { host: hostOf(saved) })
     show('offline')

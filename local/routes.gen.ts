@@ -24,6 +24,7 @@ export const ROUTES: [string, () => Promise<unknown>][] = [
   ["/api/v1/diary/[date]/note", () => import("../src/app/api/v1/diary/[date]/note/route")],
   ["/api/v1/diary/[date]", () => import("../src/app/api/v1/diary/[date]/route")],
   ["/api/v1/diary/autoplan", () => import("../src/app/api/v1/diary/autoplan/route")],
+  ["/api/v1/diary/average", () => import("../src/app/api/v1/diary/average/route")],
   ["/api/v1/diary/companions", () => import("../src/app/api/v1/diary/companions/route")],
   ["/api/v1/diary/copy", () => import("../src/app/api/v1/diary/copy/route")],
   ["/api/v1/diary/entries/[id]/duplicate", () => import("../src/app/api/v1/diary/entries/[id]/duplicate/route")],

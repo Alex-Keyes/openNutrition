@@ -19,7 +19,10 @@ export interface VisionProvider {
   model: string
   /** Images leave the user's server. The UI must say so and ask for consent. */
   thirdParty: boolean
-  /** a meal photo by default; `task` asks something else of the same model (a nutrition label) */
+  /**
+   * a meal photo by default; `task` asks something else of the same model: a nutrition label on
+   * a photo, or (kind 'text', with an empty image) a question that needs no picture at all
+   */
   analyze(jpegBase64: string, signal: AbortSignal, locale?: string, task?: VisionTask): Promise<unknown>
   ping(signal: AbortSignal): Promise<boolean>
   /** Like ping, but says what is wrong (a bad key, no credit, an unknown model). */
@@ -27,7 +30,7 @@ export interface VisionProvider {
 }
 
 export interface VisionTask {
-  kind: 'label'
+  kind: 'label' | 'text'
   prompt: string
   schema: object
 }
@@ -129,7 +132,7 @@ function ollama(c: AiConfig): VisionProvider {
       // unstreamed answer would run into Node's 5-minute wait for response headers.
       const res = await send(
         `${base}/api/chat`,
-        { model: c.ollamaModel, stream: true, format: task?.schema ?? analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: task?.prompt ?? promptFor(locale), images: [img] }] },
+        { model: c.ollamaModel, stream: true, format: task?.schema ?? analysisJsonSchema, options: { temperature: 0, num_ctx: 4096 }, messages: [{ role: 'user', content: task?.prompt ?? promptFor(locale), ...(img ? { images: [img] } : {}) }] },
         signal,
       )
       let out = ''
@@ -199,7 +202,7 @@ function openaiCompatible(c: AiConfig): VisionProvider {
           model: c.model,
           temperature: 0,
           response_format: { type: 'json_object' },
-          messages: [{ role: 'user', content: [{ type: 'text', text: (task?.prompt ?? promptFor(locale)) + '\n\nJSON schema:\n' + JSON.stringify(task?.schema ?? analysisJsonSchema) }, { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] }],
+          messages: [{ role: 'user', content: [{ type: 'text', text: (task?.prompt ?? promptFor(locale)) + '\n\nJSON schema:\n' + JSON.stringify(task?.schema ?? analysisJsonSchema) }, ...(img ? [{ type: 'image_url', image_url: { url: `data:image/jpeg;base64,${img}` } }] : [])] }],
         },
         signal,
         headers,
@@ -266,15 +269,15 @@ function anthropic(c: AiConfig): VisionProvider {
               {
                 role: 'user',
                 content: [
-                  { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: img } },
-                  { type: 'text', text: task?.prompt ?? promptFor(locale) },
+                  ...(img ? [{ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: img } }] : []),
+                  { type: 'text' as const, text: task?.prompt ?? promptFor(locale) },
                 ],
               },
             ],
           },
           { signal },
         )
-        if (res.stop_reason === 'refusal') throw new AiProviderError('refused', 'Claude declined to look at this photo')
+        if (res.stop_reason === 'refusal') throw new AiProviderError('refused', img ? 'Claude declined to look at this photo' : 'Claude declined to answer this')
         if (res.stop_reason === 'max_tokens') throw new AiProviderError('bad_response', 'Claude ran out of room before it finished')
         if (res.parsed_output != null) return res.parsed_output
         const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('')
@@ -386,6 +389,14 @@ function mock(): VisionProvider {
     model: 'mock-vision',
     thirdParty: false,
     async analyze(_img, _signal, _locale, task) {
+      if (task?.kind === 'text')
+        return {
+          isFood: true,
+          foods: [
+            { name: 'rolled oats', label: 'Oats', searchTerms: ['oats rolled'], estimatedGrams: 60, energy: 228, protein: 8, carbohydrate: 40, fat: 4, confidence: 'high' },
+            { name: 'dragon fruit smoothie bowl', label: 'Smoothie bowl', searchTerms: [], estimatedGrams: 350, energy: 310, protein: 6, carbohydrate: 58, fat: 5, confidence: 'low' },
+          ],
+        }
       if (task?.kind === 'label')
         return { isLabel: true, productName: 'Protein bar', brand: 'Mock', per: '100g', servingSize: 45, energyKcal: 380, energyKj: null, fat: 12, saturatedFat: 5, carbohydrate: 32, sugars: 4, fibre: 9, protein: 33, salt: 0.5, sodium: null }
       return {

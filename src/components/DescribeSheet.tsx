@@ -1,6 +1,8 @@
 'use client'
 // "2 eggs, a banana and 200 g skyr": type it or say it, check what we found, log it all at once.
-// The matching is plain search (no AI), so it is instant and works on any server.
+// With an AI provider set up, the model reads the words (any wording, amounts guessed where none
+// are given) and the catalogue supplies the nutrients; a food the catalogue does not have is
+// logged with the model's own estimate. Without one it is plain search: instant, on any server.
 import { useRouter } from 'next/navigation'
 import { useState, useSyncExternalStore } from 'react'
 import { useApp } from './AppProvider'
@@ -9,7 +11,7 @@ import { sheetFoodFromFood } from './FoodSheet'
 import Icon from './Icon'
 import { NumberInput, Sheet, toast, errorText } from './ui'
 import { defaultAmount, unitOptions } from './units'
-import { api, invalidate } from '@/lib/client/api'
+import { api, invalidate, useApi } from '@/lib/client/api'
 import { localISO } from '@/lib/client/format'
 import { foodName } from '@/lib/client/foodName'
 import { nutrientsFor } from '@/lib/nutrients/calc'
@@ -24,6 +26,8 @@ interface Item {
   amount: number | null
   unit: string
   on: boolean
+  /** the AI's own numbers for the whole amount, for a food the catalogue does not have */
+  estimate?: { name: string; grams: number | null; nutrients: Record<string, number> } | null
 }
 
 type Recognition = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }
@@ -51,6 +55,10 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState<Recognition | null>(null)
   const [placing, setPlacing] = useState<Item | null>(null)
+  // was the list in front of the person worked out by the AI? Then every amount is a guess.
+  const [byAi, setByAi] = useState(false)
+  const status = useApi<{ enabled: boolean; available: boolean; consentRequired: boolean }>('/api/v1/ai/status')
+  const aiOn = !!status.data?.enabled && status.data.available && !status.data.consentRequired
   const canSpeak = useSyncExternalStore(() => () => {}, () => !!speechCtor(), () => false)
 
   function listen() {
@@ -70,8 +78,10 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
   async function find() {
     setBusy(true)
     try {
-      const r = await api<{ items: Omit<Item, 'key' | 'on'>[] }>('/api/v1/foods/describe', { body: { text } })
-      setItems(r.items.map((i) => ({ ...i, key: crypto.randomUUID(), on: !!i.food, amount: i.amount ?? (i.food ? defaultAmount(sheetFoodFromFood(i.food).basis, imperial).amount : null), unit: i.food && i.amount === null ? defaultAmount(sheetFoodFromFood(i.food).basis, imperial).unit : i.unit })))
+      const r = await api<{ items: Omit<Item, 'key' | 'on'>[]; ai?: boolean; aiError?: string | null }>('/api/v1/foods/describe', { body: { text, ai: aiOn } })
+      setByAi(!!r.ai)
+      if (aiOn && !r.ai) toast(t('describe.aiFailed'), true)
+      setItems(r.items.map((i) => ({ ...i, key: crypto.randomUUID(), on: !!i.food || !!i.estimate, amount: i.amount ?? (i.food ? defaultAmount(sheetFoodFromFood(i.food).basis, imperial).amount : null), unit: i.food && i.amount === null ? defaultAmount(sheetFoodFromFood(i.food).basis, imperial).unit : i.unit })))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {
@@ -80,20 +90,25 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
   }
 
   const energyOf = (i: Item) => {
-    if (!i.food || !i.amount) return undefined
+    if (!i.food) return i.estimate?.nutrients
+    if (!i.amount) return undefined
     try {
       return nutrientsFor(sheetFoodFromFood(i.food).basis, { amount: i.amount, unit: i.unit }).nutrients
     } catch {
       return undefined
     }
   }
-  const chosen = (items ?? []).filter((i) => i.on && i.food && i.amount)
+  const chosen = (items ?? []).filter((i) => i.on && (i.food ? i.amount : i.estimate))
   const kcal = chosen.reduce((a, i) => a + (energyOf(i)?.energy ?? 0), 0)
 
   async function logAll() {
     setBusy(true)
     try {
-      for (const i of chosen) await api('/api/v1/diary/entries', { hint: { name: i.food!.name, nutrients: energyOf(i) }, body: { date, mealSlot: meal, foodId: i.food!.id, amount: i.amount, unit: i.unit, sourceKind: 'search' } })
+      for (const i of chosen) {
+        if (i.food) await api('/api/v1/diary/entries', { hint: { name: i.food.name, nutrients: energyOf(i) }, body: { date, mealSlot: meal, foodId: i.food.id, amount: i.amount, unit: i.unit, sourceKind: 'search', estimated: byAi } })
+        // not in the catalogue: the AI's numbers for the whole portion, as one estimated entry
+        else await api('/api/v1/diary/entries', { hint: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, body: { date, mealSlot: meal, custom: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
+      }
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/analytics/')
       toast(t('add.multiLogged', { n: chosen.length }))
       onClose()
@@ -117,9 +132,9 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
             <Icon name="mic" />
           </button>
         )}
-        <button className="btn tinted" disabled={busy || text.trim().length < 2} onClick={() => void find()}>{busy && !items ? t('common.loading') : t('describe.find')}</button>
+        <button className="btn tinted" disabled={busy || text.trim().length < 2} onClick={() => void find()}>{busy && !items ? t(aiOn ? 'describe.thinking' : 'common.loading') : t(aiOn ? 'describe.findAi' : 'describe.find')}</button>
       </div>
-      <p className="small muted mt-2">{t('describe.hint')}</p>
+      <p className="small muted mt-2">{t(aiOn ? 'describe.hintAi' : 'describe.hint')}</p>
 
       {items && (
         <section className="sect-b !bg-surface mt-3" aria-label={t('describe.found')}>
@@ -138,6 +153,18 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
                       {unitOptions(sheetFoodFromFood(i.food).basis, t, imperial).map((u) => <option key={u.value} value={u.value}>{u.label}</option>)}
                     </select>
                     <span className="num small muted whitespace-nowrap">{energyOf(i)?.energy !== undefined ? fmt.energyNum(energyOf(i)!.energy!) : '?'}</span>
+                  </span>
+                </>
+              ) : i.estimate ? (
+                <>
+                  <input type="checkbox" checked={i.on} onChange={(e) => set(i.key, { on: e.target.checked })} aria-label={i.estimate.name} />
+                  <span className="min-w-0">
+                    <span className="block truncate">{i.estimate.name}</span>
+                    <span className="block small muted truncate">{t('describe.estimate')}{i.estimate.grams ? ` · ${fmt.num(i.estimate.grams, 0)} g` : ''}</span>
+                  </span>
+                  <span className="desc-amt">
+                    <button className="btn tinted xs" onClick={() => setPlacing(i)}>{t('recipe.find')}</button>
+                    <span className="num small muted whitespace-nowrap ms-auto">{fmt.energyNum(i.estimate.nutrients.energy ?? 0)}</span>
                   </span>
                 </>
               ) : (
@@ -166,7 +193,9 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
         initialQuery={placing?.query ?? ''}
         onPick={(f) => {
           const d = defaultAmount(sheetFoodFromFood(f).basis, imperial)
-          if (placing) set(placing.key, { food: f, on: true, amount: d.amount, unit: d.unit })
+          // with the AI's weight for it, when the food found can be measured in grams
+          const g = placing?.estimate?.grams && sheetFoodFromFood(f).basis.basisUnit === 'g' ? Math.round(placing.estimate.grams) : null
+          if (placing) set(placing.key, { food: f, on: true, amount: g ?? d.amount, unit: g ? 'g' : d.unit })
           setPlacing(null)
         }}
       />

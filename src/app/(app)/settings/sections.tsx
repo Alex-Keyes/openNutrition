@@ -18,6 +18,7 @@ import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { api, invalidate, useApi } from '@/lib/client/api'
+import { PHOTOS_PER_DAY, PRICES_AS_OF, yearlyPhotoCost } from '@/lib/aiCost'
 import { addPasskey, deviceLabel, passkeyAssertion, passkeyCancelled, passkeysSupported } from '@/lib/client/passkey'
 import { addDays, localISO } from '@/lib/client/format'
 import { ActivityRings } from '@/components/ActivityRings'
@@ -761,6 +762,18 @@ function ClaudeCodeSetup({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void;
   )
 }
 
+/** What a year of photos costs with this model, so a paid provider is no surprise. */
+function CostHint({ model, t }: { model: string; t: ReturnType<typeof useApp>['t'] }) {
+  const y = yearlyPhotoCost(model)
+  const [yy, mm] = PRICES_AS_OF.split('-')
+  return (
+    <p className="callout mb-3">
+      {y ? t(y.underOne ? 'ai.cost.underOne' : 'ai.cost.year', { usd: y.usd, n: PHOTOS_PER_DAY }) : t('ai.cost.unknown', { n: PHOTOS_PER_DAY })}{' '}
+      <span className="muted">{t('ai.cost.note', { date: `${mm}/${yy}` })}</span>
+    </p>
+  )
+}
+
 function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: ReturnType<typeof useApp>['t'] }) {
   const [provider, setProvider] = useState<'none' | 'ollama' | 'openai-compatible' | 'anthropic'>(cur.provider === 'mock' ? 'none' : cur.provider)
   const [anthropicModel, setAnthropicModel] = useState(cur.anthropicModel || CLAUDE_MODELS[0].id)
@@ -875,6 +888,8 @@ function AiSetupForm({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void; t: 
             <p className="small muted mb-3">{t('ai.onlineHint')}</p>
           </>
         )}
+        {provider === 'ollama' && !remoteOllama && <p className="callout mb-3">{t('ai.cost.free')}</p>}
+        {(provider === 'anthropic' || provider === 'openai-compatible') && <CostHint model={provider === 'anthropic' ? anthropicModel : model} t={t} />}
         {result && (
           <div className={'banner ' + (result.ok ? 'info' : 'bad')}>
             <Icon name={result.ok ? 'checkCircle' : 'warning'} />
