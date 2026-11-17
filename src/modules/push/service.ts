@@ -196,7 +196,7 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
     if (!goal) continue
     // every entry of the day: a drink logged with a meal counts as well
     const drinks = await db
-      .select({ mealSlot: diaryEntries.mealSlot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit, nutrients: diaryEntries.nutrients })
+      .select({ mealSlot: diaryEntries.mealSlot, name: diaryEntries.name, snapshot: diaryEntries.snapshot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit, nutrients: diaryEntries.nutrients })
       .from(diaryEntries)
       .where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date)))
     const drank = Math.round(drinks.reduce((a, e) => a + waterMl(e), 0))

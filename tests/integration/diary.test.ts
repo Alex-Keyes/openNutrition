@@ -221,8 +221,19 @@ describe('drinks', () => {
     await log('dinner', ids[2].id, 200)
     await log('lunch', oats, 80, 'g')
     await log('drinks', water, 250)
+    // a scanned bottle and a USDA drink: the catalogue has both per 100 g, a portion or the name says what they are
+    const byWeight = await upsertFoods(h.db, [
+      food({ sourceId: 'icetea', name: 'Ice Tea Peach', nutrients: { energy: 1 }, servings: [{ id: 'serving', label: '500 ml', quantity: 500, unit: 'g' }] }),
+      food({ sourceId: 'bottle', name: 'Pfirsich Zero', nutrients: { energy: 1 }, servings: [{ id: 'serving', label: '330 ml', quantity: 330, unit: 'g' }] }),
+      food({ sourceId: 'monster', name: 'Energy drink (Monster)', nutrients: { energy: 47 } }),
+      food({ sourceId: 'choc', name: 'Milk chocolate', nutrients: { energy: 535 } }),
+    ])
+    await log('lunch', byWeight[0].id, 1, 'serving:serving')
+    await log('snacks', byWeight[1].id, 1, 'serving:serving')
+    await log('snacks', byWeight[2].id, 500, 'g')
+    await log('snacks', byWeight[3].id, 100, 'g')
     const r = await call(day, 'GET', `/x/${D}`, { cookie: bob.cookie, params: { date: D } })
-    expect(r.json.drinks).toMatchObject({ ml: 750, mealMl: 500 })
+    expect(r.json.drinks).toMatchObject({ ml: 2080, mealMl: 1830 })
     // the Drinks section still lists only what was logged there
     expect(r.json.drinks.entries).toHaveLength(1)
   })

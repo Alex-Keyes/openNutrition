@@ -75,15 +75,38 @@ export function hydrationMl(e: Parameters<typeof volumeMl>[0] & { nutrients: Nut
 /** Thicker than this (kcal per ml) is not a drink: oil, cream, syrup, a sauce measured in spoons. */
 const DRINK_MAX_KCAL_PER_ML = 1.5
 
+const DRINK_WORDS = /\b(drinks?|beverages?|getranke?|boissons?|bevande|bebidas?|juice|saft|schorle|jus|succo|zumo|sumo|nectar|tea|tee|eistee|iced? tea|infusion|coffee|kaffee|cafe|caffe|espresso|cappuccino|latte( macchiato)?|cola|coke|soda|limonade|lemonade|limo|gazosa|water|wasser|eau|acqua|agua|milk|milch|lait|leche|leite|smoothie|shake|kombucha|energy|monster|red bull|rivella|sprite|fanta|pepsi|isotonic|sports drink)\b/
+const VOLUME_LABEL = /\d\s*(ml|cl|dl|l|fl\.?\s*oz)\b/i
+
+/**
+ * Is this food a drink although the catalogue measures it in grams? Many scanned products and all
+ * of the USDA's drinks are per 100 g. Told by its name ("Ice Tea Peach", "Energy drink") or by a
+ * portion that is stated as a volume ("500 ml", "8 fl oz").
+ */
+export function looksLikeDrink(name: string, servingLabels: string): boolean {
+  const n = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  return DRINK_WORDS.test(n) || VOLUME_LABEL.test(servingLabels)
+}
+
+type WaterEntry = Parameters<typeof hydrationMl>[0] & { mealSlot: string; name?: string | null; servingLabels?: string | null; snapshot?: { servings?: { label: string }[] } | null }
+
 /**
  * What an entry adds to the water goal, wherever it was logged. In the Drinks section everything
  * without alcohol counts. In a meal, anything logged as a liquid counts the same way (the can of
- * energy drink scanned with lunch, the glass of milk at breakfast), except what is no drink at all.
+ * energy drink scanned with lunch, the glass of milk at breakfast), and so does a drink the
+ * catalogue only knows by weight (a gram of it taken as a millilitre). What is no drink at all
+ * (oil, cream, syrup, milk chocolate) is left out by how much energy it packs.
  */
-export function waterMl(e: Parameters<typeof hydrationMl>[0] & { mealSlot: string }): number {
-  if (e.mealSlot === DRINKS_SLOT) return hydrationMl(e)
-  const ml = hydrationMl(e)
+export function waterMl(e: WaterEntry): number {
+  if ((e.nutrients.alcohol ?? 0) > 0) return 0
+  let ml = volumeMl(e)
+  if (ml <= 0) {
+    const grams = e.equivalentUnit === 'g' && e.equivalentQuantity ? e.equivalentQuantity : e.unit === 'g' ? e.amount : e.unit === 'kg' ? e.amount * 1000 : 0
+    const labels = e.servingLabels ?? (e.snapshot?.servings ?? []).map((s) => s.label).join(' ')
+    if (grams > 0 && looksLikeDrink(e.name ?? '', labels)) ml = grams
+  }
   if (ml <= 0) return 0
+  if (e.mealSlot === DRINKS_SLOT) return ml
   return (e.nutrients.energy ?? 0) / ml > DRINK_MAX_KCAL_PER_ML ? 0 : ml
 }
 
