@@ -14,8 +14,10 @@ answer comes back. openNutrition never sees or stores your Claude login.
 **It is for your own photos only.** Anthropic's terms say each person has to use their own
 credentials, and that one person's plan may not be passed on to others
 ([Authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance)). So
-openNutrition uses the bridge only for the account that switched it on. Everyone else on your
-server keeps the server's normal provider (Ollama, or an API key). Do not work around that.
+openNutrition uses the bridge only for the account that switched it on, and for the other
+accounts on the server that this admin switches on as their own (a second login, a test
+account). Everyone else on your server keeps the server's normal provider (Ollama, or an API
+key). Do not switch on accounts that belong to other people.
 
 People without a server (the Android app's "Use on this phone only") cannot use this: there is
 nowhere for Claude Code to run. They put in an API key instead.
@@ -39,6 +41,10 @@ nowhere for Claude Code to run. They put in an API key instead.
 
 From then on your photos go through Claude Code. The other settings on that page stay as they
 are and apply to everyone else.
+
+If you have more than one account on the server, the same section then lists the other accounts
+under **My other accounts on this server**. Switch on the ones that are yours. Only the admin
+who connected Claude Code sees and changes this list; switching Claude Code off empties it.
 
 ## What the bridge does with a photo
 

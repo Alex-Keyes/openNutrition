@@ -1510,7 +1510,11 @@ const en = {
   'ai.cc.ok': 'Works. Your photos now go through Claude Code.',
   'ai.cc.badSecret': 'The bridge did not accept the secret. It must be the same text on both sides.',
   'ai.cc.notRunning': 'The bridge does not answer at this address. Is it running, and can this server reach it?',
-  'ai.cc.footer': 'Only your own account uses this. Anthropic does not allow one person\'s Claude plan to serve other people, so everyone else on this server keeps the provider above.',
+  'ai.cc.footer': 'Only your own accounts use this. Anthropic does not allow one person\'s Claude plan to serve other people, so everyone else on this server keeps the provider above.',
+  'ai.cc.accounts': 'My other accounts on this server',
+  'ai.cc.accountsHint': 'Switch on only accounts that are yours. Their photos then go through your Claude plan too. Accounts of other people stay off.',
+  'ai.cc.noAccounts': 'There are no other accounts on this server.',
+  'ai.cc.accountUse': 'Claude Code for {name}',
 } as const
 
 export type MessageKey = keyof typeof en

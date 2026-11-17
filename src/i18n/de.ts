@@ -1511,7 +1511,11 @@ const de: Record<MessageKey, string> = {
   'ai.cc.ok': 'Läuft. Deine Fotos gehen jetzt über Claude Code.',
   'ai.cc.badSecret': 'Die Brücke hat das Passwort nicht angenommen. Es muss auf beiden Seiten derselbe Text sein.',
   'ai.cc.notRunning': 'Unter dieser Adresse antwortet keine Brücke. Läuft sie, und kann dieser Server sie erreichen?',
-  'ai.cc.footer': 'Das nutzt nur dein eigenes Konto. Anthropic erlaubt nicht, dass ein Claude-Abo für andere Leute mitläuft, darum bleibt für alle anderen auf diesem Server der Anbieter oben.',
+  'ai.cc.footer': 'Das nutzen nur deine eigenen Konten. Anthropic erlaubt nicht, dass ein Claude-Abo für andere Leute mitläuft, darum bleibt für alle anderen auf diesem Server der Anbieter oben.',
+  'ai.cc.accounts': 'Meine anderen Konten auf diesem Server',
+  'ai.cc.accountsHint': 'Schalte nur Konten ein, die dir gehören. Deren Fotos laufen dann auch über dein Claude-Abo. Konten von anderen Leuten bleiben aus.',
+  'ai.cc.noAccounts': 'Auf diesem Server gibt es keine anderen Konten.',
+  'ai.cc.accountUse': 'Claude Code für {name}',
 }
 
 export default de

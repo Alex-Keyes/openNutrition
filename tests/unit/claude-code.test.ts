@@ -33,7 +33,7 @@ console.log(JSON.stringify({ is_error: false, subtype: 'success', result: 'text'
 )
 chmodSync(fake, 0o755)
 
-const cfg = (over: Partial<AiConfig> = {}): AiConfig => ({ provider: 'ollama', ollamaBaseUrl: 'http://ollama:11434', ollamaModel: 'gemma3:4b', baseUrl: '', apiKey: '', model: '', anthropicApiKey: '', anthropicModel: '', claudeCodeUrl: '', claudeCodeSecret: '', claudeCodeUserId: '', thirdParty: false, ...over })
+const cfg = (over: Partial<AiConfig> = {}): AiConfig => ({ provider: 'ollama', ollamaBaseUrl: 'http://ollama:11434', ollamaModel: 'gemma3:4b', baseUrl: '', apiKey: '', model: '', anthropicApiKey: '', anthropicModel: '', claudeCodeUrl: '', claudeCodeSecret: '', claudeCodeUserId: '', claudeCodeUserIds: [], thirdParty: false, ...over })
 
 let server: ReturnType<typeof createBridge>
 let url = ''
@@ -61,6 +61,14 @@ describe('who gets Claude Code', () => {
     // another account, an admin included, keeps the server's provider
     expect(providerFor(on, 'someone-else')?.id).toBe('ollama')
     expect(providerFor(cfg({ ...on, provider: 'none' }), 'someone-else')).toBeNull()
+  })
+  it('the other accounts the owner ticked as their own, and only while there is an owner', () => {
+    const two = cfg({ ...on, claudeCodeUserIds: ['second'] })
+    expect(providerFor(two, 'second')?.id).toBe('claude-code')
+    expect(providerFor(two, 'someone-else')?.id).toBe('ollama')
+    expect(providerFor(cfg({ ...two, claudeCodeUserId: '' }), 'second')?.id).toBe('ollama')
+    // a stored setting from before the list existed
+    expect(providerFor({ ...on, claudeCodeUserIds: undefined } as unknown as AiConfig, 'owner')?.id).toBe('claude-code')
   })
   it('nobody while it has no owner, no address or no secret', () => {
     expect(providerFor(cfg({ ...on, claudeCodeUserId: '' }), '')?.id).toBe('ollama')

@@ -1511,7 +1511,11 @@ const it: Record<MessageKey, string> = {
   'ai.cc.ok': 'Funziona. Le tue foto ora passano da Claude Code.',
   'ai.cc.badSecret': 'Il ponte non ha accettato il segreto. Deve essere lo stesso testo da entrambe le parti.',
   'ai.cc.notRunning': 'Nessun ponte risponde a questo indirizzo. È avviato, e questo server lo raggiunge?',
-  'ai.cc.footer': 'Lo usa solo il tuo account. Anthropic non permette che un piano Claude serva altre persone, quindi tutti gli altri su questo server tengono il fornitore qui sopra.',
+  'ai.cc.footer': 'Lo usano solo i tuoi account. Anthropic non permette che un piano Claude serva altre persone, quindi tutti gli altri su questo server tengono il fornitore qui sopra.',
+  'ai.cc.accounts': 'I miei altri account su questo server',
+  'ai.cc.accountsHint': 'Attiva solo gli account che sono tuoi. Anche le loro foto passano allora dal tuo piano Claude. Gli account di altre persone restano spenti.',
+  'ai.cc.noAccounts': 'Su questo server non ci sono altri account.',
+  'ai.cc.accountUse': 'Claude Code per {name}',
 }
 
 export default it

@@ -1,9 +1,9 @@
 // The AI provider as the admin set it in the app (app_config 'ai'), falling back to the
 // environment. The API key never leaves the server: reads say only whether one is set.
-import { eq } from 'drizzle-orm'
+import { asc, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { appConfig } from '@/db/schema'
+import { appConfig, users } from '@/db/schema'
 import { claudeCode, envAiConfig, visionProvider, type AiConfig, type AiErrorKind } from './providers'
 
 // only the stored row is cached; the environment is read fresh, so a config change applies at once
@@ -37,20 +37,30 @@ export const aiConfigSchema = z.object({
   claudeCode: z.boolean().optional(),
   claudeCodeUrl: z.string().trim().max(300).default(''),
   claudeCodeSecret: z.string().trim().max(200).default(''),
+  /** the admin's other accounts on this server that use it too; left out keeps the stored list */
+  claudeCodeUserIds: z.array(z.string().uuid()).max(100).optional(),
   thirdParty: z.boolean().default(true),
 })
 
 export async function saveAiConfig(db: Db, input: z.infer<typeof aiConfigSchema>, adminId?: string) {
   const { cfg } = await loadAiConfig(db)
-  const { clearKey, clearAnthropicKey, claudeCode: bridge, ...rest } = input
+  const { clearKey, clearAnthropicKey, claudeCode: bridge, claudeCodeUserIds: picked, ...rest } = input
+  const owner = adminId ?? cfg.claudeCodeUserId
+  // the list is the owner's list of their own accounts: it does not pass to another admin, and
+  // only accounts that exist on this server go in
+  let also = owner === cfg.claudeCodeUserId ? (cfg.claudeCodeUserIds ?? []) : []
+  if (bridge && picked) {
+    const wanted = [...new Set(picked)].filter((id) => id !== owner)
+    also = wanted.length ? (await db.select({ id: users.id }).from(users).where(inArray(users.id, wanted))).map((u) => u.id) : []
+  }
   // undefined leaves the bridge as it is (an older page that does not know about it)
   const cc =
     bridge === undefined
-      ? { claudeCodeUrl: cfg.claudeCodeUrl, claudeCodeSecret: cfg.claudeCodeSecret, claudeCodeUserId: cfg.claudeCodeUserId }
+      ? { claudeCodeUrl: cfg.claudeCodeUrl, claudeCodeSecret: cfg.claudeCodeSecret, claudeCodeUserId: cfg.claudeCodeUserId, claudeCodeUserIds: cfg.claudeCodeUserIds ?? [] }
       : bridge
         ? // it belongs to the admin who switches it on: their Claude plan, their photos, nobody else's
-          { claudeCodeUrl: rest.claudeCodeUrl || cfg.claudeCodeUrl, claudeCodeSecret: rest.claudeCodeSecret || ((rest.claudeCodeUrl || cfg.claudeCodeUrl) === cfg.claudeCodeUrl ? cfg.claudeCodeSecret : ''), claudeCodeUserId: adminId ?? cfg.claudeCodeUserId }
-        : { claudeCodeUrl: cfg.claudeCodeUrl, claudeCodeSecret: cfg.claudeCodeSecret, claudeCodeUserId: '' }
+          { claudeCodeUrl: rest.claudeCodeUrl || cfg.claudeCodeUrl, claudeCodeSecret: rest.claudeCodeSecret || ((rest.claudeCodeUrl || cfg.claudeCodeUrl) === cfg.claudeCodeUrl ? cfg.claudeCodeSecret : ''), claudeCodeUserId: owner, claudeCodeUserIds: also }
+        : { claudeCodeUrl: cfg.claudeCodeUrl, claudeCodeSecret: cfg.claudeCodeSecret, claudeCodeUserId: '', claudeCodeUserIds: [] }
   // a stored key is only kept for the same address: it never goes to a host it was not made for
   const keep = !clearKey && (rest.baseUrl || cfg.baseUrl) === cfg.baseUrl
   const value: AiConfig = {
@@ -85,11 +95,20 @@ export async function testClaudeCode(db: Db): Promise<{ ok: boolean; code?: AiEr
 
 export async function publicAiConfig(db: Db, viewerId?: string) {
   const { cfg, fromApp } = await loadAiConfig(db)
-  const { apiKey, anthropicApiKey, claudeCodeSecret, claudeCodeUserId, ...rest } = cfg
+  const { apiKey, anthropicApiKey, claudeCodeSecret, claudeCodeUserId, claudeCodeUserIds, ...rest } = cfg
+  const mine = !!claudeCodeUserId && claudeCodeUserId === viewerId
+  // only the admin whose Claude plan it is sees and picks the accounts
+  const on = new Set(claudeCodeUserIds ?? [])
+  const accounts = mine
+    ? (await db.select({ id: users.id, name: users.displayName, email: users.email }).from(users).orderBy(asc(users.displayName), asc(users.email)))
+        .filter((u) => u.id !== viewerId)
+        .map((u) => ({ ...u, on: on.has(u.id) }))
+    : []
   return {
     ...rest,
     claudeCode: !!(cfg.claudeCodeUrl && claudeCodeSecret && claudeCodeUserId),
-    claudeCodeMine: !!claudeCodeUserId && claudeCodeUserId === viewerId,
+    claudeCodeMine: mine,
+    claudeCodeAccounts: accounts,
     hasClaudeCodeSecret: !!claudeCodeSecret,
     hasKey: !!apiKey,
     keyHint: apiKey ? '…' + apiKey.slice(-4) : null,

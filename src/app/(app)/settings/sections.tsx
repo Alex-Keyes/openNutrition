@@ -653,7 +653,7 @@ function PhotosPage() {
   )
 }
 
-type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'anthropic' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; anthropicModel: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; hasAnthropicKey: boolean; anthropicKeyHint: string | null; claudeCode: boolean; claudeCodeMine: boolean; claudeCodeUrl: string; hasClaudeCodeSecret: boolean; fromApp: boolean }
+type AiCfg = { provider: 'none' | 'ollama' | 'openai-compatible' | 'anthropic' | 'mock'; ollamaBaseUrl: string; ollamaModel: string; baseUrl: string; model: string; anthropicModel: string; thirdParty: boolean; hasKey: boolean; keyHint: string | null; hasAnthropicKey: boolean; anthropicKeyHint: string | null; claudeCode: boolean; claudeCodeMine: boolean; claudeCodeAccounts?: { id: string; name: string; email: string; on: boolean }[]; claudeCodeUrl: string; hasClaudeCodeSecret: boolean; fromApp: boolean }
 /** Claude models that read photos, best first. The admin can type any other model id. */
 const CLAUDE_MODELS = [
   { id: 'claude-opus-5-5', label: 'Opus 5.5' },
@@ -691,16 +691,19 @@ function ClaudeCodeSetup({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void;
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; code?: string } | null>(null)
   const takenByOther = cur.claudeCode && !cur.claudeCodeMine
-  async function save(next: boolean) {
+  const accounts = cur.claudeCodeAccounts ?? []
+  const [also, setAlso] = useState(() => accounts.filter((a) => a.on).map((a) => a.id))
+  /** `ids` is a tick in the account list: saved at once, without testing the bridge again */
+  async function save(next: boolean, ids?: string[]) {
     setBusy(true)
     setResult(null)
     try {
       await api('/api/v1/admin/ai', {
         method: 'PUT',
-        body: { provider: cur.provider === 'mock' ? 'none' : cur.provider, ollamaBaseUrl: cur.ollamaBaseUrl, ollamaModel: cur.ollamaModel, baseUrl: cur.baseUrl, model: cur.model, anthropicModel: cur.anthropicModel, thirdParty: cur.thirdParty, claudeCode: next, claudeCodeUrl: url.trim(), claudeCodeSecret: secret.trim() },
+        body: { provider: cur.provider === 'mock' ? 'none' : cur.provider, ollamaBaseUrl: cur.ollamaBaseUrl, ollamaModel: cur.ollamaModel, baseUrl: cur.baseUrl, model: cur.model, anthropicModel: cur.anthropicModel, thirdParty: cur.thirdParty, claudeCode: next, claudeCodeUrl: url.trim(), claudeCodeSecret: secret.trim(), ...(ids ? { claudeCodeUserIds: ids } : {}) },
       })
       setSecret('')
-      if (next) setResult(await api<{ ok: boolean; code?: string }>('/api/v1/admin/ai/test?what=claude-code', { method: 'POST' }).catch(() => ({ ok: false })))
+      if (next && !ids) setResult(await api<{ ok: boolean; code?: string }>('/api/v1/admin/ai/test?what=claude-code', { method: 'POST' }).catch(() => ({ ok: false })))
       toast(t('common.saved'))
       onSaved()
     } catch (e) {
@@ -732,6 +735,24 @@ function ClaudeCodeSetup({ cur, onSaved, t }: { cur: AiCfg; onSaved: () => void;
               </div>
             )}
             <button className="btn primary" disabled={busy || !url.trim() || (!secret.trim() && !cur.hasClaudeCodeSecret)} onClick={() => void save(true)}>{busy ? t('common.loading') : t('ai.saveTest')}</button>
+            {cur.claudeCode && cur.claudeCodeMine && (
+              <div className="mt-4">
+                <span className="lbl">{t('ai.cc.accounts')}</span>
+                <p className="small muted mb-2">{t('ai.cc.accountsHint')}</p>
+                {accounts.length === 0 && <p className="small muted">{t('ai.cc.noAccounts')}</p>}
+                {accounts.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between gap-3 py-2">
+                    <span className="text-[0.9375rem] min-w-0 truncate">{a.name}<span className="block small muted truncate">{a.email}</span></span>
+                    <Switch
+                      checked={also.includes(a.id)}
+                      onChange={(v) => { const ids = v ? [...also, a.id] : also.filter((x) => x !== a.id); setAlso(ids); void save(true, ids) }}
+                      label={t('ai.cc.accountUse', { name: a.name })}
+                      disabled={busy}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </>
         )}
       </div>

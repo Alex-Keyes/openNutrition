@@ -83,12 +83,15 @@ export interface AiConfig {
   anthropicModel: string
   /**
    * Claude Code on this server (scripts/claude-code-bridge.mjs), signed in with one person's own
-   * Claude plan. Only that person's photos go there: `claudeCodeUserId`. Everyone else on the
-   * server gets `provider`. Anthropic's terms do not allow one plan to serve other people.
+   * Claude plan. Only that person's photos go there: `claudeCodeUserId`, the admin who switched
+   * it on, and `claudeCodeUserIds`, the other accounts on this server that admin says are their
+   * own. Everyone else on the server gets `provider`. Anthropic's terms do not allow one plan to
+   * serve other people.
    */
   claudeCodeUrl: string
   claudeCodeSecret: string
   claudeCodeUserId: string
+  claudeCodeUserIds: string[]
   /** images leave this server; users must agree first */
   thirdParty: boolean
 }
@@ -110,6 +113,7 @@ export function envAiConfig(): AiConfig {
     claudeCodeUrl: c.CLAUDE_CODE_BRIDGE_URL ?? '',
     claudeCodeSecret: c.CLAUDE_CODE_BRIDGE_SECRET ?? '',
     claudeCodeUserId: '',
+    claudeCodeUserIds: [],
     thirdParty: c.AI_PROVIDER === 'openai-compatible' || c.AI_PROVIDER === 'anthropic' ? true : c.AI_IS_THIRD_PARTY,
   }
 }
@@ -362,11 +366,17 @@ export function claudeCode(c: AiConfig): VisionProvider {
 
 /**
  * The provider for this person: Claude Code when they are the one who signed it in on this
- * server, otherwise the server's provider.
+ * server, or one of the accounts that person ticked as their own; otherwise the server's provider.
  */
 export function providerFor(c: AiConfig, userId: string): VisionProvider | null {
-  if (c.claudeCodeUrl && c.claudeCodeSecret && c.claudeCodeUserId && c.claudeCodeUserId === userId) return claudeCode(c)
+  if (userId && usesClaudeCode(c, userId)) return claudeCode(c)
   return visionProvider(c)
+}
+
+/** Without an owner the list counts for nothing: it is that person's list of their accounts. */
+export function usesClaudeCode(c: AiConfig, userId: string): boolean {
+  if (!c.claudeCodeUrl || !c.claudeCodeSecret || !c.claudeCodeUserId) return false
+  return c.claudeCodeUserId === userId || (c.claudeCodeUserIds ?? []).includes(userId)
 }
 
 /** A fixed answer for tests and demos. Says it is a mock in its uncertainties. */
