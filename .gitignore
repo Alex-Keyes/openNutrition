@@ -17,3 +17,6 @@ next-env.d.ts
 scripts/.*
 .local-out/
 website/app/*.apk
+
+# accuracy benchmark: downloaded photos and raw answers
+bench/.cache/
