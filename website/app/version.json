@@ -1,18 +1,18 @@
 {
   "android": {
-    "version": "0.2.1",
-    "build": 3,
-    "url": "https://opennutrition.ch/app/openNutrition-0.2.1.apk",
-    "sha256": "48661925cd76f67b0a161868ced28fbf0f93f26cbda68910abfd503d86271e5d",
-    "size": 34949927,
+    "version": "0.2.3",
+    "build": 5,
+    "url": "https://opennutrition.ch/app/openNutrition-0.2.3.apk",
+    "sha256": "a5570c929572eedcad15c8a423ade170c76a4f20ce36c4bc62e7131d3505349b",
+    "size": 34974503,
     "minSdk": 24,
     "notes": {
-      "en": "Use it on this phone only: no server, no account, 13,600 foods built in.\nUpdates now install from inside the app.\nClaude can read your meal photos (your own API key).\nBackups: your whole diary as one file.",
-      "de": "Nur auf diesem Handy nutzen: kein Server, kein Konto, 13'600 Lebensmittel schon drin.\nUpdates installierst du jetzt direkt in der App.\nClaude kann deine Essensfotos lesen (mit eigenem API-Key).\nBackups: dein ganzes Tagebuch als eine Datei.",
-      "fr": "Utilisation sur ce téléphone seulement : pas de serveur, pas de compte, 13 600 aliments inclus.\nLes mises à jour s'installent maintenant depuis l'app.\nClaude peut lire vos photos de repas (votre propre clé API).\nSauvegardes : tout votre journal en un fichier.",
-      "it": "Usalo solo su questo telefono: niente server, niente account, 13.600 alimenti inclusi.\nGli aggiornamenti ora si installano dall'app.\nClaude può leggere le foto dei tuoi pasti (con la tua chiave API).\nBackup: tutto il diario in un file.",
-      "es": "Úsalo solo en este teléfono: sin servidor, sin cuenta, 13.600 alimentos incluidos.\nLas actualizaciones ahora se instalan desde la app.\nClaude puede leer las fotos de tus comidas (con tu propia clave de API).\nCopias de seguridad: todo tu diario en un archivo.",
-      "pt": "Usa só neste telefone: sem servidor, sem conta, 13 600 alimentos incluídos.\nAs atualizações instalam-se agora dentro da app.\nO Claude consegue ler as fotos das tuas refeições (com a tua chave de API).\nCópias de segurança: todo o teu diário num ficheiro."
+      "en": "Fixed: the app no longer asks on every start whether to use this phone or a server.\nSearch in Settings.\nMy average meal: forgot to track dinner? Log your usual one with a tap.\nDescribe your meal and let the AI work out foods and amounts.\nSee what a year of AI photos costs before you pick a provider.\nA drink you log with a meal now counts toward your water goal.",
+      "de": "Behoben: die App fragt nicht mehr bei jedem Start, ob Handy oder Server.\nSuche in den Einstellungen.\nMein Durchschnitt: Abendessen vergessen aufzuschreiben? Trag dein übliches mit einem Tipp ein.\nBeschreib dein Essen, die KI ermittelt Lebensmittel und Mengen.\nSieh, was ein Jahr KI-Fotos kostet, bevor du einen Anbieter wählst.\nEin Getränk, das du bei einer Mahlzeit einträgst, zählt jetzt zum Wasserziel.",
+      "fr": "Corrigé : l'app ne demande plus à chaque démarrage s'il faut utiliser ce téléphone ou un serveur.\nRecherche dans les réglages.\nMa moyenne : dîner pas noté ? Enregistrez votre repas habituel d'un geste.\nDécrivez votre repas, l'IA en déduit aliments et quantités.\nVoyez ce que coûte un an de photos par IA avant de choisir un fournisseur.\nUne boisson notée avec un repas compte maintenant pour votre objectif d'eau.",
+      "it": "Corretto: l'app non chiede più a ogni avvio se usare questo telefono o un server.\nRicerca nelle impostazioni.\nLa mia media: cena non segnata? Registra quella abituale con un tocco.\nDescrivi il pasto, l'IA ricava alimenti e quantità.\nGuarda quanto costa un anno di foto con l'IA prima di scegliere un fornitore.\nUna bevanda registrata con un pasto ora conta per l'obiettivo d'acqua.",
+      "es": "Corregido: la app ya no pregunta en cada inicio si usar este teléfono o un servidor.\nBúsqueda en los ajustes.\nMi media: ¿cena sin apuntar? Registra la habitual con un toque.\nDescribe tu comida y la IA saca alimentos y cantidades.\nMira lo que cuesta un año de fotos con IA antes de elegir proveedor.\nUna bebida apuntada con una comida ya cuenta para tu objetivo de agua.",
+      "pt": "Corrigido: a app já não pergunta em cada arranque se é para usar este telefone ou um servidor.\nPesquisa nas definições.\nA minha média: jantar por registar? Regista o habitual com um toque.\nDescreve a refeição e a IA descobre alimentos e quantidades.\nVê quanto custa um ano de fotos com IA antes de escolheres um fornecedor.\nUma bebida registada com uma refeição já conta para o objetivo de água."
     }
   }
 }
