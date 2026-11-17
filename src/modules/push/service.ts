@@ -12,7 +12,7 @@ import { translator } from '@/i18n'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
-import { DRINKS_SLOT, hydrationMl } from '../diary/service'
+import { DRINKS_SLOT, waterMl } from '../diary/service'
 import { listStack } from '../supplements/service'
 import { intlLocale } from '@/i18n/locales'
 
@@ -194,11 +194,12 @@ export async function waterTick(db: Db, now = new Date()): Promise<number> {
     const local = localNow(now, tz, u.settings.dayStartHour)
     const goal = targetsOn(await targetHistory(db, u.id), local.date)?.water
     if (!goal) continue
+    // every entry of the day: a drink logged with a meal counts as well
     const drinks = await db
-      .select({ amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit, nutrients: diaryEntries.nutrients })
+      .select({ mealSlot: diaryEntries.mealSlot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit, nutrients: diaryEntries.nutrients })
       .from(diaryEntries)
-      .where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date), eq(diaryEntries.mealSlot, DRINKS_SLOT)))
-    const drank = Math.round(drinks.reduce((a, e) => a + hydrationMl(e), 0))
+      .where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date)))
+    const drank = Math.round(drinks.reduce((a, e) => a + waterMl(e), 0))
     if (!waterReminderDue({ minutes: local.minutes, from: r.from, to: r.to, everyMin: r.everyMin, goalMl: goal, drankMl: drank, lastSentMs: lastSent.get(u.id) ?? null, nowMs: now.getTime() })) continue
     const t = translator(u.locale)
     const sent = await sendTo(db, u.id, {

@@ -844,6 +844,7 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
         <button className="btn tinted" onClick={() => add(500)}>+500 ml</button>
         <button className="btn" onClick={() => setSheet(true)}><Icon name="plus" /> {t('drinks.other')}</button>
       </div>
+      {!!day?.drinks.mealMl && <p className="small muted mt-2">{t('drinks.fromMeals', { ml: fmt.num(day.drinks.mealMl) })}</p>}
       {day && day.drinks.entries.length > 0 && (
         <div className="drink-chips">
           {/* one chip per kind of drink; × takes back the latest glass of it */}

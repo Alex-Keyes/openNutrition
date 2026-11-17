@@ -207,6 +207,25 @@ describe('drinks', () => {
     expect(r.json.totals.food.totals.alcohol).toBeCloseTo(19.5, 1)
     expect(Math.round(r.json.totals.food.totals.energy)).toBe(354) // 138.6 + 215
   })
+
+  it('a drink logged with a meal counts toward the water goal too, but oil by the spoon does not', async () => {
+    const ids = await upsertFoods(h.db, [
+      food({ sourceId: 'energy', name: 'Energy drink', basisUnit: 'ml', nutrients: { energy: 47, carbohydrate: 11 } }),
+      food({ sourceId: 'oil', name: 'Olive oil', basisUnit: 'ml', nutrients: { energy: 824, fat: 91.6 } }),
+      food({ sourceId: 'wine', name: 'Red wine', basisUnit: 'ml', nutrients: { energy: 85, alcohol: 10.6 } }),
+    ])
+    const D = '2026-10-21'
+    const log = (mealSlot: string, foodId: string, amount: number, unit = 'ml') => call(add, 'POST', '/x', { cookie: bob.cookie, body: { date: D, mealSlot, foodId, amount, unit } })
+    expect((await log('lunch', ids[0].id, 500)).status).toBe(201)
+    await log('lunch', ids[1].id, 15)
+    await log('dinner', ids[2].id, 200)
+    await log('lunch', oats, 80, 'g')
+    await log('drinks', water, 250)
+    const r = await call(day, 'GET', `/x/${D}`, { cookie: bob.cookie, params: { date: D } })
+    expect(r.json.drinks).toMatchObject({ ml: 750, mealMl: 500 })
+    // the Drinks section still lists only what was logged there
+    expect(r.json.drinks.entries).toHaveLength(1)
+  })
   it('plain water never makes the day look incomplete', async () => {
     const u = await signUp('water-only')
     const D = '2026-10-09'

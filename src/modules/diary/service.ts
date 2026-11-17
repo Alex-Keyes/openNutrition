@@ -72,6 +72,21 @@ export function hydrationMl(e: Parameters<typeof volumeMl>[0] & { nutrients: Nut
   return (e.nutrients.alcohol ?? 0) > 0 ? 0 : volumeMl(e)
 }
 
+/** Thicker than this (kcal per ml) is not a drink: oil, cream, syrup, a sauce measured in spoons. */
+const DRINK_MAX_KCAL_PER_ML = 1.5
+
+/**
+ * What an entry adds to the water goal, wherever it was logged. In the Drinks section everything
+ * without alcohol counts. In a meal, anything logged as a liquid counts the same way (the can of
+ * energy drink scanned with lunch, the glass of milk at breakfast), except what is no drink at all.
+ */
+export function waterMl(e: Parameters<typeof hydrationMl>[0] & { mealSlot: string }): number {
+  if (e.mealSlot === DRINKS_SLOT) return hydrationMl(e)
+  const ml = hydrationMl(e)
+  if (ml <= 0) return 0
+  return (e.nutrients.energy ?? 0) / ml > DRINK_MAX_KCAL_PER_ML ? 0 : ml
+}
+
 function assertSlot(user: User, slot: string) {
   if (slot === DRINKS_SLOT) return
   if (!user.settings.mealSlots.some((s) => s.id === slot)) throw new HttpError(400, 'unknown_meal', `Unknown meal "${slot}"`)
@@ -276,7 +291,9 @@ export async function getDay(db: Db, user: User, date: string) {
     meals,
     drinks: {
       entries: drinkList.map((e) => ({ ...entryDto(e), ml: Math.round(volumeMl(e)) })),
-      ml: Math.round(drinkList.reduce((a, e) => a + hydrationMl(e), 0)),
+      // toward the water goal: everything here, and what was drunk with a meal (`mealMl` of it)
+      ml: Math.round(entries.reduce((a, e) => a + waterMl(e), 0)),
+      mealMl: Math.round(entries.filter((e) => e.mealSlot !== DRINKS_SLOT).reduce((a, e) => a + waterMl(e), 0)),
       subtotal: sumNutrients(drinkList.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))),
     },
     supplementIntakes: intakes.map(({ userId: _u, ...i }) => i),
