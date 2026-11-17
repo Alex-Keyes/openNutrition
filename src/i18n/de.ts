@@ -1520,6 +1520,8 @@ const de: Record<MessageKey, string> = {
   'describe.hintAi': 'Schreib es so, wie du es jemandem erzählen würdest, ruhig ungenau. Die KI ermittelt die Lebensmittel und Mengen, und du schaust drüber, bevor etwas eingetragen wird.',
   'describe.estimate': 'KI-Schätzung, nicht in der Datenbank',
   'describe.aiFailed': 'Die KI hat nicht geantwortet, das ist darum die normale Suche.',
+  'ai.accuracy': 'In unserem Test mit {n} abgewogenen Mahlzeiten lag die Foto-Schätzung etwa bei 1 von 3 innerhalb von 20 % der echten Kalorien, bei etwa 6 von 10 innerhalb von 40 %. Schau die Lebensmittel und Mengen darum immer an, bevor du einträgst.',
+  'ai.accuracyOther': 'Der Test lief mit Claude-Modellen. Dieser Anbieter wurde nicht gemessen und kann weiter danebenliegen.',
   'ai.cc.title': 'Claude Code auf diesem Server',
   'ai.cc.switch': 'Mein Claude-Abo für meine Fotos nutzen',
   'ai.cc.switchHint': 'Deine Fotos laufen über Claude Code, bei dem du dich auf diesem Server angemeldet hast. Kein API-Key, keine Extrakosten.',

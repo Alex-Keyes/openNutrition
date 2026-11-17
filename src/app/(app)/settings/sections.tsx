@@ -18,7 +18,7 @@ import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { PHOTOS_PER_DAY, PRICES_AS_OF, yearlyPhotoCost } from '@/lib/aiCost'
+import { ACCURACY_PLATES, PHOTOS_PER_DAY, PRICES_AS_OF, yearlyPhotoCost } from '@/lib/aiCost'
 import { addPasskey, deviceLabel, passkeyAssertion, passkeyCancelled, passkeysSupported } from '@/lib/client/passkey'
 import { addDays, localISO } from '@/lib/client/format'
 import { ActivityRings } from '@/components/ActivityRings'
@@ -649,6 +649,13 @@ function PhotosPage() {
         </div>
         <div className="sect-f">{s.data?.thirdParty ? t('photo.thirdParty', { provider: s.data.provider, model: s.data.model ?? '' }) : user.settings.photoRetentionDays ? t('photo.retention.days', { n: user.settings.photoRetentionDays }) : t('photo.retention.none')}</div>
       </section>
+      {/* how far to trust a photo: measured, not promised (scripts/bench/accuracy.ts, bench/accuracy.json) */}
+      {s.data?.enabled && (
+        <p className="callout">
+          {t('ai.accuracy', { n: ACCURACY_PLATES })}
+          {s.data.provider !== 'anthropic' && s.data.provider !== 'claude-code' && <span className="muted">{t('ai.accuracyOther')}</span>}
+        </p>
+      )}
       {user.role === 'admin' && <AiSetup onSaved={() => invalidate('/api/v1/ai/status')} />}
     </>
   )

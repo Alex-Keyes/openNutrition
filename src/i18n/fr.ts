@@ -1520,6 +1520,8 @@ const fr: Record<MessageKey, string> = {
   'describe.hintAi': 'Écrivez-le comme vous le raconteriez à quelqu\'un, même vaguement. L\'IA en déduit les aliments et les quantités, et vous vérifiez avant que rien ne soit noté.',
   'describe.estimate': 'Estimation de l\'IA, absent de la base',
   'describe.aiFailed': 'L\'IA n\'a pas répondu : voici la recherche simple.',
+  'ai.accuracy': 'Dans notre test avec {n} repas pesés, l\'estimation par photo était à moins de 20 % des vraies calories environ 1 fois sur 3, et à moins de 40 % environ 6 fois sur 10. Vérifiez donc toujours les aliments et les quantités avant d\'enregistrer.',
+  'ai.accuracyOther': 'Le test a été fait avec des modèles Claude. Ce fournisseur n\'a pas été mesuré et peut être moins précis.',
   'ai.cc.title': 'Claude Code sur ce serveur',
   'ai.cc.switch': 'Utiliser mon abonnement Claude pour mes photos',
   'ai.cc.switchHint': 'Vos photos passent par Claude Code, auquel vous vous êtes connecté sur ce serveur. Pas de clé API, rien à payer en plus.',

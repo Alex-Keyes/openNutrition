@@ -47,3 +47,12 @@ export function yearlyPhotoCost(model: string, perDay = PHOTOS_PER_DAY): { usd: 
   if (year < 1) return { usd: 1, underOne: true }
   return { usd: year < 20 ? Math.round(year) : Math.round(year / 5) * 5, underOne: false }
 }
+
+/**
+ * The plates of the accuracy test behind the sentence in Settings (bench/accuracy.json, measured
+ * 2026-11-17 with scripts/bench/accuracy.ts): over Claude Opus, Sonnet and Haiku, 17 to 24 of 60
+ * weighed meals came out within 20 % of the true calories and 33 to 39 within 40 %. The models
+ * did not differ beyond chance, so the app says one thing for all of them. Change the words in
+ * the language files (ai.accuracy) when a new run says something else.
+ */
+export const ACCURACY_PLATES = 60

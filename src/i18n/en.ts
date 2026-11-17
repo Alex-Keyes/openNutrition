@@ -1519,6 +1519,8 @@ const en = {
   'describe.hintAi': 'Write it the way you would tell a friend, as loosely as you like. The AI works out the foods and the amounts, and you check them before anything is logged.',
   'describe.estimate': 'AI estimate, not in the food database',
   'describe.aiFailed': 'The AI did not answer, so this is the plain search.',
+  'ai.accuracy': 'In our test with {n} weighed meals, a photo estimate was within 20 % of the true calories about 1 time in 3, and within 40 % about 6 times in 10. So always check the foods and amounts before you log.',
+  'ai.accuracyOther': 'The test was run with Claude models. This provider was not measured and may be further off.',
   'ai.cc.title': 'Claude Code on this server',
   'ai.cc.switch': 'Use my Claude plan for my photos',
   'ai.cc.switchHint': 'Your photos go through Claude Code, which you signed in to on this server. No API key, nothing extra to pay.',

@@ -1520,6 +1520,8 @@ const es: Record<MessageKey, string> = {
   'describe.hintAi': 'Escríbelo como se lo contarías a alguien, sin precisión si quieres. La IA saca los alimentos y las cantidades, y tú lo revisas antes de que se registre nada.',
   'describe.estimate': 'Estimación de la IA, no está en la base de datos',
   'describe.aiFailed': 'La IA no respondió, así que esta es la búsqueda normal.',
+  'ai.accuracy': 'En nuestra prueba con {n} comidas pesadas, la estimación por foto quedó a menos del 20 % de las calorías reales más o menos 1 de cada 3 veces, y a menos del 40 % unas 6 de cada 10. Revisa siempre los alimentos y las cantidades antes de registrar.',
+  'ai.accuracyOther': 'La prueba se hizo con modelos Claude. Este proveedor no se midió y puede fallar más.',
   'ai.cc.title': 'Claude Code en este servidor',
   'ai.cc.switch': 'Usar mi plan de Claude para mis fotos',
   'ai.cc.switchHint': 'Tus fotos pasan por Claude Code, en el que iniciaste sesión en este servidor. Sin clave de API, sin pagar nada más.',
