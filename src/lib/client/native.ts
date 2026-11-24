@@ -44,10 +44,14 @@ export async function callNative<T = unknown>(plugin: string, method: string, op
   return (await b.nativePromise(plugin, method, options)) as T
 }
 
-/** The app's own first screen (the server picker), to change servers: capacitor://localhost/?change=1 */
+/**
+ * The app's own first screen (the server picker), to change servers: capacitor://localhost/index.html?change=1.
+ * The file by name, because while the phone runs on its own `/` is the on-phone app's start page, and
+ * the iPhone app's router never sees the query.
+ */
 export async function openServerPicker(): Promise<void> {
   const r = await callNative<{ shell?: string }>('OnServer', 'get')
-  window.location.href = (r.shell ?? 'capacitor://localhost').replace(/\/$/, '') + '/?change=1'
+  window.location.href = (r.shell ?? 'capacitor://localhost').replace(/\/$/, '') + '/index.html?change=1'
 }
 
 /** The server this app is connected to and the app's version, for Settings. */

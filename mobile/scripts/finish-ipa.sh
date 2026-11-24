@@ -33,6 +33,15 @@ if [ -f "$WORK/ipa/ci-commit.txt" ]; then
   [ "$CI_SHA" = "$HERE" ] || { echo "the IPA is from $CI_SHA, this checkout is $HERE" >&2; exit 1; }
   rm "$WORK/ipa/ci-commit.txt"
 fi
+# The on-phone app inside (App.app/public) is built separately (scripts/local/build.mjs): it must come
+# from a commit whose app code is this checkout's, or the phone would run other screens than the server.
+[ -f "$APP/public/app-index.html" ] && [ -f "$APP/public/local/w/worker.js" ] || { echo "$IPA has no on-phone app in App.app/public" >&2; exit 1; }
+if [ -f "$WORK/ipa/local-commit.txt" ]; then
+  LOCAL_SHA=$(cat "$WORK/ipa/local-commit.txt")
+  git -C "$ROOT" diff --quiet "$LOCAL_SHA" HEAD -- src local public scripts/local package.json package-lock.json \
+    || { echo "the on-phone app is from $LOCAL_SHA, whose app code differs from this checkout" >&2; exit 1; }
+  rm "$WORK/ipa/local-commit.txt"
+fi
 PLIST_VERSION=$(python3 -c "import plistlib,sys;print(plistlib.load(open(sys.argv[1],'rb'))['CFBundleShortVersionString'])" "$APP/Info.plist")
 [ "$PLIST_VERSION" = "$VERSION" ] || { echo "the IPA says $PLIST_VERSION, mobile/package.json says $VERSION (MARKETING_VERSION in the Xcode project)" >&2; exit 1; }
 

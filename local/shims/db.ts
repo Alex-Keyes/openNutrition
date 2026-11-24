@@ -58,7 +58,12 @@ async function idbExists(): Promise<boolean> {
   }
 }
 
+// Safari's web view (the iPhone app) allows only a couple of hundred open sync access handles, far
+// fewer than PGlite's OPFS pool needs for this database, so there it is always IndexedDB.
+const webkit = /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Android/.test(navigator.userAgent)
+
 async function opfsRoot(): Promise<FileSystemDirectoryHandle | null> {
+  if (webkit) return null
   try {
     const root = await navigator.storage.getDirectory()
     // the synchronous file access PGlite needs only exists in workers of newer web views

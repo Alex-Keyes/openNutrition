@@ -57,7 +57,8 @@ async function worker() {
     bundle: true,
     format: 'esm',
     platform: 'browser',
-    target: ['chrome109'],
+    // the Android web view and the iPhone's (iOS 15.5 and up, the app's minimum)
+    target: ['chrome109', 'safari15'],
     minify: true,
     sourcemap: false,
     legalComments: 'none',

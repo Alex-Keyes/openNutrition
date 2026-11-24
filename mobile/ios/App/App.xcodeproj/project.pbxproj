@@ -19,6 +19,8 @@
 		A1C0FFEE0000000000000011 /* MainViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000001 /* MainViewController.swift */; };
 		A1C0FFEE0000000000000012 /* OnServerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000002 /* OnServerPlugin.swift */; };
 		A1C0FFEE0000000000000013 /* OnHealthPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000003 /* OnHealthPlugin.swift */; };
+		A1C0FFEE0000000000000042 /* OnRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000032 /* OnRouter.swift */; };
+		A1C0FFEE0000000000000041 /* OnFilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000031 /* OnFilesPlugin.swift */; };
 		A1C0FFEE0000000000000014 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A1C0FFEE0000000000000004 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -39,6 +41,8 @@
 		A1C0FFEE0000000000000001 /* MainViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainViewController.swift; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000002 /* OnServerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnServerPlugin.swift; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000003 /* OnHealthPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnHealthPlugin.swift; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000032 /* OnRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnRouter.swift; sourceTree = "<group>"; };
+		A1C0FFEE0000000000000031 /* OnFilesPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnFilesPlugin.swift; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		A1C0FFEE0000000000000005 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -88,6 +92,8 @@
 				A1C0FFEE0000000000000001 /* MainViewController.swift */,
 				A1C0FFEE0000000000000002 /* OnServerPlugin.swift */,
 				A1C0FFEE0000000000000003 /* OnHealthPlugin.swift */,
+				A1C0FFEE0000000000000032 /* OnRouter.swift */,
+				A1C0FFEE0000000000000031 /* OnFilesPlugin.swift */,
 				A1C0FFEE0000000000000004 /* PrivacyInfo.xcprivacy */,
 				A1C0FFEE0000000000000005 /* App.entitlements */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
@@ -232,6 +238,8 @@
 				A1C0FFEE0000000000000011 /* MainViewController.swift in Sources */,
 				A1C0FFEE0000000000000012 /* OnServerPlugin.swift in Sources */,
 				A1C0FFEE0000000000000013 /* OnHealthPlugin.swift in Sources */,
+				A1C0FFEE0000000000000042 /* OnRouter.swift in Sources */,
+				A1C0FFEE0000000000000041 /* OnFilesPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
