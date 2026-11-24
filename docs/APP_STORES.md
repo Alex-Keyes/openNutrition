@@ -183,8 +183,14 @@ Bump `MARKETING_VERSION` (= `mobile/package.json` version) and always `CURRENT_P
 ## Android (sideloaded APK)
 
 The same shell runs on Android (`mobile/android`, Capacitor 8, Android 7 and up, target SDK 36).
-There is **no Google Play listing yet**: the APK is built and signed on the release machine and
-handed over as a file. Whoever installs it has to allow "install unknown apps" for the app they
+Two builds of the same app, same package and same key (`productFlavors` in `app/build.gradle`):
+**sideload**, the APK handed over as a file and on the project site, which updates itself; and
+**play**, the bundle for Google Play (`openNutrition-<version>.aab`, also from
+`build-android-release.sh`), with no updater, no `REQUEST_INSTALL_PACKAGES` and no
+`USE_EXACT_ALARM` (Play keeps that for alarm and calendar apps; the Play build's reminders are
+exact on Android 12 and inexact from 13 on, `exactAlarmsAllowed()` in `nativeReminders.ts`).
+Play App Signing uses our own key (PEPK), so a phone can move from the APK to Play keeping its
+data. The APK is built and signed on the release machine and handed over as a file. Whoever installs it has to allow "install unknown apps" for the app they
 open it with (Files, the browser, a messenger). From 0.2.0 on the app updates itself from the
 project site (see *Updates from inside the app*).
 

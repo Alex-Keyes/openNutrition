@@ -62,18 +62,13 @@
          (RECEIVE_BOOT_COMPLETED, WAKE_LOCK); @capacitor/haptics adds VIBRATE. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Reminders on the minute. Since Android 14 SCHEDULE_EXACT_ALARM is off until the person
-         switches it on in the system settings, and @capacitor/local-notifications sends them to
-         that settings page on every schedule call while it is off, which the server's pages make
-         whenever the supplement stack loads. USE_EXACT_ALARM (Android 13 and up) needs no such
-         switch; the older permission stays for Android 12, where it is granted from the start.
-         Google Play only accepts USE_EXACT_ALARM for apps whose core is alarms or a calendar:
-         decide again before a Play listing (docs/APP_STORES.md). -->
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+         switches it on in the system settings, so it is only asked for on Android 12, where it is
+         granted from the start. The sideloaded APK adds USE_EXACT_ALARM for Android 13 and up
+         (src/sideload/AndroidManifest.xml); the Play build schedules inexact reminders there,
+         because Play only accepts USE_EXACT_ALARM for alarm and calendar apps. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
-    <!-- Updates from inside the app (Settings, Updates): the app downloads its own newer APK from
-         the project site and hands it to Android's installer, after the person allowed it once. -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- REQUEST_INSTALL_PACKAGES (updates from inside the app): sideloaded APK only, src/sideload. -->
 
     <!-- Since Android 11 an app only sees other apps it names. Capacitor asks whether a camera app
          exists before it offers "take a photo" for <input type="file" capture>; without this it

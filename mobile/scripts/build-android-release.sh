@@ -10,7 +10,12 @@
 #   ANDROID_HOME the Android SDK (default /opt/android-sdk)
 #   GRADLE_ARGS  extra gradle arguments (default: two workers, for a machine that must not run hot)
 #   NODE22       folder with a Node 22 or newer, which the Capacitor CLI needs (default /opt/node22/bin, if there)
-# Out: openNutrition-<version>.apk and openNutrition-<version>.apk.sha256 in out-dir (default: here).
+#   NO_AAB=1     only the APK (no Google Play bundle)
+# Out, in out-dir (default: here):
+#   openNutrition-<version>.apk (+ .sha256)  the APK handed out as a file: updates itself (sideload)
+#   openNutrition-<version>.aab              the Google Play bundle: Play updates it (play: no
+#                                            updater, no REQUEST_INSTALL_PACKAGES, no USE_EXACT_ALARM)
+# Both are the same app with the same key, so the Play build installs over the APK and keeps the data.
 set -euo pipefail
 
 MOBILE=$(cd "$(dirname "$0")/.." && pwd)
@@ -38,8 +43,9 @@ npm run build:android
 [ -f android/app/src/main/assets/public/index.html ] || { echo "the shell is not in the Android project" >&2; exit 1; }
 [ -f android/app/src/main/assets/public/app-index.html ] || { echo "the on-phone app is not in the Android project" >&2; exit 1; }
 
-(cd android && nice -n 19 ./gradlew --no-daemon $GRADLE_ARGS clean assembleRelease)
-UNSIGNED=android/app/build/outputs/apk/release/app-release-unsigned.apk
+TASKS="assembleSideloadRelease"; [ "${NO_AAB:-0}" = 1 ] || TASKS="$TASKS bundlePlayRelease"
+(cd android && nice -n 19 ./gradlew --no-daemon $GRADLE_ARGS clean $TASKS)
+UNSIGNED=android/app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
 [ -f "$UNSIGNED" ] || { echo "gradle left no $UNSIGNED" >&2; exit 1; }
 
 NAME="openNutrition-$VER.apk"
@@ -56,3 +62,19 @@ BUILT=$("$BT/aapt2" dump badging "$OUT/$NAME" | sed -n "s/^package: name='\([^']
 [ "$BUILT" = "ch.duartesantos.opennutrition $VER" ] || { echo "the APK says '$BUILT', expected ch.duartesantos.opennutrition $VER" >&2; exit 1; }
 (cd "$OUT" && sha256sum "$NAME" > "$NAME.sha256")
 ls -la "$OUT/$NAME" "$OUT/$NAME.sha256"
+
+[ "${NO_AAB:-0}" = 1 ] && exit 0
+# An app bundle is signed like a jar; Play checks it with the upload key and builds the APKs it
+# hands out with the app signing key (the same key: it was given to Play with PEPK).
+AAB="$OUT/openNutrition-$VER.aab"
+cp android/app/build/outputs/bundle/playRelease/app-play-release.aab "$AAB"
+# Only the store password from the file: -keypass:file on the same file fails, and without it
+# jarsigner takes the store password for the key too.
+jarsigner -keystore "$KS" -storepass:file "$PASS" -sigalg SHA256withRSA -digestalg SHA-256 "$AAB" "$ALIAS" >/dev/null
+jarsigner -verify "$AAB" | grep -q "jar verified" || { echo "the bundle did not verify" >&2; exit 1; }
+# The Play build must not carry what Play refuses for this app.
+MAN=$(unzip -p "$AAB" base/manifest/AndroidManifest.xml | strings)
+for p in REQUEST_INSTALL_PACKAGES USE_EXACT_ALARM; do
+  ! grep -q "android.permission.$p" <<<"$MAN" || { echo "the Play bundle asks for $p" >&2; exit 1; }
+done
+ls -la "$AAB"
