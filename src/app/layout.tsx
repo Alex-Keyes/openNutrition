@@ -3,6 +3,8 @@ import './globals.css'
 import { RegisterSW } from '@/components/RegisterSW'
 import { DisplayBoot } from '@/components/DisplayBoot'
 import { BOOT_SCRIPT } from '@/lib/client/display'
+import { BOOT_CSS, BOOT_MARKUP } from '@/lib/bootScreen'
+import { BootGate } from '@/components/BootGate'
 
 export const metadata: Metadata = {
   title: 'openNutrition',
@@ -30,11 +32,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* theme, accent, text size and motion before the first paint, so a choice made on this device never flashes */}
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        <style dangerouslySetInnerHTML={{ __html: BOOT_CSS }} />
       </head>
       <body>
+        {/* the boot screen, painted with the HTML before any script (lib/bootScreen.ts) */}
+        <div dangerouslySetInnerHTML={{ __html: BOOT_MARKUP }} suppressHydrationWarning />
         {children}
         <RegisterSW />
         <DisplayBoot />
+        <BootGate />
       </body>
     </html>
   )

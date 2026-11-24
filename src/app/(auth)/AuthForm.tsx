@@ -102,14 +102,15 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <h1 className="mt-4 text-[1.75rem] font-bold tracking-tight">{mode === 'login' ? t('auth.welcome') : t('auth.create')}</h1>
         <p className="muted mt-1 text-[0.9375rem]">{t('app.tagline')}</p>
         {inApp && host && (
-          <p className="small mt-3 flex items-center gap-2 flex-wrap justify-center">
-            <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--acc)', flex: 'none' }} />
-            <span className="muted">{t('auth.connectedTo', { host })}</span>
-            <span className="dim">·</span>
+          <div className="small mt-3 flex flex-col items-center gap-1">
+            <p className="flex items-center gap-2">
+              <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--acc)', flex: 'none' }} />
+              <span className="muted">{t('auth.connectedTo', { host })}</span>
+            </p>
             <button type="button" className="text-acc-ink hit" onClick={() => void openServerPicker()}>
               {t('iphone.changeServer')}
             </button>
-          </p>
+          </div>
         )}
       </div>
       {mode === 'login' && canPasskey && (

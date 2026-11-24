@@ -78,12 +78,15 @@ async function probe(origin: string): Promise<Probe> {
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
+// 'opening' is the boot screen (src/lib/bootScreen.ts), up from the first paint: the kiwi builds
+// itself while the app hops to the server, whose pages show the same picture until they can draw
 function show(view: 'picker' | 'opening' | 'offline') {
-  for (const v of ['picker', 'opening', 'offline']) $(v).hidden = v !== view
+  for (const v of ['picker', 'offline']) $(v).hidden = v !== view
+  $('boot').hidden = view !== 'opening'
 }
 
 function open(origin: string) {
-  $('opening-text').textContent = t('opening', { host: hostOf(origin) })
+  $('boot-text').textContent = t('opening', { host: hostOf(origin) })
   show('opening')
   location.replace(origin + '/')
 }
@@ -110,7 +113,7 @@ async function start() {
     $('local').hidden = false
     $<HTMLButtonElement>('use-local').onclick = async () => {
       await native('OnServer', 'set', { url: 'local' })
-      $('opening-text').textContent = t('localOpening')
+      $('boot-text').textContent = t('localOpening')
       show('opening')
       location.replace('/')
     }
@@ -122,7 +125,7 @@ async function start() {
   // no start page ends on the picker and not in a loop.
   const query = new URLSearchParams(location.search)
   if (local.on && !change && !offline && !query.has('local')) {
-    $('opening-text').textContent = t('localOpening')
+    $('boot-text').textContent = t('localOpening')
     show('opening')
     return location.replace('/?local=1')
   }
@@ -151,7 +154,7 @@ async function start() {
       $('current-host').textContent = t('currentLocal')
       setStatus(status, 'ok', t('localNote'))
       go.textContent = t('continueLocal')
-      go.onclick = () => { $('opening-text').textContent = t('localOpening'); show('opening'); location.replace('/') }
+      go.onclick = () => { $('boot-text').textContent = t('localOpening'); show('opening'); location.replace('/') }
       return
     }
     const origin = saved as string
