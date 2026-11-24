@@ -96,6 +96,7 @@ const en = {
   'auth.haveAccount': 'Already have an account?',
   'auth.noAccount': 'New here?',
   'auth.welcome': 'Welcome back',
+  'auth.connectedTo': 'Connected to {host}',
   'auth.create': 'Set up your account',
   'auth.firstAdmin': 'The first account on a new server becomes its admin.',
   'auth.registrationClosed': 'Registration is closed on this server.',

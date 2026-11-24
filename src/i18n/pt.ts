@@ -97,6 +97,7 @@ const pt: Record<MessageKey, string> = {
   'auth.haveAccount': 'Já tens conta?',
   'auth.noAccount': 'És novo por aqui?',
   'auth.welcome': 'Bem-vindo de volta',
+  'auth.connectedTo': 'Ligado a {host}',
   'auth.create': 'Cria a tua conta',
   'auth.firstAdmin': 'A primeira conta num servidor novo passa a ser a administradora.',
   'auth.registrationClosed': 'O registo está fechado neste servidor.',

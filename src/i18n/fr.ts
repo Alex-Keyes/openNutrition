@@ -97,6 +97,7 @@ const fr: Record<MessageKey, string> = {
   'auth.haveAccount': 'Déjà un compte ?',
   'auth.noAccount': 'Nouveau ici ?',
   'auth.welcome': 'Bon retour',
+  'auth.connectedTo': 'Connecté à {host}',
   'auth.create': 'Crée ton compte',
   'auth.firstAdmin': 'Le premier compte sur un nouveau serveur en devient l’admin.',
   'auth.registrationClosed': 'Les inscriptions sont fermées sur ce serveur.',

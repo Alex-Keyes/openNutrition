@@ -104,7 +104,6 @@ async function start() {
   const input = $<HTMLInputElement>('address')
   const error = $('error')
   const button = $<HTMLButtonElement>('connect')
-  if (saved) input.value = hostOf(saved)
   // "Use on this phone only": no server, the app keeps everything itself. The app then starts
   // straight on its own pages (OnWebViewClient), and this screen only shows for "use another server".
   if (local.can) {
@@ -132,27 +131,88 @@ async function start() {
     $('offline-lead').textContent = t('offlineLead', { host: hostOf(saved) })
     show('offline')
     $('retry').onclick = () => open(saved)
-    $('change').onclick = () => { show('picker'); input.focus() }
+    $('change').onclick = () => { showPicker(); input.focus() }
   } else if (saved && !change) {
     return open(saved)
   } else {
+    showPicker()
+  }
+
+  // Which server the app uses now, and whether it answers: changing servers starts from here, and a
+  // wrong or dead address is seen before anyone types a password into it.
+  function showPicker() {
     show('picker')
+    if (!saved && !local.on) return
+    $('current').hidden = false
+    $('address-label').textContent = t('otherLabel')
+    const status = $('current-status')
+    const go = $<HTMLButtonElement>('continue')
+    if (local.on) {
+      $('current-host').textContent = t('currentLocal')
+      setStatus(status, 'ok', t('localNote'))
+      go.textContent = t('continueLocal')
+      go.onclick = () => { $('opening-text').textContent = t('localOpening'); show('opening'); location.replace('/') }
+      return
+    }
+    const origin = saved as string
+    $('current-host').textContent = hostOf(origin)
+    go.textContent = t('continueTo', { host: hostOf(origin) })
+    go.onclick = () => open(origin)
+    setStatus(status, 'wait', t('checking'))
+    void probe(origin).then((r) => {
+      if (r === 'ok') setStatus(status, 'ok', t('st.ok'))
+      else setStatus(status, 'bad', t(`err.${r}` as MessageKey, { host: hostOf(origin) }))
+    })
+  }
+
+  // The address is tried while it is typed (once the typing pauses), so "Connect" only goes where an
+  // openNutrition server really answers. Half-typed addresses say nothing.
+  const live = $('live')
+  let liveSeq = 0
+  let liveTimer: ReturnType<typeof setTimeout> | undefined
+  let lastOk: string | null = null
+  input.oninput = () => {
+    error.hidden = true
+    clearTimeout(liveTimer)
+    const seq = ++liveSeq
+    const addr = normalizeServerUrl(input.value)
+    if (!addr.ok) {
+      live.hidden = true
+      if (addr.reason === 'insecure' || addr.reason === 'credentials') setStatus(live, 'bad', t(`err.${addr.reason}` as MessageKey))
+      return
+    }
+    live.hidden = true
+    liveTimer = setTimeout(async () => {
+      setStatus(live, 'wait', t('checking'))
+      const r = await probe(addr.url)
+      if (seq !== liveSeq) return
+      lastOk = r === 'ok' ? addr.url : null
+      if (r === 'ok') setStatus(live, 'ok', t('found', { host: hostOf(addr.url) }))
+      else setStatus(live, 'bad', t(`err.${r}` as MessageKey, { host: hostOf(addr.url) }))
+    }, 700)
   }
 
   $<HTMLFormElement>('form').onsubmit = async (e) => {
     e.preventDefault()
     error.hidden = true
+    clearTimeout(liveTimer)
     const addr = normalizeServerUrl(input.value)
     if (!addr.ok) {
+      live.hidden = true
       error.textContent = t(`err.${addr.reason}` as MessageKey)
       error.hidden = false
       return
     }
-    button.disabled = true
-    button.textContent = t('checking')
-    const result = await probe(addr.url)
-    button.disabled = false
-    button.textContent = t('connect')
+    let result: Probe = 'ok'
+    if (lastOk !== addr.url) {
+      liveSeq++
+      live.hidden = true
+      button.disabled = true
+      button.textContent = t('checking')
+      result = await probe(addr.url)
+      button.disabled = false
+      button.textContent = t('connect')
+    }
     if (result !== 'ok') {
       error.textContent = t(`err.${result}` as MessageKey, { host: hostOf(addr.url) })
       error.hidden = false
@@ -161,6 +221,12 @@ async function start() {
     await saveServer(addr.url)
     open(addr.url)
   }
+}
+
+function setStatus(el: HTMLElement, kind: 'ok' | 'bad' | 'wait', text: string) {
+  el.className = 'status ' + kind
+  el.textContent = text
+  el.hidden = false
 }
 
 void start()
