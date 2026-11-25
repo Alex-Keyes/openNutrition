@@ -1497,6 +1497,7 @@ const en = {
   'local.onThisPhone': 'On this phone',
   'local.thisPhone': 'This phone',
   'local.useServer': 'Use a server instead',
+  'ai.localKey': "On this phone only, photo analysis needs an API key from an AI provider (Claude, OpenAI, Gemini or another). The phone sends the photo straight to that provider, and you pay it for what you use. Claude Code with your Claude plan only works with a server.",
   'local.backupTitle': 'This phone',
   'local.backupHint': 'Your whole diary lives on this phone. A backup is one file with everything in it. Keep it somewhere else: if the phone is lost or the app is removed, the backup is all there is.',
   'local.backup': 'Save a backup',

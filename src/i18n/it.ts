@@ -1498,6 +1498,7 @@ const it: Record<MessageKey, string> = {
   'local.onThisPhone': 'Su questo telefono',
   'local.thisPhone': 'Questo telefono',
   'local.useServer': 'Usa invece un server',
+  'ai.localKey': "Solo su questo telefono, l'analisi delle foto richiede una chiave API di un fornitore di IA (Claude, OpenAI, Gemini o un altro). Il telefono invia la foto direttamente a quel fornitore, e paghi a lui ciò che usi. Claude Code con il tuo abbonamento Claude funziona solo con un server.",
   'local.backupTitle': 'Questo telefono',
   'local.backupHint': 'Tutto il tuo diario è su questo telefono. Un backup è un solo file con dentro tutto. Tienilo altrove: se perdi il telefono o l\'app viene rimossa, resta solo il backup.',
   'local.backup': 'Salva un backup',
