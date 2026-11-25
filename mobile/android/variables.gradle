@@ -17,6 +17,8 @@ ext {
     // app. The same versions @capacitor-mlkit/barcode-scanning 8.2.1 builds the iPhone's partner with.
     androidxCameraVersion = '1.5.2'
     mlkitBarcodeScanningVersion = '17.3.0'
-    listenableFutureVersion = '1.0'
+    guavaVersion = '33.4.8-android'
     androidxWorkVersion = '2.11.2'
+    // Health Connect (OnHealthPlugin), the same version as openGym
+    healthConnectVersion = '1.1.0'
 }

@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OnServerPlugin.class);
         registerPlugin(OnScanPlugin.class);
         registerPlugin(OnFilesPlugin.class);
+        registerPlugin(OnHealthPlugin.class);
         // the sideloaded APK adds its updater, the Play build nothing (src/<channel>/…/Channel.java)
         Channel.registerPlugins(this);
         super.onCreate(savedInstanceState);

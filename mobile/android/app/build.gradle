@@ -74,8 +74,12 @@ dependencies {
     implementation "androidx.camera:camera-core:$androidxCameraVersion"
     implementation "androidx.camera:camera-lifecycle:$androidxCameraVersion"
     implementation "androidx.camera:camera-view:$androidxCameraVersion"
-    implementation "com.google.guava:listenablefuture:$listenableFutureVersion"
+    // ListenableFuture for CameraX. Health Connect pulls in Guava, which turns the small
+    // listenablefuture artifact into an empty placeholder, so the class comes from Guava itself.
+    implementation "com.google.guava:guava:$guavaVersion"
     implementation "com.google.mlkit:barcode-scanning:$mlkitBarcodeScanningVersion"
+    // Health Connect, write only, off until switched on in Settings (OnHealthPlugin)
+    implementation "androidx.health.connect:connect-client:$healthConnectVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"

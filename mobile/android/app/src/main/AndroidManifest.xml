@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Health Connect (OnHealthPlugin): its client library asks for Android 8 and Health Connect
+         itself needs 9. The app keeps running on older phones, where the plugin answers
+         "unsupported" before touching the library. -->
+    <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
 
     <application
         android:allowBackup="true"
@@ -35,6 +41,28 @@
             android:exported="false"
             android:theme="@style/AppTheme.Scan" />
 
+        <!-- Health Connect opens the app from its permission screen to say why it asks: Android 14
+             and up through VIEW_PERMISSION_USAGE, 13 and lower through the Health Connect app's
+             rationale action. Both land in the app (Settings explains the switch). -->
+        <activity-alias
+            android:name="ViewPermissionUsageActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="HealthPermissionsRationaleActivity"
+            android:exported="true"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Photos taken for a meal or a nutrition label (<input type="file" capture>): Capacitor
              hands the camera app a file of ours to write into. -->
         <provider
@@ -68,12 +96,19 @@
          because Play only accepts USE_EXACT_ALARM for alarm and calendar apps. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
 
+    <!-- Health Connect, write only, asked for when the person turns it on in Settings: what a
+         diary day adds up to (nutrition) and the water drunk (hydration). Nothing is read. -->
+    <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
+    <uses-permission android:name="android.permission.health.WRITE_HYDRATION" />
+
     <!-- REQUEST_INSTALL_PACKAGES (updates from inside the app): sideloaded APK only, src/sideload. -->
 
     <!-- Since Android 11 an app only sees other apps it names. Capacitor asks whether a camera app
          exists before it offers "take a photo" for <input type="file" capture>; without this it
          finds none and only shows the photo picker. -->
     <queries>
+        <!-- Health Connect on Android 13 and lower, an app of its own -->
+        <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
