@@ -46,9 +46,9 @@ import org.json.JSONObject;
  */
 final class Updates {
 
-    static final String MANIFEST_URL = "https://opennutrition.ch/app/version.json";
-    /** The APK itself may only come from here as well. */
-    static final String DOWNLOAD_PREFIX = "https://opennutrition.ch/app/";
+    /** https://opennutrition.ch/app/ in a release build (a local test server in a debug build). */
+    static final String DOWNLOAD_PREFIX = BuildConfig.UPDATE_BASE;
+    static final String MANIFEST_URL = DOWNLOAD_PREFIX + "version.json";
     static final String CHANNEL = "updates";
     static final int NOTIFICATION_ID = 7001;
     static final String EXTRA_OPEN_UPDATES = "openUpdates";
@@ -204,8 +204,22 @@ final class Updates {
         }
     }
 
+    /** One download at a time: the periodic check, the one at app start and the button can meet. */
+    private static final Object LOCK = new Object();
+
     /** Downloads the release (or takes the one already here) and checks it. Never on the main thread. */
     static File obtain(Context context, Release r, Progress progress) throws UpdateException {
+        synchronized (LOCK) {
+            try {
+                return obtainLocked(context, r, progress);
+            } catch (UpdateException e) {
+                android.util.Log.w("openNutrition", "update " + r.build + ": " + e.code + " " + e.getMessage());
+                throw e;
+            }
+        }
+    }
+
+    private static File obtainLocked(Context context, Release r, Progress progress) throws UpdateException {
         File have = ready(context, r);
         if (have != null) {
             if (progress != null) progress.at(100, have.length());
@@ -225,7 +239,9 @@ final class Updates {
         if (r.size > 0 && dir.getUsableSpace() < r.size * 2 + 20_000_000L) {
             throw new UpdateException("space", "Not enough free storage for the update");
         }
-        File out = fileFor(context, r);
+        // written under another name and renamed when complete: a half-written file never counts
+        File target = fileFor(context, r);
+        File out = new File(dir, target.getName() + ".part");
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(r.url).openConnection();
@@ -251,7 +267,8 @@ final class Updates {
                     }
                 }
             }
-            return out;
+            if (!out.renameTo(target)) throw new UpdateException("space", "The download could not be stored");
+            return target;
         } catch (UpdateException e) {
             out.delete();
             throw e;
@@ -319,6 +336,17 @@ final class Updates {
             }
         }
         return best;
+    }
+
+    /** After an update: the downloads that are not newer than what is installed now go. */
+    static void cleanup(Context context) {
+        File[] files = dir(context).listFiles();
+        if (files == null) return;
+        long now = installedBuild(context);
+        for (File f : files) {
+            PackageInfo info = f.getName().endsWith(".apk") ? context.getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0) : null;
+            if (info == null || PackageInfoCompat.getLongVersionCode(info) <= now) f.delete();
+        }
     }
 
     /** Whether Android lets this app open its installer without first visiting the settings. */

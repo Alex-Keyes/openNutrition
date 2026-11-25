@@ -24,6 +24,7 @@ final class Channel {
     static void started(BridgeActivity activity) {
         // a look at the project site twice a day: one notification when a newer build is out
         Updates.schedule(activity);
+        new Thread(() -> Updates.cleanup(activity)).start();
         handle(activity, activity.getIntent());
     }
 
