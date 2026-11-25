@@ -10,7 +10,6 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
-import android.media.Image;
 import android.os.Bundle;
 import android.util.Size;
 import android.util.TypedValue;
@@ -21,10 +20,8 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.CameraSelector;
-import androidx.camera.core.ExperimentalGetImage;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
@@ -37,21 +34,20 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.common.util.concurrent.ListenableFuture;
-import com.google.mlkit.vision.barcode.BarcodeScanner;
-import com.google.mlkit.vision.barcode.BarcodeScannerOptions;
-import com.google.mlkit.vision.barcode.BarcodeScanning;
-import com.google.mlkit.vision.barcode.common.Barcode;
-import com.google.mlkit.vision.common.InputImage;
+import zxingcpp.BarcodeReader;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The barcode scanner's screen: the back camera edge to edge, a frame to aim with, a way out.
- * The first code ML Kit reads ends it (RESULT_OK with the code and its format); closing it is
+ * The first code it reads ends it (RESULT_OK with the code and its format name); closing it is
  * RESULT_CANCELED; no camera or no permission is RESULT_CANCELED with EXTRA_ERROR.
- * The reader and its model are part of the app (com.google.mlkit:barcode-scanning), and the
- * pictures never leave this screen.
+ * The reader is zxing-cpp (io.github.zxing-cpp:android), open source and part of the app, with no
+ * network code: the pictures never leave this screen and nothing about the scan leaves the phone.
  */
 public class ScanActivity extends AppCompatActivity {
 
@@ -62,8 +58,9 @@ public class ScanActivity extends AppCompatActivity {
 
     private final AtomicBoolean done = new AtomicBoolean(false);
     private ExecutorService analysisThread;
-    private BarcodeScanner scanner;
+    private BarcodeReader scanner;
     private PreviewView preview;
+    private boolean warned;
 
     private final ActivityResultLauncher<String> askForCamera = registerForActivityResult(
         new ActivityResultContracts.RequestPermission(),
@@ -105,11 +102,17 @@ public class ScanActivity extends AppCompatActivity {
         });
         setContentView(root);
 
-        int[] formats = getIntent().getIntArrayExtra(EXTRA_FORMATS);
-        if (formats == null || formats.length == 0) formats = new int[] { Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E };
-        int[] more = new int[formats.length - 1];
-        System.arraycopy(formats, 1, more, 0, more.length);
-        scanner = BarcodeScanning.getClient(new BarcodeScannerOptions.Builder().setBarcodeFormats(formats[0], more).build());
+        String[] names = getIntent().getStringArrayExtra(EXTRA_FORMATS);
+        if (names == null || names.length == 0) names = OnScanPlugin.FOOD;
+        Set<BarcodeReader.Format> formats = EnumSet.noneOf(BarcodeReader.Format.class);
+        for (String n : names) formats.add(BarcodeReader.Format.valueOf(n));
+        scanner = new BarcodeReader();
+        scanner.getOptions().setFormats(formats);
+        // a package held at an angle or upside down, a worn print, and one held close: a barcode
+        // that fills the picture is only found in a smaller copy of it (off by default on Android)
+        scanner.getOptions().setTryHarder(true);
+        scanner.getOptions().setTryRotate(true);
+        scanner.getOptions().setTryDownscale(true);
         analysisThread = Executors.newSingleThreadExecutor();
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startCamera();
@@ -149,31 +152,34 @@ public class ScanActivity extends AppCompatActivity {
         );
     }
 
-    @OptIn(markerClass = ExperimentalGetImage.class)
     private void read(ImageProxy frame) {
-        Image image = frame.getImage();
-        if (image == null || done.get()) {
-            frame.close();
-            return;
-        }
-        scanner
-            .process(InputImage.fromMediaImage(image, frame.getImageInfo().getRotationDegrees()))
-            .addOnSuccessListener(codes -> {
-                for (Barcode code : codes) {
-                    String value = code.getRawValue();
-                    if (value == null || value.isEmpty()) continue;
-                    if (done.compareAndSet(false, true)) {
-                        Intent answer = new Intent();
-                        answer.putExtra(EXTRA_VALUE, value);
-                        answer.putExtra(EXTRA_FORMAT, code.getFormat());
+        try {
+            if (done.get()) return;
+            List<BarcodeReader.Result> codes = scanner.read(frame);
+            for (BarcodeReader.Result code : codes) {
+                String value = code.getText();
+                if (value == null || value.isEmpty() || code.getError() != null) continue;
+                if (done.compareAndSet(false, true)) {
+                    Intent answer = new Intent();
+                    answer.putExtra(EXTRA_VALUE, value);
+                    answer.putExtra(EXTRA_FORMAT, code.getFormat().name());
+                    runOnUiThread(() -> {
                         setResult(RESULT_OK, answer);
                         finish();
-                    }
-                    return;
+                    });
                 }
-            })
+                return;
+            }
+        } catch (Exception e) {
+            // one unreadable picture: the next one comes
+            if (!warned) {
+                warned = true;
+                android.util.Log.w("OnScan", "a camera picture could not be read", e);
+            }
+        } finally {
             // the next picture only once this one is read: closing the frame asks for it
-            .addOnCompleteListener(task -> frame.close());
+            frame.close();
+        }
     }
 
     private void fail(String error) {
@@ -187,7 +193,6 @@ public class ScanActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         if (analysisThread != null) analysisThread.shutdown();
-        if (scanner != null) scanner.close();
     }
 
     private int dp(float value) {

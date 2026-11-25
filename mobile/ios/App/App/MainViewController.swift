@@ -21,5 +21,6 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(OnServerPlugin())
         bridge?.registerPluginInstance(OnHealthPlugin())
         bridge?.registerPluginInstance(OnFilesPlugin())
+        bridge?.registerPluginInstance(OnScanPlugin())
     }
 }

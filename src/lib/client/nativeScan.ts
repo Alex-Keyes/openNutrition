@@ -1,5 +1,7 @@
-// The iPhone app's barcode scanner (@capacitor-mlkit/barcode-scanning, Google ML Kit on the phone):
-// a full-screen native camera with its own frame, opened by BarcodeScanner.tsx inside the app.
+// The apps' own barcode scanner (OnScanPlugin on Android and on the iPhone, under the name
+// "BarcodeScanner"): a full-screen native camera with its own frame, opened by BarcodeScanner.tsx
+// inside the app. The code is read on the phone (zxing-cpp on Android, iOS itself on the iPhone),
+// and nothing about a scan leaves it: no Google ML Kit, which sends usage logs to Google.
 import { callNative, hasPlugin } from './native'
 import type { BarcodeFormat } from '@/lib/barcode'
 
@@ -8,7 +10,7 @@ export const NATIVE_SCAN_FORMATS = ['EAN_13', 'EAN_8', 'UPC_A', 'UPC_E'] as cons
 
 export const nativeScanAvailable = () => hasPlugin('BarcodeScanner')
 
-/** ML Kit's "EAN_13" is the scanner's "ean_13"; anything else is left to normalizeBarcode. */
+/** The plugin's "EAN_13" is the scanner's "ean_13"; anything else is left to normalizeBarcode. */
 export function fromNativeFormat(format: string | undefined): BarcodeFormat {
   const f = (format ?? '').toLowerCase()
   return (['ean_13', 'ean_8', 'upc_a', 'upc_e'].includes(f) ? f : 'unknown') as BarcodeFormat
