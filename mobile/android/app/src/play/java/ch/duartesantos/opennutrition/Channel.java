@@ -15,4 +15,6 @@ final class Channel {
     static void registerPlugins(BridgeActivity activity) {}
 
     static void started(BridgeActivity activity) {}
+
+    static void handle(BridgeActivity activity, android.content.Intent intent) {}
 }

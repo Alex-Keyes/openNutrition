@@ -62,6 +62,7 @@ public class MainActivity extends BridgeActivity {
         super.onNewIntent(intent);
         // the page asks OnUpdate.opened() whether it was the update notification (sideloaded APK)
         setIntent(intent);
+        Channel.handle(this, intent);
     }
 
     RemoteBridge remoteBridge() {
