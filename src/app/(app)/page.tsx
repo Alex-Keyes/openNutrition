@@ -31,6 +31,7 @@ import type { Day, Entry, Food, StackItem, Targets, Totals } from '@/lib/client/
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
+import { repeatedMeal, signatureKey, type MealItemLike } from '@/lib/client/mealRepeat'
 import { proteinFeedings, sessionKcal, usualStartMinutes } from '@/lib/training'
 import { todayHidden, todayVisible, type TodayCard } from '@/lib/todayLayout'
 
@@ -80,6 +81,39 @@ export default function TodayPage() {
   // neighbours preloaded, so a swipe lands on a filled card
   const prev = useApi<Day>(`/api/v1/diary/${addDays(date, -1)}`)
   const prevMeals = prev.data?.meals.reduce((a, m) => a + m.entries.length, 0) ?? 0
+  // the same meal three days running: offered as a saved meal (today only, once per meal)
+  const prev2 = useApi<Day>(date === today ? `/api/v1/diary/${addDays(date, -2)}` : null)
+  const savedList = useApi<{ items: { items: MealItemLike[] }[] }>(date === today ? '/api/v1/saved-meals' : null)
+  const [noSave, setNoSave] = useState<string[]>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('on.repeatMeal.no') ?? '[]') as string[]
+    } catch {
+      return []
+    }
+  })
+  const repeatOf = (m: Day['meals'][number]): string | null => {
+    if (date !== today || !prev.data || !prev2.data || !savedList.data) return null
+    const sig = repeatedMeal(m.entries, [prev.data.meals.find((x) => x.id === m.id)?.entries, prev2.data.meals.find((x) => x.id === m.id)?.entries], savedList.data.items.map((i) => i.items))
+    return sig && !noSave.includes(signatureKey(sig)) ? sig : null
+  }
+  const dismissRepeat = (sig: string) => {
+    const next = [...noSave, signatureKey(sig)].slice(-50)
+    setNoSave(next)
+    try {
+      localStorage.setItem('on.repeatMeal.no', JSON.stringify(next))
+    } catch {
+      // private mode: it comes back tomorrow, no harm
+    }
+  }
+  async function saveRepeat(m: Day['meals'][number]) {
+    try {
+      await api('/api/v1/saved-meals', { body: { name: m.name, entryIds: m.entries.filter((e) => !e.pending).map((e) => e.id) } })
+      invalidate('/api/v1/saved-meals')
+      toast(t('meal.repeatSaved', { name: m.name }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   // the iPhone app with Apple Health switched on: the day shown (and the one before, often edited
   // the morning after) go there whenever they change; does nothing anywhere else
   useEffect(() => {
@@ -322,6 +356,21 @@ export default function TodayPage() {
               </button>
               </SwipeRow>
             ))}
+            {(() => {
+              const sig = repeatOf(m)
+              if (!sig) return null
+              return (
+                <div className="lrow meal-again" role="note">
+                  <span className="meal-again-i" aria-hidden="true"><Icon name="bookmark" /></span>
+                  <span className="lrow-m">
+                    <span className="lrow-t">{t('meal.repeatAsk', { meal: m.name })}</span>
+                    <span className="lrow-s">{t('meal.repeatHint')}</span>
+                  </span>
+                  <button className="btn tinted xs" onClick={() => void saveRepeat(m)}>{t('common.save')}</button>
+                  <button className="iconbtn" onClick={() => dismissRepeat(sig)} aria-label={t('common.close')}><Icon name="xmark" /></button>
+                </div>
+              )
+            })()}
             {comp.data?.meals[m.id]?.map((c) => (
               <button key={c.foodId} className="lrow tap meal-again" onClick={() => void addCompanion(m.id, c)}>
                 <span className="meal-again-i" aria-hidden="true"><Icon name="plus" /></span>

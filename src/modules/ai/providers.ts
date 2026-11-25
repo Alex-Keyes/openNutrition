@@ -393,8 +393,8 @@ function mock(): VisionProvider {
         return {
           isFood: true,
           foods: [
-            { name: 'rolled oats', label: 'Oats', searchTerms: ['oats rolled'], estimatedGrams: 60, energy: 228, protein: 8, carbohydrate: 40, fat: 4, confidence: 'high' },
-            { name: 'dragon fruit smoothie bowl', label: 'Smoothie bowl', searchTerms: [], estimatedGrams: 350, energy: 310, protein: 6, carbohydrate: 58, fat: 5, confidence: 'low' },
+            { name: 'rolled oats', label: 'Oats', searchTerms: ['oats rolled'], estimatedGrams: 60, energy: 228, protein: 8, carbohydrate: 40, fat: 4, confidence: 'high', allergens: ['gluten'] },
+            { name: 'dragon fruit smoothie bowl', label: 'Smoothie bowl', searchTerms: [], estimatedGrams: 350, energy: 310, protein: 6, carbohydrate: 58, fat: 5, confidence: 'low', allergens: ['milk', 'nuts'] },
           ],
         }
       if (task?.kind === 'label')
@@ -402,8 +402,8 @@ function mock(): VisionProvider {
       return {
         isFood: true,
         foods: [
-          { name: 'rolled oats', searchTerms: ['oats rolled', 'oatmeal'], estimatedGrams: 60, portionDescription: 'a bowl of oats', confidence: 'high', notes: null },
-          { name: 'banana', searchTerms: ['bananas raw'], estimatedGrams: 110, portionDescription: 'one medium banana, sliced', confidence: 'medium', notes: null },
+          { name: 'rolled oats', searchTerms: ['oats rolled', 'oatmeal'], estimatedGrams: 60, portionDescription: 'a bowl of oats', confidence: 'high', notes: null, allergens: ['gluten', 'milk'] },
+          { name: 'banana', searchTerms: ['bananas raw'], estimatedGrams: 110, portionDescription: 'one medium banana, sliced', confidence: 'medium', notes: null, allergens: [] },
         ],
         uncertainties: ['Mock provider: this answer is canned and does not look at the photo.', 'Milk or water in the oats cannot be seen.'],
       }

@@ -38,7 +38,7 @@ export function parseCsv(text: string): string[][] {
   return rows
 }
 
-export type ImportApp = 'myfitnesspal' | 'cronometer' | 'loseit' | 'generic'
+export type ImportApp = 'myfitnesspal' | 'cronometer' | 'loseit' | 'yazio' | 'generic'
 
 export interface FoodRow {
   date: string
@@ -203,7 +203,7 @@ export function readExport(text: string, fileName = ''): Parsed | null {
 }
 
 export function appName(app: ImportApp): string {
-  return app === 'myfitnesspal' ? 'MyFitnessPal' : app === 'cronometer' ? 'Cronometer' : app === 'loseit' ? 'Lose It!' : 'Import'
+  return app === 'myfitnesspal' ? 'MyFitnessPal' : app === 'cronometer' ? 'Cronometer' : app === 'loseit' ? 'Lose It!' : app === 'yazio' ? 'YAZIO' : 'Import'
 }
 
 /** Their meal name -> one of our slots: by name first, then by time of day words, else snacks. */

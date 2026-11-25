@@ -3,6 +3,8 @@
 import { and, desc, eq, gte, isNotNull, lte } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { bodyWeights, diaryEntries, userImports, type FoodSnapshot } from '@/db/schema'
+import { readYazio, yazioKind, type YazioFiles } from '@/lib/import/yazio'
+import { translator } from '@/i18n'
 import { appName, mapMeal, readExport, type FoodRow, type ImportApp, type Parsed, type WeightRow } from '@/lib/import/parse'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
@@ -16,14 +18,37 @@ export interface ImportFile {
   text: string
 }
 
-function parseAll(files: ImportFile[]) {
+function parseAll(files: ImportFile[], locale: string) {
   const parsed: (Parsed & { file: string })[] = []
   const unreadable: string[] = []
+  // YAZIO (yazio-exporter's JSON files) only makes sense read together: days need products
+  const yazio: YazioFiles = {}
+  const yazioNames: Partial<Record<keyof YazioFiles, string>> = {}
   for (const f of files) {
+    if (/^\s*[{[]/.test(f.text)) {
+      let data: unknown
+      try {
+        data = JSON.parse(f.text)
+      } catch {
+        unreadable.push(f.name)
+        continue
+      }
+      const kind = yazioKind(data)
+      if (kind) {
+        yazio[kind] = data
+        yazioNames[kind] = f.name
+      } else unreadable.push(f.name)
+      continue
+    }
     const p = readExport(f.text, f.name)
     if (p) parsed.push({ ...p, file: f.name })
     else unreadable.push(f.name)
   }
+  if (yazio.days || yazio.weight) {
+    const y = readYazio(yazio, { other: translator(locale)('import.yazioOther') })
+    if (yazio.days) parsed.push({ app: 'yazio', kind: 'food', foods: y.foods, weights: [], skipped: 0, columns: ['energy', 'protein', 'carbohydrate', 'fat'], file: yazioNames.days! })
+    if (yazio.weight) parsed.push({ app: 'yazio', kind: 'weight', foods: [], weights: y.weights, skipped: y.skipped, columns: [], file: yazioNames.weight! })
+  } else if (yazio.products) unreadable.push(yazioNames.products!)
   const foods = parsed.flatMap((p) => p.foods)
   const weights = parsed.flatMap((p) => p.weights)
   if (foods.length + weights.length > MAX_ROWS) throw new HttpError(413, 'too_many_rows', `At most ${MAX_ROWS} rows per import`)
@@ -36,7 +61,7 @@ const key = (date: string, name: string, energy: number | undefined) => `${date}
 
 /** What an import would do, without writing anything. */
 export async function previewImport(db: Db, user: User, files: ImportFile[]) {
-  const { parsed, unreadable, foods, weights, app } = parseAll(files)
+  const { parsed, unreadable, foods, weights, app } = parseAll(files, user.locale)
   const { newFoods, newWeights } = await notYetThere(db, user.id, foods, weights)
   return {
     app,
@@ -77,7 +102,7 @@ async function notYetThere(db: Db, userId: string, foods: FoodRow[], weights: We
 }
 
 export async function runImport(db: Db, user: User, files: ImportFile[]) {
-  const { parsed, foods, weights, app } = parseAll(files)
+  const { parsed, foods, weights, app } = parseAll(files, user.locale)
   if (!parsed.length) throw new HttpError(400, 'unreadable', 'None of these files looks like a food or weight export')
   const { newFoods, newWeights } = await notYetThere(db, user.id, foods, weights)
   const stats = {

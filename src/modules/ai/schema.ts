@@ -4,6 +4,21 @@
 // much, and nutrients are calculated from the catalogue after the user confirms.
 
 import { z } from 'zod'
+import { ALLERGENS, type Allergen } from '@/lib/allergens'
+
+/**
+ * The EU allergens a food usually contains, as the model guesses them. Lenient on purpose: an id
+ * the model made up is dropped rather than failing the whole answer (the rest is strict).
+ */
+export const aiAllergens = z
+  .array(z.string())
+  .max(20)
+  .default([])
+  .transform((a) => [...new Set(a.map((x) => x.trim().toLowerCase()))].filter((x): x is Allergen => (ALLERGENS as readonly string[]).includes(x)))
+
+export const allergensJsonSchema = { type: 'array', items: { type: 'string', enum: [...ALLERGENS] }, maxItems: 14 } as const
+
+export const ALLERGEN_RULE = `- allergens: which of these allergens the food usually contains, as the ids given: ${ALLERGENS.join(', ')}. Think of the usual recipe (pesto has nuts and milk, bread has gluten), [] when none. This is a hint for people who avoid them, so rather list one too many.`
 
 export const candidateSchema = z
   .object({
@@ -16,6 +31,7 @@ export const candidateSchema = z
     portionDescription: z.string().trim().max(160).nullable().default(null),
     confidence: z.enum(['low', 'medium', 'high']),
     notes: z.string().trim().max(300).nullable().default(null),
+    allergens: aiAllergens,
   })
   .strict()
 
@@ -43,7 +59,7 @@ export const analysisJsonSchema = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['name', 'label', 'searchTerms', 'estimatedGrams', 'portionDescription', 'confidence', 'notes'],
+        required: ['name', 'label', 'searchTerms', 'estimatedGrams', 'portionDescription', 'confidence', 'notes', 'allergens'],
         properties: {
           name: { type: 'string' },
           label: { type: ['string', 'null'] },
@@ -52,6 +68,7 @@ export const analysisJsonSchema = {
           portionDescription: { type: ['string', 'null'] },
           confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
           notes: { type: ['string', 'null'] },
+          allergens: allergensJsonSchema,
         },
       },
     },
@@ -71,6 +88,7 @@ Rules:
 - portionDescription: a few words ("one slice", "half a plate") or null.
 - confidence: how sure you are about what the food IS (not its weight).
 - notes: null unless something matters for logging it, then one short sentence.
+${ALLERGEN_RULE}
 - Do NOT give calories, macros or any nutrient values.
 - List hidden or ambiguous things (oil, sauces, dressings, sugar in drinks, portion size behind other food) in uncertainties, at most 4 short items.
 - If the photo does not show food, set isFood to false and foods to [].`

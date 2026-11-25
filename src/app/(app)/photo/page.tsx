@@ -14,6 +14,7 @@ import { localISO, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
+import { AiAllergenNote } from '@/components/AiAllergenNote'
 
 interface Match {
   id: string
@@ -32,6 +33,7 @@ interface Candidate {
   portionDescription: string | null
   confidence: 'low' | 'medium' | 'high'
   notes: string | null
+  allergens?: string[]
   matches: Match[]
 }
 interface Analysis {
@@ -60,6 +62,7 @@ interface Item {
   label: string
   confidence?: Candidate['confidence']
   portion?: string | null
+  allergens?: string[]
   matches: Match[]
   match: Match | null
   amount: number | null
@@ -115,7 +118,7 @@ export default function PhotoPage() {
     setItems(
       a.result.candidates.map((c, i) => {
         const match = c.matches[0] ?? null
-        return { key: String(i), label: c.label || c.name, confidence: c.confidence, portion: c.portionDescription, matches: c.matches, match, amount: match?.basisUnit === 'serving' ? 1 : (c.estimatedGrams ?? 100) }
+        return { key: String(i), label: c.label || c.name, allergens: c.allergens ?? [], confidence: c.confidence, portion: c.portionDescription, matches: c.matches, match, amount: match?.basisUnit === 'serving' ? 1 : (c.estimatedGrams ?? 100) }
       }),
     )
   }
@@ -343,6 +346,7 @@ export default function PhotoPage() {
                 {it.confidence && <span className={'tag ' + (it.confidence === 'low' ? 'warn' : it.confidence === 'high' ? 'acc' : 'info')}>{t(`photo.confidence.${it.confidence}` as MessageKey)}</span>}
                 <button className="iconbtn" onClick={() => setItems((s) => s.filter((x) => x.key !== it.key))} aria-label={t('photo.remove')}><Icon name="xmark" /></button>
               </div>
+              {it.allergens?.length ? <div className="mb-2 -mt-1"><AiAllergenNote allergens={it.allergens} /></div> : null}
               <div className="lbl">{t('photo.pickMatch')}</div>
               {it.matches.length === 0 && !it.match && <p className="small miss mb-2">{t('photo.noMatch')}</p>}
               <div className="grid gap-1.5 mb-2" role="radiogroup">

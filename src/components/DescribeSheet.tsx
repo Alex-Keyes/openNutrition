@@ -8,6 +8,7 @@ import { useState, useSyncExternalStore } from 'react'
 import { useApp } from './AppProvider'
 import { FoodPicker } from './FoodPicker'
 import { sheetFoodFromFood } from './FoodSheet'
+import { AiAllergenNote } from './AiAllergenNote'
 import Icon from './Icon'
 import { NumberInput, Sheet, toast, errorText } from './ui'
 import { defaultAmount, unitOptions } from './units'
@@ -28,6 +29,8 @@ interface Item {
   on: boolean
   /** the AI's own numbers for the whole amount, for a food the catalogue does not have */
   estimate?: { name: string; grams: number | null; nutrients: Record<string, number> } | null
+  /** the allergens the AI thinks it usually contains */
+  allergens?: string[]
 }
 
 type Recognition = { lang: string; interimResults: boolean; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void }
@@ -176,6 +179,7 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
                   </span>
                 </>
               )}
+              {i.allergens?.length ? <div className="col-start-2"><AiAllergenNote allergens={i.allergens} /></div> : null}
             </div>
           ))}
         </section>

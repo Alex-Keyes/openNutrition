@@ -7,6 +7,7 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { SwipeRow } from '@/components/SwipeRow'
 import { ImportPage } from './ImportPage'
+import { OpenRouterConnect, isOpenRouter } from './OpenRouterConnect'
 import { Invites } from './Invites'
 import { UpdatesPage } from './Updates'
 import { IS_LOCAL } from '@/lib/client/local'
@@ -682,6 +683,7 @@ function AiSetup({ onSaved }: { onSaved: () => void }) {
   return (
     <>
       {IS_LOCAL && <p className="callout">{t('ai.localKey')}</p>}
+      <OpenRouterConnect connected={r.data.provider === 'openai-compatible' && r.data.hasKey && isOpenRouter(r.data.baseUrl)} model={r.data.model} onDone={() => { r.reload(); onSaved() }} t={t} />
       <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />
       {/* not in the on-phone app: there is no server to run Claude Code on (said so above the form) */}
       {!IS_LOCAL && <ClaudeCodeSetup key={'cc' + JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />}

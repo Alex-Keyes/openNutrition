@@ -15,7 +15,7 @@ import { SwipeRow } from '@/components/SwipeRow'
 import { MeasurementsCard } from '@/components/MeasurementsCard'
 import { PatternsCard } from '@/components/PatternsCard'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
-import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
+import { Bar, DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { addDays, localISO, relDay } from '@/lib/client/format'
 import { ringColor, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
@@ -23,6 +23,7 @@ import type { User } from '@/lib/client/types'
 import { lbToKg } from '@/lib/nutrients/units'
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import type { MessageKey } from '@/i18n'
+import { goalHits } from '@/lib/goalHits'
 import { intlLocale } from '@/i18n/locales'
 
 interface DayRow {
@@ -202,6 +203,27 @@ export default function StatsPage() {
 
       {data && !nothing && (
         <>
+          {(() => {
+            const hits = year.data ? goalHits(year.data.days, rings.map((r) => r.metric), from, to).filter((x) => x.days > 0) : []
+            if (!hits.length) return null
+            return (
+              <section className="card" aria-labelledby="gm-h">
+                <h2 id="gm-h" className="h-ic"><Icon name="checkCircle" />{t('insights.goalsMet')}</h2>
+                <div className="grid gap-3">
+                  {hits.map((x) => (
+                    <div key={x.metric}>
+                      <div className="flex items-baseline gap-2 mb-1">
+                        <span className="flex-1">{metricName(x.metric)}</span>
+                        <span className="num small muted">{t('insights.goalsMetOf', { met: x.met, days: x.days })}</span>
+                      </div>
+                      <Bar value={x.met} max={x.days} color={colorOf(x.metric)} label={metricName(x.metric)} />
+                    </div>
+                  ))}
+                </div>
+                <p className="small muted mt-3">{t('insights.goalsMetHint')}</p>
+              </section>
+            )
+          })()}
           <section className="card" aria-labelledby="cal-h">
             <h2 id="cal-h" className="h-ic"><Icon name="flame" />{t('insights.calories')} ({fmt.energyUnit})</h2>
             <LineChart {...chart} points={calPts} h={160} unit={fmt.energyUnit} color={colorOf('energy')} goal={lastTargets?.energy ? fmt.energyValue(lastTargets.energy) : null} formatValue={(v) => fmt.num(Math.round(v), 0)} label={t('insights.calories')} />

@@ -28,7 +28,7 @@ interface Run {
   undoneAt: string | null
 }
 
-const APP_NAMES: Record<string, string> = { myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', loseit: 'Lose It!', generic: 'CSV' }
+const APP_NAMES: Record<string, string> = { myfitnesspal: 'MyFitnessPal', cronometer: 'Cronometer', loseit: 'Lose It!', yazio: 'YAZIO', generic: 'CSV' }
 
 export function ImportPage() {
   const { t, fmt } = useApp()
@@ -91,7 +91,7 @@ export function ImportPage() {
             <span className="lrow-t text-acc-ink">{files.length ? t('import.chosen', { n: files.length }) : t('import.choose')}</span>
             <span className="lrow-s">{t('import.apps')}</span>
           </span>
-          <input ref={input} type="file" accept=".csv,text/csv,text/plain" multiple className="sr-only" aria-label={t('import.choose')} onChange={(e) => void choose([...(e.target.files ?? [])])} />
+          <input ref={input} type="file" accept=".csv,.json,text/csv,text/plain,application/json" multiple className="sr-only" aria-label={t('import.choose')} onChange={(e) => void choose([...(e.target.files ?? [])])} />
         </label>
       </Section>
 
