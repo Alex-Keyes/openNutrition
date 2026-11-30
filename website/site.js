@@ -122,7 +122,7 @@ function panel({ opener, panelEl, flag, closeBtn }) {
 
   // An earlier build remembered an open rail across visits. It no longer does, and
   // the stale key would otherwise sit in the browser forever.
-  try { localStorage.removeItem('og_rail') } catch (e) {}
+  try { localStorage.removeItem('og_rail') } catch {}
 })()
 
 /* --------------------------------------------------------------- you are here
@@ -310,7 +310,7 @@ function panel({ opener, panelEl, flag, closeBtn }) {
     set('forks-n', d.forks_count)
     // Leave the placeholder standing rather than writing an empty box.
     if (d.open_issues_count !== '' && d.open_issues_count != null) set('issues-n', d.open_issues_count)
-  } catch (e) { /* offline / rate-limited, leave placeholders */ }
+  } catch { /* offline / rate-limited, leave placeholders */ }
 })
 
 /* --------------------------------------------------- Discord members (nav + specs)
@@ -336,7 +336,7 @@ function panel({ opener, panelEl, flag, closeBtn }) {
     set('members', fmt)
     document.querySelectorAll('.nav-quick [data-dc="members"]').forEach(el => { el.textContent = compact(n); el.parentElement.title = fmt + ' people on Discord' })
     set('members-n', fmt)
-  } catch (e) { /* offline / blocked, the link keeps its plain label */ }
+  } catch { /* offline / blocked, the link keeps its plain label */ }
 })
 
 /* -------------------------------------------------------------- about timeline
@@ -385,7 +385,7 @@ function panel({ opener, panelEl, flag, closeBtn }) {
       p.appendChild(a)
       tl.appendChild(li)
     }
-  } catch (e) { /* fallback entries stay */ }
+  } catch { /* fallback entries stay */ }
 })()
 
 /* The "and the rest of it" rail: arrows for pointers that cannot swipe. The cards are plain
