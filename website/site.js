@@ -1,6 +1,6 @@
 // Behaviour for the openNutrition site: theme button, phone menu, copy buttons, the contents
 // column on the docs page and the scroll reveals. Each piece fails soft: every page is complete
-// and readable without this file. No network requests, no cookies, no tracking.
+// and readable without this file. One request to this site (/app/version.json for the APK button), no cookies, no tracking.
 (() => {
   const root = document.documentElement
 
@@ -81,4 +81,15 @@
     rv.forEach(el => io.observe(el))
     setTimeout(() => { if (!heard) root.classList.remove('js-rv') }, 1500)
   }
+
+  // Get it: the APK button points at the current APK named in /app/version.json (the same file the
+  // in-app updater reads), so a new release never needs an edit here. Without it: the /app/ folder.
+  const apk = document.getElementById('apk-link')
+  if (apk) fetch('/app/version.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(v => {
+    const a = v && v.android
+    if (!a || !a.url) return
+    apk.href = a.url
+    const meta = document.getElementById('apk-meta')
+    if (meta) meta.textContent = 'Version ' + a.version + ', ' + Math.round(a.size / 1e6) + ' MB. Android 7 or newer.'
+  }).catch(() => {})
 })()

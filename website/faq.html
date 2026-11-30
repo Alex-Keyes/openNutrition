@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FAQ: openNutrition</title>
 <meta name="description" content="Honest answers about openNutrition: price, release, apps, openGym, food data, AI, how targets are calculated, backups and the name.">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="brand/kit/icons/opennutrition-icon-dark.svg">
@@ -25,7 +24,7 @@
       <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
       <span>open<span>Nutrition</span></span>
     </a>
-    <nav class="nav" id="nav" aria-label="Main"><a href="index.html">Overview</a><a href="docs.html">Docs</a><a href="faq.html" aria-current="page">FAQ</a><a href="brand.html">Brand</a><a href="about.html">About</a></nav>
+    <nav class="nav" id="nav" aria-label="Main"><a href="index.html">Overview</a><a href="docs.html">Docs</a><a href="faq.html" aria-current="page">FAQ</a><a href="brand.html">Brand</a><a href="about.html">About</a><a class="nav-gh" href="https://github.com/DuarteSantos8/openNutrition">GitHub</a><a class="nav-cta" href="index.html#get">Get it</a></nav>
     <button class="icon-btn theme-btn" type="button" aria-label="Switch theme">
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -48,12 +47,12 @@
     <h2 id="g-basics">The basics</h2>
     <div class="faq">
       <details id="what"><summary>What is openNutrition?</summary><div class="a"><p>A tracker for food, drinks, supplements and body weight that runs on your own server. It is the sister app of openGym and is made for people who train, though nobody checks.</p></div></details>
-      <details id="free"><summary>Is it free?</summary><div class="a"><p>Yes. The code is licensed AGPL-3.0-or-later. There is no subscription and no premium tier, and nothing in it needs a paid API key.</p><p>What you do pay for is your own server. A small box under the desk is enough.</p></div></details>
-      <details id="public"><summary>When is it public?</summary><div class="a"><p>There is no date yet. Today it is version 0.1, in daily use by its author, and the repository is private while the beta runs. One thing has to happen first either way: a check of the name.</p><p>Promising a date now would be guessing, so this page does not.</p></div></details>
-      <details id="try"><summary>Can I try it now?</summary><div class="a"><p>Only with an invite. The test instance is reachable over a VPN only, and the repository is private.</p></div></details>
-      <details id="apps"><summary>Is there an iPhone or Android app?</summary><div class="a"><p>Today it is a web app that you install on your home screen. That works on iPhone and on Android, and it opens like any other app. <a href="docs.html#phone">How to install it</a></p><p>An iPhone app for your own server is in preparation. Nothing is in the App Store or on Google Play yet.</p></div></details>
+      <details id="free"><summary>Is it free?</summary><div class="a"><p>Yes. The code is licensed AGPL-3.0-or-later. There is no subscription and no premium tier, and nothing in it needs a paid API key.</p><p>The phone apps work on their own, without any server. If you want your diary on several devices, you run your own server, and a small box under the desk is enough.</p></div></details>
+      <details id="public"><summary>How finished is it?</summary><div class="a"><p>It is a public beta since 5 December 2026. The code is on <a href="https://github.com/DuarteSantos8/openNutrition">GitHub</a>, the Android and iPhone apps are in beta, and it is in daily use by its author.</p><p>Beta means things can still move around between versions. Your diary is kept safe across updates, and every change is in the release notes.</p></div></details>
+      <details id="try"><summary>Can I try it now?</summary><div class="a"><p>Yes. Install an app from <a href="index.html#get">Get it</a> and pick "Use on this phone only" when it asks. No account, no server, the foods are built in. You can switch to your own server later.</p></div></details>
+      <details id="apps"><summary>Is there an iPhone or Android app?</summary><div class="a"><p>Both, in beta. On Android, download the APK from <a href="index.html#get">Get it</a> or join the Google Play beta. On iPhone, join the beta through Apple's TestFlight app; the link is on <a href="index.html#get">Get it</a> too.</p><p>On any other device the web app installs to the home screen from the browser. <a href="docs.html#phone">How to install it</a></p></div></details>
       <details id="languages"><summary>Which languages does it speak?</summary><div class="a"><p>Six: English, German, French, Italian, Spanish and Portuguese. Food search works in all of them, and the Swiss foods come with German, French, Italian and English names.</p></div></details>
-      <details id="name"><summary>Is this the same as opennutrition.app?</summary><div class="a"><p>No. That is a different project with a similar name, built around an open food dataset. The two are unrelated: different people, different code, and openNutrition does not use its data.</p><p>Because of that overlap the name still has to be checked before a public release.</p></div></details>
+      <details id="name"><summary>Is this the same as opennutrition.app?</summary><div class="a"><p>No. That is a different project with a similar name, built around an open food dataset. The two are unrelated: different people, different code, and openNutrition does not use its data.</p></div></details>
     </div>
   </section>
 
@@ -109,7 +108,7 @@
           <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
           <span>open<span>Nutrition</span></span>
         </a>
-        <p>A self-hosted nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
+        <p>An open-source nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
       </div>
       <div>
         <h2>Product</h2>
@@ -121,12 +120,12 @@
       </div>
       <div>
         <h2>Family</h2>
-        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://nutrition.duarte-santos.ch">Test instance (VPN only)</a></li></ul>
+        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition">GitHub</a></li><li><a href="https://discord.gg/e62jY6fwVb">Discord</a></li></ul>
       </div>
     </div>
     <div class="foot-legal">
       <span>Code: AGPL-3.0-or-later. Food data: USDA FoodData Central, Swiss Food Composition Database, Open Food Facts, NIH DSLD.</span>
-      <span>Private beta. This site is not indexed.</span>
+      <span>Public beta since 5 December 2026. Made in Switzerland.</span>
     </div>
   </div>
 </footer>

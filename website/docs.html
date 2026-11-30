@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Docs: openNutrition</title>
 <meta name="description" content="How to run openNutrition on your own server: Docker Compose, settings, food databases, backups, updates, the openGym link, AI photos, installing on a phone and the integration API.">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="brand/kit/icons/opennutrition-icon-dark.svg">
@@ -25,7 +24,7 @@
       <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
       <span>open<span>Nutrition</span></span>
     </a>
-    <nav class="nav" id="nav" aria-label="Main"><a href="index.html">Overview</a><a href="docs.html" aria-current="page">Docs</a><a href="faq.html">FAQ</a><a href="brand.html">Brand</a><a href="about.html">About</a></nav>
+    <nav class="nav" id="nav" aria-label="Main"><a href="index.html">Overview</a><a href="docs.html" aria-current="page">Docs</a><a href="faq.html">FAQ</a><a href="brand.html">Brand</a><a href="about.html">About</a><a class="nav-gh" href="https://github.com/DuarteSantos8/openNutrition">GitHub</a><a class="nav-cta" href="index.html#get">Get it</a></nav>
     <button class="icon-btn theme-btn" type="button" aria-label="Switch theme">
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -40,7 +39,7 @@
 <div class="wrap page-head">
   <p class="crumb"><a href="index.html">openNutrition</a> / Docs</p>
   <h1>Docs</h1>
-  <p class="lead">Everything you need to run openNutrition on your own server. It is a private beta, so some of this needs an invite to the repository first.</p>
+  <p class="lead">Everything you need to use openNutrition: the phone apps, your own server, the food data, backups and the API.</p>
 </div>
 
 <div class="wrap doc">
@@ -56,7 +55,7 @@
       <li><a href="#update">Updating</a></li>
       <li><a href="#opengym">Linking openGym</a></li>
       <li><a href="#ai">AI meal photos</a></li>
-      <li><a href="#phone">Install on your phone</a></li>
+      <li><a href="#phone">Phone apps</a></li>
       <li><a href="#api">Integration API</a></li>
       <li><a href="#limits">Limitations</a></li>
     </ol>
@@ -64,7 +63,7 @@
 
   <article class="prose">
     <h2 id="start">Getting started</h2>
-    <p>You need a machine with Docker and Docker Compose, and access to the repository. Compose starts two containers: PostgreSQL and the app.</p>
+    <p>Only needed if you want your own server, for example to sync several phones. The apps also work without one (see <a href="#phone">Phone apps</a>). You need a machine with Docker and Docker Compose. Compose starts two containers: PostgreSQL and the app.</p>
     <div class="code"><pre><code>git clone https://github.com/DuarteSantos8/openNutrition.git &amp;&amp; cd openNutrition
 cp .env.example .env          <span class="c"># set POSTGRES_PASSWORD, APP_URL and OFF_USER_AGENT (your contact)</span>
 docker compose up -d          <span class="c"># PostgreSQL + app on http://localhost:3000</span>
@@ -78,7 +77,6 @@ docker compose --profile tools run --rm tools npm run db:seed   <span class="c">
     <h3 id="https">Put it behind HTTPS</h3>
     <p>The camera (barcode scanning) and push reminders only work over HTTPS, except on localhost. Put the app behind a TLS reverse proxy, then set <code>APP_URL=https://…</code> and <code>TRUST_PROXY=true</code>.</p>
     <p>The image runs as a non-root user, applies database migrations on start and has a health check at <code>/api/v1/health</code>.</p>
-    <p class="note"><b>Private beta.</b> The repository is not public yet, so <code>git clone</code> needs an invite for now.</p>
 
     <h2 id="config">Settings</h2>
     <p>Everything lives in <code>.env</code>. The file <code>.env.example</code> has a comment for every line. These are the ones you will touch.</p>
@@ -227,20 +225,24 @@ OLLAMA_MODEL=gemma3:4b</code></pre></div>
     <h3 id="ai-photos">What happens to a photo</h3>
     <p>The server strips the metadata, resizes the photo to 1280 px and sends that to the model. The answer is checked strictly: if the model adds things nobody asked for, such as calories, the answer is rejected, not repaired. Photos are deleted right after analysis unless the user chooses to keep them for 1, 7 or 30 days.</p>
 
-    <h2 id="phone">Install on your phone</h2>
-    <p>openNutrition is a web app that installs to the home screen and then opens like any other app, without the browser bar. Your server needs HTTPS for this.</p>
-    <h3 id="phone-ios">iPhone</h3>
-    <ol>
-      <li>Open your server's address in Safari.</li>
-      <li>Tap Share, then "Add to Home Screen".</li>
-    </ol>
+    <h2 id="phone">Phone apps</h2>
+    <p>There is an app for Android and one for iPhone, both in beta. Get them on <a href="index.html#get">Get it</a>. On first start the app asks where your diary should live:</p>
+    <ul>
+      <li><b>On this phone only.</b> No server and no account. The foods are built in, and the diary stays on the phone. Make a backup from Settings now and then, it is one file.</li>
+      <li><b>Your own server.</b> Type its address and sign in. Every device that signs in sees the same diary, and openGym can link to it.</li>
+    </ul>
+    <p>You can switch later in Settings.</p>
     <h3 id="phone-android">Android</h3>
+    <p>The APK from this site updates itself from inside the app (Settings, Updates). The Google Play beta updates through Play. If you switch it on, each day's energy, macros and water go to Health Connect. Nothing is read back.</p>
+    <h3 id="phone-ios">iPhone</h3>
+    <p>Install Apple's TestFlight app, then open the invite link from <a href="index.html#get">Get it</a>. If you switch it on, each day's energy, macros and water go to Apple Health. Nothing is read back.</p>
+    <h3 id="phone-web">Any other device</h3>
+    <p>Your server is also a web app that installs to the home screen and opens without the browser bar. It needs HTTPS.</p>
     <ol>
-      <li>Open your server's address in Chrome.</li>
-      <li>Open the menu and tap "Install app" or "Add to Home screen".</li>
+      <li>iPhone: open your server's address in Safari, tap Share, then "Add to Home Screen".</li>
+      <li>Android: open it in Chrome, open the menu and tap "Install app".</li>
     </ol>
-    <p>Offline, the installed app shows the screens it loaded last and queues what you log: food, drinks, supplement intakes and weigh-ins. They are sent when the connection is back.</p>
-    <p class="note">An iPhone app for your own server is in preparation. It is not in the App Store, and there is no Google Play release.</p>
+    <p>Offline, the installed web app shows the screens it loaded last and queues what you log: food, drinks, supplement intakes and weigh-ins. They are sent when the connection is back.</p>
 
     <h2 id="api">Integration API</h2>
     <p>Everything the app does goes through a versioned JSON API under <code>/api/v1</code>. One part of it is made for other apps: a read-only daily summary. It is what openGym reads.</p>
@@ -303,7 +305,7 @@ Authorization: Bearer on_…</code></pre></div>
           <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
           <span>open<span>Nutrition</span></span>
         </a>
-        <p>A self-hosted nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
+        <p>An open-source nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
       </div>
       <div>
         <h2>Product</h2>
@@ -315,12 +317,12 @@ Authorization: Bearer on_…</code></pre></div>
       </div>
       <div>
         <h2>Family</h2>
-        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://nutrition.duarte-santos.ch">Test instance (VPN only)</a></li></ul>
+        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition">GitHub</a></li><li><a href="https://discord.gg/e62jY6fwVb">Discord</a></li></ul>
       </div>
     </div>
     <div class="foot-legal">
       <span>Code: AGPL-3.0-or-later. Food data: USDA FoodData Central, Swiss Food Composition Database, Open Food Facts, NIH DSLD.</span>
-      <span>Private beta. This site is not indexed.</span>
+      <span>Public beta since 5 December 2026. Made in Switzerland.</span>
     </div>
   </div>
 </footer>

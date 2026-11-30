@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>openNutrition: eat like you train</title>
-<meta name="description" content="openNutrition is a self-hosted tracker for food, supplements and body weight. Your server, your data, no ads. The sister app of openGym. Private beta.">
-<meta name="robots" content="noindex">
+<meta name="description" content="openNutrition is a self-hosted tracker for food, supplements and body weight. Your server, your data, no ads. The sister app of openGym. Open source.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="brand/kit/icons/opennutrition-icon-dark.svg">
@@ -25,7 +24,7 @@
       <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
       <span>open<span>Nutrition</span></span>
     </a>
-    <nav class="nav" id="nav" aria-label="Main"><a href="index.html" aria-current="page">Overview</a><a href="docs.html">Docs</a><a href="faq.html">FAQ</a><a href="brand.html">Brand</a><a href="about.html">About</a></nav>
+    <nav class="nav" id="nav" aria-label="Main"><a href="index.html" aria-current="page">Overview</a><a href="docs.html">Docs</a><a href="faq.html">FAQ</a><a href="brand.html">Brand</a><a href="about.html">About</a><a class="nav-gh" href="https://github.com/DuarteSantos8/openNutrition">GitHub</a><a class="nav-cta" href="index.html#get">Get it</a></nav>
     <button class="icon-btn theme-btn" type="button" aria-label="Switch theme">
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
@@ -43,18 +42,15 @@
     <h1>Eat like you train.</h1>
     <p class="lead">openNutrition is a food, supplement and body-weight tracker that runs on your own server. No ads, no tracking, and nobody reading over your shoulder while you eat.</p>
     <div class="btns">
-      <a class="btn" href="docs.html">Read the docs</a>
-      <a class="btn ghost" href="#logging">See what it does</a>
+      <a class="btn" href="#get">Get the app</a>
+      <a class="btn ghost" href="docs.html#start">Run your own server</a>
     </div>
-    <p class="status">Private beta. The code is not public yet and there is no store app. <a href="faq.html#public">The honest status</a></p>
+    <p class="status">Public beta, open source, free. <a href="faq.html#public">The honest status</a></p>
 
     <div class="hero-devices">
-      <div class="device"><img src="img/calendar-dark.webp" alt="Month calendar with a set of rings on every logged day" width="585" height="1266"></div>
-      <div class="device">
-        <img class="d-only" src="img/today-dark.webp" alt="Today screen: rings for energy, protein and carbs, 967 kcal remaining, drinks and meals" width="585" height="1266">
-        <img class="l-only" src="img/today-light.webp" alt="Today screen in the light theme: rings for energy, protein and carbs, 967 kcal remaining" width="585" height="1266">
-      </div>
-      <div class="device"><img src="img/supplements-dark.webp" alt="Supplements screen: creatine due today with a Take button, the stack and the history" width="585" height="1266"></div>
+      <div class="device"><img class="d-only" src="img/calendar-dark.webp" alt="Month calendar with a set of rings on every logged day" width="585" height="1266"><img class="l-only" src="img/calendar-light.webp" alt="Month calendar with a set of rings on every logged day" width="585" height="1266"></div>
+      <div class="device"><img class="d-only" src="img/today-dark.webp" alt="Today: rings for energy, protein and carbs, 762 kcal remaining, the week above" width="585" height="1266"><img class="l-only" src="img/today-light.webp" alt="Today: rings for energy, protein and carbs, 762 kcal remaining, the week above" width="585" height="1266"></div>
+      <div class="device"><img class="d-only" src="img/supplements-dark.webp" alt="Supplements: creatine due today with a Take button, the stack and a reminder switch" width="585" height="1266"><img class="l-only" src="img/supplements-light.webp" alt="Supplements: creatine due today with a Take button, the stack and a reminder switch" width="585" height="1266"></div>
     </div>
 
     <ul class="facts rv">
@@ -81,8 +77,8 @@
       </ul>
     </div>
     <div class="devices rv">
-      <div class="device"><img loading="lazy" src="img/track.webp" alt="The Track sheet: food, scan, photo and supplement buttons, a supplement that is due, and foods to eat again" width="585" height="1266"></div>
-      <div class="device"><img loading="lazy" src="img/food-sheet.webp" alt="Logging a portion of chicken: a stepper, quick amounts and 197 kcal with its macros" width="585" height="1266"></div>
+      <div class="device"><img class="d-only" loading="lazy" src="img/track-dark.webp" alt="The Track sheet: food, scan, photo and supplement buttons, a supplement that is due, and foods to eat again" width="585" height="1266"><img class="l-only" loading="lazy" src="img/track-light.webp" alt="The Track sheet: food, scan, photo and supplement buttons, a supplement that is due, and foods to eat again" width="585" height="1266"></div>
+      <div class="device"><img class="d-only" loading="lazy" src="img/food-sheet-dark.webp" alt="Logging 100 g of chicken breast: a stepper, quick amounts and 112 kcal with its macros" width="585" height="1266"><img class="l-only" loading="lazy" src="img/food-sheet-light.webp" alt="Logging 100 g of chicken breast: a stepper, quick amounts and 112 kcal with its macros" width="585" height="1266"></div>
     </div>
   </div>
 </section>
@@ -102,7 +98,7 @@
       </ul>
     </div>
     <div class="devices rv">
-      <div class="device" style="--w: clamp(210px, 24vw, 290px)"><img loading="lazy" src="img/checkin-light.webp" alt="Weekly check-in: three openGym lifts down about 4 % on this cut, a suggestion to slow the pace, and the new targets next to the old ones" width="390" height="844"></div>
+      <div class="device" style="--w: clamp(210px, 24vw, 290px)"><img class="d-only" loading="lazy" src="img/checkin-dark.webp" alt="Weekly check-in: what you burn, measured from three weeks of food and weigh-ins, with every number explained" width="585" height="1266"><img class="l-only" loading="lazy" src="img/checkin-light.webp" alt="Weekly check-in: what you burn, measured from three weeks of food and weigh-ins, with every number explained" width="585" height="1266"></div>
     </div>
   </div>
 </section>
@@ -147,7 +143,7 @@
       </ul>
     </div>
     <div class="devices rv">
-      <div class="device" style="--w: clamp(210px, 24vw, 290px)"><img loading="lazy" src="img/sources-dark.webp" alt="Iron, good sources: what your usual meals already bring, then foods rich in iron per 100 g" width="585" height="1266"></div>
+      <div class="device" style="--w: clamp(210px, 24vw, 290px)"><img class="d-only" loading="lazy" src="img/sources-dark.webp" alt="Iron, good sources: what your usual meals already bring, then foods rich in iron" width="585" height="1266"><img class="l-only" loading="lazy" src="img/sources-light.webp" alt="Iron, good sources: what your usual meals already bring, then foods rich in iron" width="585" height="1266"></div>
     </div>
   </div>
 </section>
@@ -165,7 +161,7 @@
       </ul>
     </div>
     <div class="devices rv">
-      <div class="device" style="--w: clamp(210px, 24vw, 290px)"><img loading="lazy" src="img/supplements-dark.webp" alt="Supplements: creatine powder due today at 08:00, the stack, a reminder switch and the history" width="585" height="1266"></div>
+      <div class="device" style="--w: clamp(210px, 24vw, 290px)"><img class="d-only" loading="lazy" src="img/supplements-dark.webp" alt="Supplements: creatine powder due today at 08:00, the stack and a reminder switch" width="585" height="1266"><img class="l-only" loading="lazy" src="img/supplements-light.webp" alt="Supplements: creatine powder due today at 08:00, the stack and a reminder switch" width="585" height="1266"></div>
     </div>
   </div>
 </section>
@@ -207,8 +203,42 @@
       <div><h3>Passkeys</h3><p>Sign in with your face or fingerprint, like in openGym. Passwords work as a fallback.</p></div>
       <div><h3>Leave whenever you like</h3><p>Export everything as JSON or CSV. Delete your account in one go.</p></div>
       <div><h3>Arrive just as easily</h3><p>Import from MyFitnessPal, Cronometer or Lose It!. Preview first, undo the whole import with one tap.</p></div>
-      <div><h3>AGPL-3.0-or-later</h3><p>Free software. The repository is private during the beta and has no opening date yet.</p></div>
+      <div><h3>AGPL-3.0-or-later</h3><p>Free software. Read every line on <a href="https://github.com/DuarteSantos8/openNutrition">GitHub</a>, change it, run it.</p></div>
     </div>
+  </div>
+</section>
+
+<section id="get" aria-labelledby="get-h">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="get-h">Get it.</h2>
+      <p class="lead">Pick your phone. The apps work on their own, on the phone, or with your own server. Free, no account with us, nothing to subscribe to.</p>
+    </div>
+    <div class="get">
+      <div class="get-card">
+        <h3>Android</h3>
+        <p>The APK straight from here. It updates itself from inside the app.</p>
+        <a class="btn" id="apk-link" href="/app/">Download the APK</a>
+        <p class="get-meta" id="apk-meta">Android 7 or newer.</p>
+      </div>
+      <div class="get-card">
+        <h3>Google Play beta</h3>
+        <p>Join the tester group with your Google account, then install it from Play. Updates come through Play.</p>
+        <a class="btn ghost" href="https://groups.google.com/g/opengym-testers">1. Join the group</a>
+        <a class="btn ghost" href="https://play.google.com/apps/testing/ch.duartesantos.opennutrition">2. Become a tester</a>
+      </div>
+      <div class="get-card">
+        <h3>iPhone</h3>
+        <p>The beta runs through Apple's TestFlight app. It can save what you eat to Apple Health.</p>
+        <a class="btn ghost" id="testflight-link" href="faq.html#apps">Join on TestFlight</a>
+      </div>
+      <div class="get-card">
+        <h3>Your own server</h3>
+        <p>Docker Compose, PostgreSQL and the app. Every phone in the house can then sync to it.</p>
+        <a class="btn ghost" href="#selfhost">Four commands</a>
+      </div>
+    </div>
+    <p class="note">Questions, bugs, ideas? openNutrition news and talk live in the <a href="https://discord.gg/e62jY6fwVb">openGym Discord</a>, and issues go on <a href="https://github.com/DuarteSantos8/openNutrition/issues">GitHub</a>.</p>
   </div>
 </section>
 
@@ -259,7 +289,6 @@ docker compose up -d
 <span class="c"># bundled USDA foods + supplement labels</span>
 docker compose --profile tools run --rm tools npm run db:seed</code></pre>
     </div>
-    <p class="note">The repository is private during the beta, so the first line only works with an invite for now.</p>
     <p style="margin-top:14px"><a class="more" href="docs.html#start">The full setup, step by step</a></p>
   </div>
 </section>
@@ -270,11 +299,12 @@ docker compose --profile tools run --rm tools npm run db:seed</code></pre>
     <p class="lead">Same cards, same sheets, same tab bar with the big plus in the middle. If you know one, you know the other.</p>
   </div></div>
   <div class="rail" tabindex="0" role="region" aria-label="More screenshots, scrolls sideways">
-    <figure><div class="device"><img loading="lazy" src="img/plan-dark.webp" alt="A day planned from meals you have actually eaten, with Another one and Put it in the diary buttons" width="585" height="1266"></div><figcaption>Plan it for me</figcaption></figure>
-    <figure><div class="device"><img loading="lazy" src="img/add-dark.webp" alt="Add food: search, scan, photo and quick entry, with recent foods one tap away" width="585" height="1266"></div><figcaption>Recents, one tap</figcaption></figure>
-    <figure><div class="device"><img loading="lazy" src="img/rings.webp" alt="Ring settings: choose what each ring shows and its colour" width="585" height="1266"></div><figcaption>Pick your rings</figcaption></figure>
-    <figure><div class="device"><img loading="lazy" src="img/today-light.webp" alt="Today in the light theme" width="585" height="1266"></div><figcaption>Today, light</figcaption></figure>
-    <figure><div class="device"><img loading="lazy" src="img/calendar-dark.webp" alt="Month calendar with rings per day" width="585" height="1266"></div><figcaption>A ring for every day</figcaption></figure>
+    <figure><div class="device"><img class="d-only" loading="lazy" src="img/plan-dark.webp" alt="A day planned from meals you have actually eaten" width="585" height="1266"><img class="l-only" loading="lazy" src="img/plan-light.webp" alt="A day planned from meals you have actually eaten" width="585" height="1266"></div><figcaption>Plan it for me</figcaption></figure>
+    <figure><div class="device"><img class="d-only" loading="lazy" src="img/add-dark.webp" alt="Add food: search, scan, photo, describe and quick entry, with recent foods one tap away" width="585" height="1266"><img class="l-only" loading="lazy" src="img/add-light.webp" alt="Add food: search, scan, photo, describe and quick entry, with recent foods one tap away" width="585" height="1266"></div><figcaption>Recents, one tap</figcaption></figure>
+    <figure><div class="device"><img class="d-only" loading="lazy" src="img/stats-dark.webp" alt="Stats: logged days, streak, average and weight change, and a year of goals" width="585" height="1266"><img class="l-only" loading="lazy" src="img/stats-light.webp" alt="Stats: logged days, streak, average and weight change, and a year of goals" width="585" height="1266"></div><figcaption>Stats at a glance</figcaption></figure>
+    <figure><div class="device"><img class="d-only" loading="lazy" src="img/patterns-dark.webp" alt="Patterns: breakfast brings little protein, one food carries much of your calories" width="585" height="1266"><img class="l-only" loading="lazy" src="img/patterns-light.webp" alt="Patterns: breakfast brings little protein, one food carries much of your calories" width="585" height="1266"></div><figcaption>Patterns it spots</figcaption></figure>
+    <figure><div class="device"><img class="d-only" loading="lazy" src="img/foods-dark.webp" alt="Foods: categories, recipes, favourites and your own products" width="585" height="1266"><img class="l-only" loading="lazy" src="img/foods-light.webp" alt="Foods: categories, recipes, favourites and your own products" width="585" height="1266"></div><figcaption>Your food library</figcaption></figure>
+    <figure><div class="device"><img class="d-only" loading="lazy" src="img/rings-dark.webp" alt="Ring settings: choose what each ring shows and its colour" width="585" height="1266"><img class="l-only" loading="lazy" src="img/rings-light.webp" alt="Ring settings: choose what each ring shows and its colour" width="585" height="1266"></div><figcaption>Pick your rings</figcaption></figure>
   </div>
 </section>
 
@@ -285,9 +315,9 @@ docker compose --profile tools run --rm tools npm run db:seed</code></pre>
     </div>
     <div class="faq">
       <details><summary>Is it free?</summary><div class="a"><p>Yes. No subscription, no premium tier, and nothing in it needs a paid API key. You pay for your own server, which can be a small box under the desk.</p></div></details>
-      <details><summary>When is it public?</summary><div class="a"><p>No date yet. It is version 0.1, in daily use by its author, and the repository is private while the beta runs. Promising a date now would be guessing.</p></div></details>
+      <details><summary>Is it finished?</summary><div class="a"><p>No, it is a beta. It is in daily use, the code is public and it gets better every week. Things can still move around, and your feedback decides what comes next.</p></div></details>
       <details><summary>Does it need openGym?</summary><div class="a"><p>No. openNutrition works fully on its own. Linking openGym is optional and adds your training to the picture.</p></div></details>
-      <details><summary>Is there an iPhone or Android app?</summary><div class="a"><p>Today it is a web app you install on your home screen, on both. An iPhone app is in preparation. Nothing is in the App Store or on Google Play yet.</p></div></details>
+      <details><summary>Is there an iPhone or Android app?</summary><div class="a"><p>Yes, both are in beta. Android: the APK from this site or the Google Play beta. iPhone: TestFlight. Both work with your own server or completely on the phone, without any server. <a href="#get">Get it</a></p></div></details>
     </div>
     <p style="margin-top:22px"><a class="more" href="faq.html">All questions and answers</a></p>
   </div>
@@ -303,7 +333,7 @@ docker compose --profile tools run --rm tools npm run db:seed</code></pre>
           <img class="l-only" src="brand/kit/logo/opennutrition-mark-light.svg" alt="" width="30" height="30">
           <span>open<span>Nutrition</span></span>
         </a>
-        <p>A self-hosted nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
+        <p>An open-source nutrition tracker by Duarte Santos.<br>The sister app of <a href="https://opengym.ch">openGym</a>.</p>
       </div>
       <div>
         <h2>Product</h2>
@@ -315,12 +345,12 @@ docker compose --profile tools run --rm tools npm run db:seed</code></pre>
       </div>
       <div>
         <h2>Family</h2>
-        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://nutrition.duarte-santos.ch">Test instance (VPN only)</a></li></ul>
+        <ul><li><a href="https://opengym.ch">openGym</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition">GitHub</a></li><li><a href="https://discord.gg/e62jY6fwVb">Discord</a></li></ul>
       </div>
     </div>
     <div class="foot-legal">
       <span>Code: AGPL-3.0-or-later. Food data: USDA FoodData Central, Swiss Food Composition Database, Open Food Facts, NIH DSLD.</span>
-      <span>Private beta. This site is not indexed.</span>
+      <span>Public beta since 5 December 2026. Made in Switzerland.</span>
     </div>
   </div>
 </footer>

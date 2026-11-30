@@ -1,28 +1,52 @@
-<p><img src="assets/logo/opennutrition-wordmark-dark.png" width="360" alt="openNutrition"></p>
-
-# openNutrition
-
-Self-hosted nutrition, supplement and body-weight tracking for people who train. A sibling of
-[openGym](https://github.com/DuarteSantos8/openGym): same look, separate app, your data on your server.
-No ads, no tracking, no paywalled barcode scanner, and no paid API key needed for anything.
-
-> **Status:** v0.1, in daily use by its author, not released yet. The repository is private for now.
-> Website: [opennutrition.ch](https://opennutrition.ch) · [docs](https://opennutrition.ch/docs) ·
-> [FAQ](https://opennutrition.ch/faq) · [brand](https://opennutrition.ch/brand). An unrelated open dataset
-> project has a similar name; the two have nothing to do with each other.
+<div align="center">
 
 <p>
-  <img src="docs/screenshots/today-light.png" width="200" alt="Today: rings, macros, drinks and meals">
-  <img src="docs/screenshots/track-sheet.png" width="200" alt="Track sheet: food, scan, photo, supplement, eat again">
-  <img src="docs/screenshots/food-sheet.png" width="200" alt="Food sheet with stepper and quick amounts">
-  <img src="docs/screenshots/today-dark.png" width="200" alt="Today in dark mode">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/logo/opennutrition-wordmark-light.png">
+  <img src="assets/logo/opennutrition-wordmark-dark.png" width="360" alt="openNutrition">
+</picture>
 </p>
-<p>
-  <img src="docs/screenshots/checkin-strength.png" width="200" alt="Weekly check-in: openGym lifts next to the diet, with a slower pace one tap away">
-  <img src="docs/screenshots/calendar-light.png" width="200" alt="Month calendar with a ring per day">
-  <img src="docs/screenshots/supplements-light.png" width="200" alt="Supplements: due today, stack, history">
-  <img src="docs/screenshots/rings-light.png" width="200" alt="Choose up to four rings and their colours">
+
+<p><b>Eat like you train.</b> An open-source tracker for food, supplements and body weight,<br>
+on your phone or on your own server. The sister app of <a href="https://github.com/DuarteSantos8/openGym">openGym</a>.</p>
+
+<a href="https://discord.gg/e62jY6fwVb"><img src="https://img.shields.io/badge/Discord-join-a3e635?logo=discord&logoColor=white&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Discord"></a>
+<a href="https://github.com/DuarteSantos8/openNutrition/stargazers"><img src="https://img.shields.io/github/stars/DuarteSantos8/openNutrition?logo=github&logoColor=white&label=stars&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Stars"></a>
+<a href="https://opennutrition.ch/app/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fopennutrition.ch%2Fapp%2Fversion.json&query=%24.android.version&label=android&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Android version"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-a3e635?style=flat-square&labelColor=0c0e12&color=a3e635" alt="AGPL-3.0"></a>
+
+[Website](https://opennutrition.ch) · [Get the app](https://opennutrition.ch/#get) · [Docs](https://opennutrition.ch/docs) · [FAQ](https://opennutrition.ch/faq)
+
+</div>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/today-light.png"><img src="docs/screenshots/today-dark.png" width="200" alt="Today: rings for energy, protein and carbs, the week, and what is left for the day"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/track-light.png"><img src="docs/screenshots/track-dark.png" width="200" alt="Track sheet: food, scan, photo, supplement, and foods to eat again"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/food-sheet-light.png"><img src="docs/screenshots/food-sheet-dark.png" width="200" alt="Logging a portion: stepper, quick amounts, kcal and macros"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/checkin-light.png"><img src="docs/screenshots/checkin-dark.png" width="200" alt="Weekly check-in: what you burn, worked out from your own log and weigh-ins"></picture>
 </p>
+<p align="center">
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/calendar-light.png"><img src="docs/screenshots/calendar-dark.png" width="200" alt="Month calendar with a set of rings per day"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/supplements-light.png"><img src="docs/screenshots/supplements-dark.png" width="200" alt="Supplements: due today, the stack, reminders"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/sources-light.png"><img src="docs/screenshots/sources-dark.png" width="200" alt="Iron, good sources: your usual meals first, then foods rich in iron"></picture>
+  <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/stats-light.png"><img src="docs/screenshots/stats-dark.png" width="200" alt="Stats: logged days, streak, average, weight change and a year of goals"></picture>
+</p>
+
+> **Public beta since 5 December 2026.** In daily use, getting better every week. Things can still move
+> around between versions; your diary is kept safe across updates. Not to be confused with an unrelated open
+> food dataset project with a similar name.
+
+## Get it
+
+| | |
+|---|---|
+| **Android** | The APK from [opennutrition.ch](https://opennutrition.ch/#get). It updates itself from inside the app. |
+| **Google Play beta** | Join [the tester group](https://groups.google.com/g/opengym-testers), then [become a tester](https://play.google.com/apps/testing/ch.duartesantos.opennutrition). |
+| **iPhone** | The TestFlight beta, link on [opennutrition.ch](https://opennutrition.ch/#get). |
+| **Your own server** | Docker Compose, see [Quick start](#quick-start-docker). Every phone and browser can then sync to it. |
+
+The phone apps can run **on the phone only**: no server, no account, 13,600 foods built in. Or point them at
+your own server. Same app either way.
 
 ## What it does
 
@@ -316,10 +340,9 @@ PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/mo
 
 ## iPhone app
 
-`mobile/` is an iPhone app (Capacitor 8) for your own server, made for TestFlight and the App Store the way
-openGym's is. On the first start it asks for your server's address (checked against `/api/v1/health`), then opens
+`mobile/` is the iPhone app (Capacitor 8), in beta on TestFlight, made the way openGym's is. On the first start it asks for your server's address (checked against `/api/v1/health`), then opens
 your server in the app; offline it shows its own "server not answering" screen. Inside the app you get a
-**native barcode scanner** (ML Kit), **Apple Health** (the day's energy, macros and water written as dietary
+**native barcode scanner**, **Apple Health** (the day's energy, macros and water written as dietary
 samples, behind a switch, nothing read), **supplement reminders as local notifications** and haptics; the same
 pages in a browser are unchanged. Passkeys are not available in the app (a web view only allows them for the
 app's own domains), so it signs in with your password.
@@ -334,7 +357,7 @@ The `iOS` workflow (`.github/workflows/ios.yml`) compiles it on a macOS runner a
 
 ## Android app
 
-The same app for Android is a signed APK (no Play listing yet). It does two things the iPhone app does not:
+The same app for Android: a signed APK from opennutrition.ch and a closed beta on Google Play. It does two things the iPhone app does not:
 
 - **Use on this phone only.** The first screen offers it next to the server address: no server, no account, no
   internet needed. The app then runs its own server inside itself (the same route handlers, over PGlite, which is
@@ -368,16 +391,32 @@ who runs the server.
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): modules, data model, calculation rules, security
-- [Data sources and licensing](docs/data-sources.md)
-- [AI setup with Ollama](docs/ai-ollama.md)
-- [openGym integration](docs/integration-opengym.md): what is linked today
-- [Backup and restore](docs/backup-restore.md)
-- [Known limitations and manual setup](docs/limitations.md)
-- [iPhone app: TestFlight and the App Store](docs/APP_STORES.md)
+The website has the guide for people using the app: [opennutrition.ch/docs](https://opennutrition.ch/docs) and the
+[FAQ](https://opennutrition.ch/faq). In this repository:
+
+| I want to | Read |
+|---|---|
+| Understand how it is built | [Architecture](docs/architecture.md): modules, data model, calculation rules, security |
+| Know where the food data comes from | [Data sources and licensing](docs/data-sources.md) |
+| Turn on meal photos with my own model | [AI setup with Ollama](docs/ai-ollama.md) |
+| Link openGym | [openGym integration](docs/integration-opengym.md) |
+| Keep my data safe | [Backup and restore](docs/backup-restore.md) |
+| Know what it can't do yet | [Known limitations](docs/limitations.md) |
+| Build the phone apps | [App stores](docs/APP_STORES.md), [the on-phone app](local/README.md) |
+| Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Report a security problem | [SECURITY.md](SECURITY.md) |
+
+## Community
+
+- **[Discord](https://discord.gg/e62jY6fwVb)**: openNutrition shares the openGym server. News lands in
+  #announcements, and it is the fastest place for a quick question.
+- **[Issues](https://github.com/DuarteSantos8/openNutrition/issues)** for bugs you can reproduce and for ideas.
+- **[Pull requests](https://github.com/DuarteSantos8/openNutrition/pulls)** are welcome. Read
+  [CONTRIBUTING.md](CONTRIBUTING.md) first; for anything big, open an issue so we can agree on it before you build.
 
 ## Licence
 
 Code: AGPL-3.0-or-later. Data keeps its own licences (Open Food Facts: ODbL, images CC BY-SA; USDA: CC0;
 Swiss Food Composition Database: free with attribution; NIH DSLD: public domain). Attribution is stored on every
 record and shown in the app (About and data sources).
+The logo and brand kit are on the [brand page](https://opennutrition.ch/brand).

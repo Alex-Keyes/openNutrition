@@ -485,12 +485,12 @@ end()
 # ---- 07 imagery
 chapter('07', 'Imagery', 'The real app, and nothing made up.')
 section('07.1', 'Screenshots', 'The only pictures openNutrition uses are its own screens.')
-shots = [('today-dark.png', 'Today, dark'), ('today-light.png', 'Today, light'), ('food-sheet.png', 'Logging a portion'), ('checkin-strength.png', 'Weekly check-in')]
+shots = [('today-dark.png', 'Today'), ('food-sheet-dark.png', 'Logging a portion'), ('checkin-dark.png', 'Weekly check-in'), ('supplements-dark.png', 'Supplements')]
 add('<div class="grid4 keep" style="gap:10pt;margin-bottom:8pt">' + ''.join(f'<div><img class="shot" src="{data("docs/screenshots/" + f)}"><p class="cap"><b>{t}</b></p></div>' for f, t in shots) + '</div>')
 add('''<div class="grid2"><div><h3>Rules</h3><table>
 <tr><td><b>Real screens</b></td><td>Screenshots are taken from the app. Do not mock one up.</td></tr>
 <tr><td><b>Believable data</b></td><td>Real food names, amounts that add up.</td></tr>
-<tr><td><b>Both themes</b></td><td>Dark first, light where it helps.</td></tr>
+<tr><td><b>One theme per view</b></td><td>Never mix them. A dark page shows dark screens, a light page light ones. Every screenshot exists in both themes, swapped with the page theme.</td></tr>
 <tr><td><b>Frame</b></td><td>On the website: a plain phone outline drawn in CSS, no photo of a device. WebP, 585 px wide.</td></tr></table></div>
 <div><h3>What does not exist</h3><p>There is no brand photography and there are no illustrations. No food photos, no bodies, no before and after. If photos are ever needed, this chapter gets its rules first.</p>
 <div class="callout" style="margin-top:6pt"><b>Not brand material.</b> Food data and product pictures come from open datasets and keep their own licences. Open Food Facts images are under CC BY-SA. Do not use them as openNutrition imagery.</div></div></div>''')
