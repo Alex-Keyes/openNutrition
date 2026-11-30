@@ -1050,7 +1050,7 @@ table.cfg td:first-child { white-space: nowrap; width: 1%; padding-right: 26px; 
 
 
 /* ---- openNutrition additions ---------------------------------------------------------------- */
-.brand-kiwi { width: 1.3em; height: 1.3em; flex: none; margin-right: .3em; }
+.brand-kiwi { width: 2.25em; height: 2.25em; flex: none; margin: -.6em .02em -.6em -.42em; }
 .card pre { margin: 18px 0 4px; padding: 14px 16px; border-radius: var(--r-s); background: #000;
   border: 1px solid var(--hair-soft); overflow-x: auto; font-size: 13px; line-height: 1.6; color: var(--fg-2); }
 .card pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }

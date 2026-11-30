@@ -127,7 +127,7 @@ def page(src):
 <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
 <link rel="icon" type="image/svg+xml" href="/brand/kit/icons/opennutrition-icon-dark.svg">
 <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
-<link rel="stylesheet" href="/styles.css?v=2">{extra_css}
+<link rel="stylesheet" href="/styles.css?v=4">{extra_css}
 <script>
 document.documentElement.className += ' js'
 try {{ if (!sessionStorage.getItem('on-intro')) {{ sessionStorage.setItem('on-intro', '1'); document.documentElement.className += ' intro' }} }} catch (e) {{ document.documentElement.className += ' intro' }}
