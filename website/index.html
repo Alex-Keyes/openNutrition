@@ -40,7 +40,7 @@
   <div class="wrap">
     <img class="hero-icon" src="img/icon-512.png" alt="The openNutrition icon: a lime kiwi half on a dark tile" width="512" height="512">
     <h1>Eat like you train.</h1>
-    <p class="lead">openNutrition is a food, supplement and body-weight tracker that runs on your own server. No ads, no tracking, and nobody reading over your shoulder while you eat.</p>
+    <p class="lead">openNutrition is a food, supplement and body-weight tracker for your phone or your own server. No ads, no tracking, and nobody reading over your shoulder while you eat.</p>
     <div class="btns">
       <a class="btn" href="#get">Get the app</a>
       <a class="btn ghost" href="docs.html#start">Run your own server</a>
@@ -195,7 +195,7 @@
   <div class="wrap">
     <div class="head">
       <h2>Your server. Your data.</h2>
-      <p class="lead">There is no openNutrition cloud. Your diary lives in your own database, and it stays there.</p>
+      <p class="lead">There is no openNutrition cloud. Your diary lives on your phone or in your own database, and it stays there.</p>
     </div>
     <div class="cols">
       <div><h3>Self-hosted</h3><p>One Docker Compose file: PostgreSQL and the app. The first account becomes the admin.</p></div>
@@ -212,7 +212,7 @@
   <div class="wrap">
     <div class="head">
       <h2 id="get-h">Get it.</h2>
-      <p class="lead">Pick your phone. The apps work on their own, on the phone, or with your own server. Free, no account with us, nothing to subscribe to.</p>
+      <p class="lead">Pick your phone. The Android app also runs on the phone alone, no server needed. Free, no account anywhere, nothing to subscribe to.</p>
     </div>
     <div class="get">
       <div class="get-card">
@@ -229,7 +229,7 @@
       </div>
       <div class="get-card">
         <h3>iPhone</h3>
-        <p>The beta runs through Apple's TestFlight app. It can save what you eat to Apple Health.</p>
+        <p>The beta runs through Apple's TestFlight app and connects to your own server. It can save what you eat to Apple Health.</p>
         <a class="btn ghost" id="testflight-link" href="faq.html#apps">Join on TestFlight</a>
       </div>
       <div class="get-card">
@@ -252,17 +252,17 @@
       <table class="cmp">
         <thead><tr><th scope="col"><span class="sr">Feature</span></th><th scope="col">openNutrition</th><th scope="col">MyFitnessPal</th><th scope="col">Cronometer</th><th scope="col">MacroFactor</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Barcode scanner</th><td>free</td><td>paid</td><td>free</td><td>paid app</td></tr>
-          <tr><th scope="row">Adaptive expenditure and weekly check-in</th><td>yes</td><td>no</td><td>no</td><td>yes (paid)</td></tr>
-          <tr><th scope="row">Vitamins and minerals report</th><td>yes, and says when data is missing</td><td>partial</td><td>yes</td><td>yes (paid)</td></tr>
-          <tr><th scope="row">AI meal photo</th><td>on your own server (Ollama)</td><td>paid, cloud</td><td>paid, cloud</td><td>paid, cloud</td></tr>
-          <tr><th scope="row">Plan a day from your own meals</th><td>yes, scaled to your target</td><td>paid (Premium+)</td><td>no</td><td>no</td></tr>
-          <tr><th scope="row">"Where do I get more iron?"</th><td>yes, your foods first</td><td>no</td><td>paid (Gold)</td><td>no</td></tr>
-          <tr><th scope="row">Body measurements and tape body fat</th><td>yes, with waist-to-height</td><td>yes</td><td>yes</td><td>yes</td></tr>
-          <tr><th scope="row">Supplements with schedules</th><td>first-class</td><td>no</td><td>via custom foods</td><td>no</td></tr>
-          <tr><th scope="row">Lifts next to the diet</th><td>yes, with openGym</td><td>no</td><td>no</td><td>no (separate Workouts app, no link)</td></tr>
-          <tr><th scope="row">Protein meals counted per day</th><td>yes, 0.4 g/kg each</td><td>no</td><td>no</td><td>no</td></tr>
-          <tr><th scope="row">Ads, tracking, subscription</th><td>none, self-hosted, AGPL</td><td>yes</td><td>ads or paid</td><td>paid</td></tr>
+          <tr><th scope="row">Barcode scanner</th><td data-label="openNutrition">free</td><td data-label="MyFitnessPal">paid</td><td data-label="Cronometer">free</td><td data-label="MacroFactor">paid app</td></tr>
+          <tr><th scope="row">Adaptive expenditure and weekly check-in</th><td data-label="openNutrition">yes</td><td data-label="MyFitnessPal">no</td><td data-label="Cronometer">no</td><td data-label="MacroFactor">yes (paid)</td></tr>
+          <tr><th scope="row">Vitamins and minerals report</th><td data-label="openNutrition">yes, and says when data is missing</td><td data-label="MyFitnessPal">partial</td><td data-label="Cronometer">yes</td><td data-label="MacroFactor">yes (paid)</td></tr>
+          <tr><th scope="row">AI meal photo</th><td data-label="openNutrition">on your own server (Ollama)</td><td data-label="MyFitnessPal">paid, cloud</td><td data-label="Cronometer">paid, cloud</td><td data-label="MacroFactor">paid, cloud</td></tr>
+          <tr><th scope="row">Plan a day from your own meals</th><td data-label="openNutrition">yes, scaled to your target</td><td data-label="MyFitnessPal">paid (Premium+)</td><td data-label="Cronometer">no</td><td data-label="MacroFactor">no</td></tr>
+          <tr><th scope="row">"Where do I get more iron?"</th><td data-label="openNutrition">yes, your foods first</td><td data-label="MyFitnessPal">no</td><td data-label="Cronometer">paid (Gold)</td><td data-label="MacroFactor">no</td></tr>
+          <tr><th scope="row">Body measurements and tape body fat</th><td data-label="openNutrition">yes, with waist-to-height</td><td data-label="MyFitnessPal">yes</td><td data-label="Cronometer">yes</td><td data-label="MacroFactor">yes</td></tr>
+          <tr><th scope="row">Supplements with schedules</th><td data-label="openNutrition">first-class</td><td data-label="MyFitnessPal">no</td><td data-label="Cronometer">via custom foods</td><td data-label="MacroFactor">no</td></tr>
+          <tr><th scope="row">Lifts next to the diet</th><td data-label="openNutrition">yes, with openGym</td><td data-label="MyFitnessPal">no</td><td data-label="Cronometer">no</td><td data-label="MacroFactor">no (separate Workouts app, no link)</td></tr>
+          <tr><th scope="row">Protein meals counted per day</th><td data-label="openNutrition">yes, 0.4 g/kg each</td><td data-label="MyFitnessPal">no</td><td data-label="Cronometer">no</td><td data-label="MacroFactor">no</td></tr>
+          <tr><th scope="row">Ads, tracking, subscription</th><td data-label="openNutrition">none, self-hosted, AGPL</td><td data-label="MyFitnessPal">yes</td><td data-label="Cronometer">ads or paid</td><td data-label="MacroFactor">paid</td></tr>
         </tbody>
       </table>
     </div>
@@ -317,7 +317,7 @@ docker compose --profile tools run --rm tools npm run db:seed</code></pre>
       <details><summary>Is it free?</summary><div class="a"><p>Yes. No subscription, no premium tier, and nothing in it needs a paid API key. You pay for your own server, which can be a small box under the desk.</p></div></details>
       <details><summary>Is it finished?</summary><div class="a"><p>No, it is a beta. It is in daily use, the code is public and it gets better every week. Things can still move around, and your feedback decides what comes next.</p></div></details>
       <details><summary>Does it need openGym?</summary><div class="a"><p>No. openNutrition works fully on its own. Linking openGym is optional and adds your training to the picture.</p></div></details>
-      <details><summary>Is there an iPhone or Android app?</summary><div class="a"><p>Yes, both are in beta. Android: the APK from this site or the Google Play beta. iPhone: TestFlight. Both work with your own server or completely on the phone, without any server. <a href="#get">Get it</a></p></div></details>
+      <details><summary>Is there an iPhone or Android app?</summary><div class="a"><p>Yes, both are in beta. Android: the APK from this site or the Google Play beta. iPhone: TestFlight. The Android app also runs completely on the phone, without any server; the iPhone app gets that with its next beta build. <a href="#get">Get it</a></p></div></details>
     </div>
     <p style="margin-top:22px"><a class="more" href="faq.html">All questions and answers</a></p>
   </div>
@@ -341,7 +341,7 @@ docker compose --profile tools run --rm tools npm run db:seed</code></pre>
       </div>
       <div>
         <h2>Project</h2>
-        <ul><li><a href="about.html">About</a></li><li><a href="brand.html">Brand</a></li><li><a href="privacy.html">Privacy</a></li></ul>
+        <ul><li><a href="about.html">About</a></li><li><a href="brand.html">Brand</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition/blob/main/SECURITY.md">Security</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition/blob/main/NOTICE.md">Licences and notices</a></li></ul>
       </div>
       <div>
         <h2>Family</h2>

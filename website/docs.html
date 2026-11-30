@@ -40,6 +40,7 @@
   <p class="crumb"><a href="index.html">openNutrition</a> / Docs</p>
   <h1>Docs</h1>
   <p class="lead">Everything you need to use openNutrition: the phone apps, your own server, the food data, backups and the API.</p>
+  <p class="note">The full guides, with diagrams, live next to the code: <a href="https://github.com/DuarteSantos8/openNutrition/tree/main/docs#readme">documentation on GitHub</a>, including <a href="https://github.com/DuarteSantos8/openNutrition/blob/main/docs/SELF_HOSTING.md">self-hosting</a>, <a href="https://github.com/DuarteSantos8/openNutrition/blob/main/docs/MOBILE.md">the phone apps</a> and <a href="https://github.com/DuarteSantos8/openNutrition/blob/main/docs/TARGETS.md">how your targets are worked out</a>.</p>
 </div>
 
 <div class="wrap doc">
@@ -84,23 +85,23 @@ docker compose --profile tools run --rm tools npm run db:seed   <span class="c">
       <table>
         <thead><tr><th scope="col">Variable</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
         <tbody>
-          <tr><td><code>DATABASE_URL</code></td><td><code>pglite:./data/pglite</code></td><td><code>postgres://…</code> in production. Compose sets it for you. <code>pglite:</code> runs Postgres in-process for development and tests.</td></tr>
-          <tr><td><code>POSTGRES_PASSWORD</code></td><td>required with Compose</td><td>Database password Compose uses.</td></tr>
-          <tr><td><code>APP_URL</code></td><td><code>http://localhost:3000</code></td><td>Public URL. <code>https://</code> makes cookies Secure. Passkeys are bound to it.</td></tr>
-          <tr><td><code>RP_ID</code></td><td>host of <code>APP_URL</code></td><td>Passkey domain. Set the shared parent domain on openNutrition and openGym to use the same passkeys on both.</td></tr>
-          <tr><td><code>REGISTRATION_OPEN</code></td><td><code>true</code></td><td>New accounts allowed. The first one always is.</td></tr>
-          <tr><td><code>REGISTER_LIMIT_PER_HOUR</code></td><td><code>5</code></td><td>Sign-ups per IP address and hour.</td></tr>
-          <tr><td><code>TRUST_PROXY</code></td><td><code>false</code></td><td>Behind a proxy or Cloudflare: read the real client IP for rate limits.</td></tr>
-          <tr><td><code>AUTO_MIGRATE</code></td><td><code>false</code>, <code>true</code> in the image</td><td>Apply database migrations on start.</td></tr>
-          <tr><td><code>PRIVACY_OPERATOR</code>, <code>PRIVACY_CONTACT</code>, <code>PRIVACY_BACKUP_RETENTION</code></td><td>empty</td><td>Your name, contact and backup retention, shown on the app's privacy page.</td></tr>
-          <tr><td><code>OFF_ENABLED</code>, <code>OFF_USER_AGENT</code></td><td><code>true</code>, placeholder</td><td>Open Food Facts lookups. Put a real contact in the user agent.</td></tr>
-          <tr><td><code>USDA_ENABLED</code>, <code>USDA_API_KEY</code></td><td><code>false</code></td><td>Live USDA search. The bulk import needs no key.</td></tr>
-          <tr><td><code>DSLD_ENABLED</code></td><td><code>true</code></td><td>NIH supplement label search.</td></tr>
-          <tr><td><code>AI_PROVIDER</code></td><td><code>none</code></td><td><code>ollama</code>, <code>openai-compatible</code> or <code>mock</code>. The admin can also set it in the app.</td></tr>
-          <tr><td><code>OLLAMA_BASE_URL</code>, <code>OLLAMA_MODEL</code></td><td><code>localhost:11434</code>, <code>gemma3:4b</code></td><td>The local vision model.</td></tr>
-          <tr><td><code>OPENGYM_URL</code></td><td>guessed</td><td>The openGym server offered when linking. Otherwise <code>gym.&lt;your domain&gt;</code>.</td></tr>
-          <tr><td><code>INTEGRATION_ORIGINS</code></td><td>origin of <code>OPENGYM_URL</code></td><td>Browser origins, comma separated, that may read the summary and redeem a pairing code. Never <code>*</code>.</td></tr>
-          <tr><td><code>UPLOAD_DIR</code>, <code>MAX_UPLOAD_MB</code></td><td><code>./uploads</code>, <code>10</code></td><td>Where kept meal photos go. By default photos are deleted right after analysis.</td></tr>
+          <tr><td data-label="Variable"><code>DATABASE_URL</code></td><td data-label="Default"><code>pglite:./data/pglite</code></td><td data-label="What it does"><code>postgres://…</code> in production. Compose sets it for you. <code>pglite:</code> runs Postgres in-process for development and tests.</td></tr>
+          <tr><td data-label="Variable"><code>POSTGRES_PASSWORD</code></td><td data-label="Default">required with Compose</td><td data-label="What it does">Database password Compose uses.</td></tr>
+          <tr><td data-label="Variable"><code>APP_URL</code></td><td data-label="Default"><code>http://localhost:3000</code></td><td data-label="What it does">Public URL. <code>https://</code> makes cookies Secure. Passkeys are bound to it.</td></tr>
+          <tr><td data-label="Variable"><code>RP_ID</code></td><td data-label="Default">host of <code>APP_URL</code></td><td data-label="What it does">Passkey domain. Set the shared parent domain on openNutrition and openGym to use the same passkeys on both.</td></tr>
+          <tr><td data-label="Variable"><code>REGISTRATION_OPEN</code></td><td data-label="Default"><code>true</code></td><td data-label="What it does">New accounts allowed. The first one always is.</td></tr>
+          <tr><td data-label="Variable"><code>REGISTER_LIMIT_PER_HOUR</code></td><td data-label="Default"><code>5</code></td><td data-label="What it does">Sign-ups per IP address and hour.</td></tr>
+          <tr><td data-label="Variable"><code>TRUST_PROXY</code></td><td data-label="Default"><code>false</code></td><td data-label="What it does">Behind a proxy or Cloudflare: read the real client IP for rate limits.</td></tr>
+          <tr><td data-label="Variable"><code>AUTO_MIGRATE</code></td><td data-label="Default"><code>false</code>, <code>true</code> in the image</td><td data-label="What it does">Apply database migrations on start.</td></tr>
+          <tr><td data-label="Variable"><code>PRIVACY_OPERATOR</code>, <code>PRIVACY_CONTACT</code>, <code>PRIVACY_BACKUP_RETENTION</code></td><td data-label="Default">empty</td><td data-label="What it does">Your name, contact and backup retention, shown on the app's privacy page.</td></tr>
+          <tr><td data-label="Variable"><code>OFF_ENABLED</code>, <code>OFF_USER_AGENT</code></td><td data-label="Default"><code>true</code>, placeholder</td><td data-label="What it does">Open Food Facts lookups. Put a real contact in the user agent.</td></tr>
+          <tr><td data-label="Variable"><code>USDA_ENABLED</code>, <code>USDA_API_KEY</code></td><td data-label="Default"><code>false</code></td><td data-label="What it does">Live USDA search. The bulk import needs no key.</td></tr>
+          <tr><td data-label="Variable"><code>DSLD_ENABLED</code></td><td data-label="Default"><code>true</code></td><td data-label="What it does">NIH supplement label search.</td></tr>
+          <tr><td data-label="Variable"><code>AI_PROVIDER</code></td><td data-label="Default"><code>none</code></td><td data-label="What it does"><code>ollama</code>, <code>openai-compatible</code> or <code>mock</code>. The admin can also set it in the app.</td></tr>
+          <tr><td data-label="Variable"><code>OLLAMA_BASE_URL</code>, <code>OLLAMA_MODEL</code></td><td data-label="Default"><code>localhost:11434</code>, <code>gemma3:4b</code></td><td data-label="What it does">The local vision model.</td></tr>
+          <tr><td data-label="Variable"><code>OPENGYM_URL</code></td><td data-label="Default">guessed</td><td data-label="What it does">The openGym server offered when linking. Otherwise <code>gym.&lt;your domain&gt;</code>.</td></tr>
+          <tr><td data-label="Variable"><code>INTEGRATION_ORIGINS</code></td><td data-label="Default">origin of <code>OPENGYM_URL</code></td><td data-label="What it does">Browser origins, comma separated, that may read the summary and redeem a pairing code. Never <code>*</code>.</td></tr>
+          <tr><td data-label="Variable"><code>UPLOAD_DIR</code>, <code>MAX_UPLOAD_MB</code></td><td data-label="Default"><code>./uploads</code>, <code>10</code></td><td data-label="What it does">Where kept meal photos go. By default photos are deleted right after analysis.</td></tr>
         </tbody>
       </table>
     </div>
@@ -138,11 +139,11 @@ docker compose --profile tools run --rm tools npm run db:seed   <span class="c">
       <table>
         <thead><tr><th scope="col">Source</th><th scope="col">Used for</th><th scope="col">Licence</th></tr></thead>
         <tbody>
-          <tr><td>Open Food Facts</td><td>packaged foods, barcodes</td><td>data ODbL 1.0, images CC BY-SA 3.0</td></tr>
-          <tr><td>USDA FoodData Central</td><td>generic foods, detailed nutrients</td><td>public domain, CC0</td></tr>
-          <tr><td>Swiss Food Composition Database (FSVO)</td><td>Swiss generic foods</td><td>free use with source acknowledgement</td></tr>
-          <tr><td>NIH Dietary Supplement Label Database</td><td>supplement labels</td><td>US government work, public domain</td></tr>
-          <tr><td>Community contributions</td><td>missing products</td><td>stored on your server</td></tr>
+          <tr><td data-label="Source">Open Food Facts</td><td data-label="Used for">packaged foods, barcodes</td><td data-label="Licence">data ODbL 1.0, images CC BY-SA 3.0</td></tr>
+          <tr><td data-label="Source">USDA FoodData Central</td><td data-label="Used for">generic foods, detailed nutrients</td><td data-label="Licence">public domain, CC0</td></tr>
+          <tr><td data-label="Source">Swiss Food Composition Database (FSVO)</td><td data-label="Used for">Swiss generic foods</td><td data-label="Licence">free use with source acknowledgement</td></tr>
+          <tr><td data-label="Source">NIH Dietary Supplement Label Database</td><td data-label="Used for">supplement labels</td><td data-label="Licence">US government work, public domain</td></tr>
+          <tr><td data-label="Source">Community contributions</td><td data-label="Used for">missing products</td><td data-label="Licence">stored on your server</td></tr>
         </tbody>
       </table>
     </div>
@@ -211,10 +212,10 @@ OLLAMA_MODEL=gemma3:4b</code></pre></div>
       <table>
         <thead><tr><th scope="col">Model</th><th scope="col">Notes</th></tr></thead>
         <tbody>
-          <tr><td><code>gemma3:4b</code></td><td>The default and the best fit for a plain CPU: about 1 to 3 minutes per photo on 4 cores.</td></tr>
-          <tr><td><code>qwen2.5vl:7b</code></td><td>Good food recognition with a GPU (about 6 GB VRAM). Several minutes per photo on a CPU.</td></tr>
-          <tr><td><code>gemma3:12b</code></td><td>More accurate, needs a GPU.</td></tr>
-          <tr><td><code>llama3.2-vision:11b</code></td><td>Larger, slower on a CPU.</td></tr>
+          <tr><td data-label="Model"><code>gemma3:4b</code></td><td data-label="Notes">The default and the best fit for a plain CPU: about 1 to 3 minutes per photo on 4 cores.</td></tr>
+          <tr><td data-label="Model"><code>qwen2.5vl:7b</code></td><td data-label="Notes">Good food recognition with a GPU (about 6 GB VRAM). Several minutes per photo on a CPU.</td></tr>
+          <tr><td data-label="Model"><code>gemma3:12b</code></td><td data-label="Notes">More accurate, needs a GPU.</td></tr>
+          <tr><td data-label="Model"><code>llama3.2-vision:11b</code></td><td data-label="Notes">Larger, slower on a CPU.</td></tr>
         </tbody>
       </table>
     </div>
@@ -226,7 +227,7 @@ OLLAMA_MODEL=gemma3:4b</code></pre></div>
     <p>The server strips the metadata, resizes the photo to 1280 px and sends that to the model. The answer is checked strictly: if the model adds things nobody asked for, such as calories, the answer is rejected, not repaired. Photos are deleted right after analysis unless the user chooses to keep them for 1, 7 or 30 days.</p>
 
     <h2 id="phone">Phone apps</h2>
-    <p>There is an app for Android and one for iPhone, both in beta. Get them on <a href="index.html#get">Get it</a>. On first start the app asks where your diary should live:</p>
+    <p>There is an app for Android and one for iPhone, both in beta. Get them on <a href="index.html#get">Get it</a>. On first start the Android app asks where your diary should live (the iPhone beta asks for your server; the on-phone option comes with its next build):</p>
     <ul>
       <li><b>On this phone only.</b> No server and no account. The foods are built in, and the diary stays on the phone. Make a backup from Settings now and then, it is one file.</li>
       <li><b>Your own server.</b> Type its address and sign in. Every device that signs in sees the same diary, and openGym can link to it.</li>
@@ -313,7 +314,7 @@ Authorization: Bearer on_…</code></pre></div>
       </div>
       <div>
         <h2>Project</h2>
-        <ul><li><a href="about.html">About</a></li><li><a href="brand.html">Brand</a></li><li><a href="privacy.html">Privacy</a></li></ul>
+        <ul><li><a href="about.html">About</a></li><li><a href="brand.html">Brand</a></li><li><a href="privacy.html">Privacy</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition/blob/main/CONTRIBUTING.md">Contributing</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition/blob/main/SECURITY.md">Security</a></li><li><a href="https://github.com/DuarteSantos8/openNutrition/blob/main/NOTICE.md">Licences and notices</a></li></ul>
       </div>
       <div>
         <h2>Family</h2>

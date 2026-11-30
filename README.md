@@ -2,22 +2,40 @@
 
 <p>
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="assets/logo/opennutrition-wordmark-light.png">
-  <img src="assets/logo/opennutrition-wordmark-dark.png" width="360" alt="openNutrition">
+  <source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-light.png">
+  <img src="assets/readme/hero-dark.png" alt="openNutrition: eat like you train. Food, supplements and body weight on your phone or your own server" width="100%">
 </picture>
 </p>
 
-<p><b>Eat like you train.</b> An open-source tracker for food, supplements and body weight,<br>
-on your phone or on your own server. The sister app of <a href="https://github.com/DuarteSantos8/openGym">openGym</a>.</p>
-
-<a href="https://discord.gg/e62jY6fwVb"><img src="https://img.shields.io/badge/Discord-join-a3e635?logo=discord&logoColor=white&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Discord"></a>
+<a href="https://discord.gg/e62jY6fwVb"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Finvites%2Fe62jY6fwVb%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Discord&logo=discord&logoColor=white&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Discord"></a>
 <a href="https://github.com/DuarteSantos8/openNutrition/stargazers"><img src="https://img.shields.io/github/stars/DuarteSantos8/openNutrition?logo=github&logoColor=white&label=stars&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Stars"></a>
-<a href="https://opennutrition.ch/app/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fopennutrition.ch%2Fapp%2Fversion.json&query=%24.android.version&label=android&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Android version"></a>
+<a href="https://opennutrition.ch/#get"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fopennutrition.ch%2Fapp%2Fversion.json&query=%24.android.version&label=android&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Android version"></a>
+<a href="https://github.com/DuarteSantos8/openNutrition/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/DuarteSantos8/openNutrition/ci.yml?branch=main&label=tests&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-a3e635?style=flat-square&labelColor=0c0e12&color=a3e635" alt="AGPL-3.0"></a>
 
-[Website](https://opennutrition.ch) · [Get the app](https://opennutrition.ch/#get) · [Docs](https://opennutrition.ch/docs) · [FAQ](https://opennutrition.ch/faq)
+<a href="https://opennutrition.ch/#get"><img src="assets/readme/badge-android.svg" alt="Download the Android APK" height="40"></a>
+<a href="https://play.google.com/apps/testing/ch.duartesantos.opennutrition"><img src="assets/readme/badge-play.svg" alt="Join the beta on Google Play" height="40"></a>
+<a href="https://opennutrition.ch/#get"><img src="assets/readme/badge-testflight.svg" alt="iPhone beta on TestFlight" height="40"></a>
+<a href="docs/SELF_HOSTING.md"><img src="assets/readme/badge-selfhost.svg" alt="Self-host with Docker" height="40"></a>
+
+[Website](https://opennutrition.ch) · [Documentation](docs/README.md) · [FAQ](docs/FAQ.md) · [Discord](https://discord.gg/e62jY6fwVb)
+
+<a href="https://buymeacoffee.com/duartesantos"><img src="assets/readme/badge-coffee.svg" alt="Buy me a coffee" height="40"></a>
+<a href="https://ko-fi.com/opengym"><img src="assets/readme/badge-kofi.svg" alt="Support the project on Ko-fi" height="40"></a>
 
 </div>
+
+## Why openNutrition
+
+Food trackers tend to show ads, lock the barcode scanner behind a subscription and keep your diary on
+their servers. openNutrition does none of that. It runs on your phone or on your own server, every
+number shows how it was worked out, and nothing is sent anywhere you did not ask for.
+
+It is the kitchen side of [openGym](https://github.com/DuarteSantos8/openGym): same look, separate
+app, and the two can link up so the weekly check-in knows whether this cut is costing you your bench.
+
+> **Public beta since 5 December 2026.** In daily use and getting better every week. Things can still
+> move around between versions; your diary is kept safe across updates.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/today-light.png"><img src="docs/screenshots/today-dark.png" width="200" alt="Today: rings for energy, protein and carbs, the week, and what is left for the day"></picture>
@@ -32,25 +50,10 @@ on your phone or on your own server. The sister app of <a href="https://github.c
   <picture><source media="(prefers-color-scheme: light)" srcset="docs/screenshots/stats-light.png"><img src="docs/screenshots/stats-dark.png" width="200" alt="Stats: logged days, streak, average, weight change and a year of goals"></picture>
 </p>
 
-> **Public beta since 5 December 2026.** In daily use, getting better every week. Things can still move
-> around between versions; your diary is kept safe across updates. Not to be confused with an unrelated open
-> food dataset project with a similar name.
+## Features
 
-## Get it
 
-| | |
-|---|---|
-| **Android** | The APK from [opennutrition.ch](https://opennutrition.ch/#get). It updates itself from inside the app. |
-| **Google Play beta** | Join [the tester group](https://groups.google.com/g/opengym-testers), then [become a tester](https://play.google.com/apps/testing/ch.duartesantos.opennutrition). |
-| **iPhone** | The TestFlight beta, link on [opennutrition.ch](https://opennutrition.ch/#get). |
-| **Your own server** | Docker Compose, see [Quick start](#quick-start-docker). Every phone and browser can then sync to it. |
-
-The phone apps can run **on the phone only**: no server, no account, 13,600 foods built in. Or point them at
-your own server. Same app either way.
-
-## What it does
-
-### Why people switch to it
+### How it compares
 
 | | MyFitnessPal | Cronometer | MacroFactor | **openNutrition** |
 | --- | --- | --- | --- | --- |
@@ -196,7 +199,19 @@ read) and the two apps start talking about the same person:
 - PWA, system/dark/light theme with your own accent colour, **English, German, French, Italian, Spanish and Portuguese**, metric/imperial,
   kcal/kJ.
 
-## Quick start (Docker)
+
+## Get it
+
+| | |
+|---|---|
+| **Android** | The APK from [opennutrition.ch](https://opennutrition.ch/#get). It updates itself from inside the app, and it can run on the phone alone: no server, no account, 13,600 foods built in. |
+| **Google Play beta** | Join [the tester group](https://groups.google.com/g/opengym-testers), then [become a tester](https://play.google.com/apps/testing/ch.duartesantos.opennutrition). |
+| **iPhone** | The TestFlight beta, link on [opennutrition.ch](https://opennutrition.ch/#get). It connects to your own server; the on-phone mode comes with its next build. |
+| **Your own server** | Docker Compose, four commands. Every phone and browser then shares one diary. |
+
+More in [Phone apps](docs/MOBILE.md).
+
+## Quick start
 
 ```bash
 git clone https://github.com/DuarteSantos8/openNutrition.git && cd openNutrition
@@ -205,206 +220,54 @@ docker compose up -d          # PostgreSQL 17 + app on http://localhost:3000
 docker compose --profile tools run --rm tools npm run db:seed   # bundled USDA foods + supplement labels
 ```
 
-Open the app and create the first account; it becomes the admin (moderates contributed products and sets up
-AI photos).
+Open the app and create the first account; it becomes the admin. HTTPS, who gets in, more foods, updates
+and troubleshooting: [Self-hosting](docs/SELF_HOSTING.md). Every setting: [Configuration](docs/CONFIGURATION.md).
 
-### Who gets in
+## How it works
 
-You decide how the door works. Three ways:
-
-| Setup | Set | What happens |
-|---|---|---|
-| Open | nothing (the default) | Anyone who reaches the server can create an account. Fine at home, not on the internet. |
-| Invite only | `REGISTRATION_OPEN=false` | Everyone signs in. A new person needs an invite code from the admin: Settings, Account, Invites (or `npm run invite -- "Name"`). A code works once and runs out after 7 days. Use this when the server is reachable from the internet. |
-| No sign-in | `LOGIN_REQUIRED=false` | No sign-in screen at all. Whoever opens the app is the one user. Only for a server that nothing but you can reach (home network, VPN). |
-
-`LOGIN_REQUIRED=false` means exactly what it says: anyone who can reach the address reads and changes your
-data. Never combine it with a public URL. On a server that already has accounts, the first admin becomes
-"you". To go back to sign-in later, set a password in Settings, Account first, then remove the variable.
-
-Optional local AI: `docker compose --profile ai up -d`, pull a vision model (`gemma3:4b` runs on a plain CPU,
-about 1 to 3 minutes per photo), then pick it in Settings, AI meal photos. Details: [docs/ai-ollama.md](docs/ai-ollama.md).
-
-### More foods
-
-The seed is small on purpose (363 USDA Foundation foods, 14 supplement labels). For everyday use, download
-[USDA SR Legacy and FNDDS](https://fdc.nal.usda.gov/download-datasets) (JSON) and the
-[Swiss Food Composition Database](https://naehrwertdaten.ch) workbook into `imports/` and run:
-
-```bash
-docker compose --profile tools run --rm -v "$PWD/imports:/imports" tools sh -c '
-  npm run import:usda -- /imports/FoodData_Central_sr_legacy_food_json_2018-04.json &&
-  npm run import:usda -- /imports/surveyDownload.json &&
-  npm run import:swiss -- /imports/Schweizer_Nahrwertdatenbank.xlsx &&
-  npm run import:swiss-names -- /imports/fr.xlsx /imports/it.xlsx /imports/en.xlsx'
+```mermaid
+flowchart LR
+  subgraph phone["Your phone"]
+    app["openNutrition app"]
+    local[("on this phone only:<br>built-in server + PGlite")]
+  end
+  subgraph home["Your server (optional)"]
+    srv["openNutrition<br>Next.js"]
+    db[("PostgreSQL")]
+  end
+  app -->|"on this phone only"| local
+  app -->|"or: your server"| srv
+  web["Browser /<br>home-screen web app"] --> srv
+  srv --> db
+  srv -. "barcode lookups" .-> off["Open Food Facts"]
+  srv -. "optional: meal photos" .-> ai["Ollama or an AI provider"]
+  srv <-. "optional: pairing code" .-> gym["openGym"]
 ```
 
-That adds about 14,000 foods. Packaged products come from Open Food Facts live on the first scan, or import a
-filtered dump with `npm run import:off`. Licences and details: [docs/data-sources.md](docs/data-sources.md).
+- **One codebase.** The server is a Next.js app with a versioned JSON API under `/api/v1` on PostgreSQL. The
+  on-phone mode runs the same route handlers inside the app, on PGlite (Postgres as WebAssembly).
+- **Honest numbers.** Unknown stays unknown, a partial total shows as "≥ x", estimates are flagged, and every
+  entry keeps a snapshot of the food data it was logged with. How targets are worked out:
+  [docs/TARGETS.md](docs/TARGETS.md).
+- **openGym link.** Weigh-ins, goal weight, workouts and the plan come over; openGym only ever gets daily
+  totals, never a food name: [docs/integration-opengym.md](docs/integration-opengym.md).
 
-## Configuration
-
-Everything is in [`.env.example`](.env.example) with a comment per line. The ones you will touch:
-
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `DATABASE_URL` | `pglite:./data/pglite` | `postgres://…` in production; `pglite:` runs Postgres in-process for dev and tests |
-| `POSTGRES_PASSWORD` | (required with Compose) | Database password Compose uses |
-| `APP_URL` | `http://localhost:3000` | Public URL; `https://` makes cookies `Secure`; passkeys are bound to it |
-| `RP_ID` | host of `APP_URL` | Passkey domain. Set the shared parent domain (e.g. `example.org`) on openNutrition and openGym to use the same passkeys on both |
-| `PRIVACY_OPERATOR`, `PRIVACY_CONTACT`, `PRIVACY_BACKUP_RETENTION` | empty | Your name, contact and backup retention on the privacy page |
-| `REGISTRATION_OPEN` | `true` | New accounts allowed (the first one always is). `false` = only with an invite code from the admin |
-| `LOGIN_REQUIRED` | `true` | `false` = no sign-in, one local user. Only behind your own network or VPN, see [Who gets in](#who-gets-in) |
-| `REGISTER_LIMIT_PER_HOUR` | `5` | Sign-ups per IP and hour |
-| `TRUST_PROXY` | `false` | Behind a proxy or Cloudflare: read the client IP for rate limits |
-| `AUTO_MIGRATE` | `false` (`true` in the image) | Apply migrations on start |
-| `OFF_ENABLED`, `OFF_USER_AGENT` | `true`, placeholder | Open Food Facts lookups; put a real contact in the user agent |
-| `USDA_ENABLED`, `USDA_API_KEY` | `false` | Live USDA search (bulk import needs no key) |
-| `DSLD_ENABLED` | `true` | NIH supplement label search |
-| `AI_PROVIDER` | `none` | `ollama`, `anthropic` (Claude), `openai-compatible` or `mock`; the admin can also set it in the app |
-| `CLAUDE_CODE_BRIDGE_URL`, `CLAUDE_CODE_BRIDGE_SECRET` | none | Photos through Claude Code on this server with your own Claude plan, for your own account only: [docs/CLAUDE_CODE.md](docs/CLAUDE_CODE.md) |
-| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | none, `claude-opus-5-5` | Claude for meal photos and labels, with an API key from console.anthropic.com (billed per photo). A Claude.ai subscription cannot be used: Anthropic does not allow those in other apps |
-| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | `localhost:11434`, `gemma3:4b` | Local vision model |
-| `OPENGYM_URL` | guessed | openGym server offered when linking (else `gym.<your domain>`) |
-| `INTEGRATION_ORIGINS` | origin of `OPENGYM_URL` | browser origins (comma separated) allowed to read the summary and redeem a pairing code, e.g. the openGym web app; never `*` |
-| `UPLOAD_DIR`, `MAX_UPLOAD_MB` | `./uploads`, `10` | Kept meal photos (default retention: deleted right after analysis) |
-
-Push reminders (water, supplements) need HTTPS; the VAPID keys are created on first start and stored in the
-database.
-
-## Development
-
-Requirements: Node.js 20.9+ (22 recommended). PostgreSQL is optional for development: the default
-`DATABASE_URL=pglite:./data/pglite` runs Postgres in-process (WASM) and migrates automatically.
-
-```bash
-npm install
-cp .env.example .env
-npm run db:seed               # optional: bundled data
-npm run dev                   # http://localhost:3000
-```
-
-After pulling a new migration, restart the dev server (PGlite migrates on start). In a git worktree, give it a real
-`node_modules` (copy or install): `next build` (Turbopack) refuses a `node_modules` symlink that points outside
-the project.
-
-| Command | What it does |
-| --- | --- |
-| `npm run dev` / `build` | Next.js dev server, production build (`output: standalone`) |
-| `npm start` | run the production build like the Docker image does (`scripts/start.sh`: standalone server + static files; `next start` does not work with `output: standalone`) |
-| `npm run lint` / `typecheck` | ESLint (with the React Compiler rules), TypeScript |
-| `npm test` | unit + integration tests (Vitest, in-memory PGlite, no network) |
-| `npm run test:e2e` | Playwright end-to-end tests (needs `npm run build` first) |
-| `npm run db:generate` | create a migration after editing `src/db/schema.ts` |
-| `npm run db:migrate` | apply migrations (also done on start with `AUTO_MIGRATE=true`) |
-| `npm run db:seed` | import the bundled seed data (safe to rerun) |
-| `npm run demo -- <url>` | a demo account with three weeks of meals, weigh-ins and measurements, through the API |
-| `npm run import:usda -- <file>` | USDA FoodData Central JSON download |
-| `npm run import:off -- <file> --country=switzerland` | Open Food Facts JSONL export |
-| `npm run import:swiss -- <file.xlsx>` | Swiss Food Composition Database workbook |
-| `npm run import:dsld -- --query="creatine"` | NIH supplement labels |
-
-All importers upsert by `(source, source_id)` and record a row in `import_runs`; rerunning updates records
-instead of duplicating them.
-
-Project layout and rules: [docs/architecture.md](docs/architecture.md). The short version: one Next.js 16.4.3 app
-(App Router, `src/proxy.ts` instead of middleware) with the UI and a versioned JSON API under `/api/v1`,
-PostgreSQL through Drizzle, Zod on every input, thin route handlers over `src/modules/*` services that take
-`(db, user, input)`.
-
-## Testing
-
-- `npm test` runs 693 unit and integration tests: adaptive expenditure on simulated people, the check-in and
-  its strength card, the openGym training maths (lift estimates, trends, session cost, protein meals, usual training time),
-  imports from other apps (parsing, duplicates, undo), recipe links (with a private-network guard), the nutrient
-  report, training-day targets, search ranking on real catalogue names, six language packs, passkey sign-up and sign-in against a software
-  authenticator with real signatures (wrong origin, replayed challenge, last way in), nutrient scaling and unit conversion, totals with missing
-  values, recipes, barcode normalisation and provider failures (timeouts, outages, caching, concurrent scans),
-  AI response validation and the photo job, supplement compound/elemental maths, reminders, quiet hours and the
-  test notification, accent colours (contrast in both themes), text size and motion preferences, the Today order, the offline
-  outbox, weight trend, historical snapshots, authorisation and data isolation between users, the openGym
-  link, import idempotency, search ranking, CSV export, migrations on existing rows, translations, text contrast
-  of the light theme and every grey that carries words in both themes, the client's date around midnight, the page stack's history index and the edge swipe's decisions, and the iPhone app's side (server picker addresses, Apple Health
-  values, dose reminders, the native bridge).
-- `npm run test:e2e` runs 56 flows (one against a stand-in openGym server, `e2e/mock-opengym.mjs`) on a production build in mobile Chromium (with reduced motion, except the swipe-back spec): passkey sign-up and sign-in
-  through Chromium's virtual authenticator, register and sign in with a password, targets,
-  search and log, **scan a real EAN-13 barcode through a fake camera feed**, photograph a meal and confirm,
-  supplements, drinks, Foods, swipes with real touch events, logging while offline, totals and charts, the
-  tap-count budgets, your own portions, picking several foods, the check-in, imports, describe-your-meal,
-  the label scanner, the nutrient report, the fasting timer, coach links, the fixes from the October 2026 review,
-  320 px phones in English, German and French (nothing sideways, no value cut to "…"), a title, heading and
-  landmarks on every screen, a keyboard that stays inside an open sheet, and the edge swipe back with real touch
-  events (the page you came from shows underneath, a short swipe springs back, a long one lands at the old scroll position).
-  Open Food Facts and the AI are replaced by local mocks; no keys or external services are used. Set
-  `PW_CHROMIUM_PATH` to reuse an installed Chromium.
-
-## iPhone app
-
-`mobile/` is the iPhone app (Capacitor 8), in beta on TestFlight, made the way openGym's is. On the first start it asks for your server's address (checked against `/api/v1/health`), then opens
-your server in the app; offline it shows its own "server not answering" screen. Inside the app you get a
-**native barcode scanner**, **Apple Health** (the day's energy, macros and water written as dietary
-samples, behind a switch, nothing read), **supplement reminders as local notifications** and haptics; the same
-pages in a browser are unchanged. Passkeys are not available in the app (a web view only allows them for the
-app's own domains), so it signs in with your password.
-
-```bash
-cd mobile && npm ci && npm run build:mobile   # shell into www/, then cap sync ios (pod install runs on a Mac)
-```
-
-The `iOS` workflow (`.github/workflows/ios.yml`) compiles it on a macOS runner and leaves an unsigned IPA; signing
-(`mobile/scripts/finish-ipa.sh`, rcodesign on Linux), the upload and the one-time App Store Connect steps are in
-[docs/APP_STORES.md](docs/APP_STORES.md).
-
-## Android app
-
-The same app for Android: a signed APK from opennutrition.ch and a closed beta on Google Play. It does two things the iPhone app does not:
-
-- **Use on this phone only.** The first screen offers it next to the server address: no server, no account, no
-  internet needed. The app then runs its own server inside itself (the same route handlers, over PGlite, which is
-  Postgres as WebAssembly, kept in the app's storage) with 13,600 public-domain USDA foods built in. Barcodes are
-  still looked up at Open Food Facts when there is a connection. Settings, Your data has **Save a backup** and
-  **Restore a backup** (one file with everything), because with no server there is no other copy. How it is put
-  together: [local/README.md](local/README.md).
-- **Updates from inside the app.** The app asks `https://opennutrition.ch/app/version.json` twice a day, shows a
-  notification and a card when a newer build is out, and Settings, Updates downloads and installs it over the
-  old one (same signing key, so data stays). The download is checked against the SHA-256 in that file and has to
-  be this very app in a newer build.
-
-Photo analysis works in both modes; on the phone alone the person puts in their own Claude or other API key.
-
-```bash
-node scripts/local/build.mjs                       # the on-phone app into .local-out/ (worker, catalogue, screens)
-mobile/scripts/build-android-release.sh out/       # the signed APK (builds the line above if it is missing)
-node mobile/scripts/publish-android.mjs out/openNutrition-x.y.z.apk notes.json   # website/app/ for the updater
-```
-
-## Deployment
-
-The Docker image runs the Next.js standalone server as a non-root user, applies migrations on start and has a
-health check (`/api/v1/health`). Put it behind a TLS reverse proxy (camera access and push need HTTPS) and set
-`APP_URL=https://…` and `TRUST_PROXY=true`. On the open internet also set `REGISTRATION_OPEN=false` and hand out
-invite codes, and leave `LOGIN_REQUIRED` alone. Uploaded meal photos (only if users choose to keep them) live in the
-`/data` volume. Backups: [docs/backup-restore.md](docs/backup-restore.md).
-
-Before opening it to other people: set `PRIVACY_OPERATOR` and `PRIVACY_CONTACT` so the privacy notice says
-who runs the server.
+More: [Architecture](docs/architecture.md).
 
 ## Documentation
 
-The website has the guide for people using the app: [opennutrition.ch/docs](https://opennutrition.ch/docs) and the
-[FAQ](https://opennutrition.ch/faq). In this repository:
+The [documentation index](docs/README.md) sorts every guide by who it is for. The most used ones:
 
 | I want to | Read |
 |---|---|
-| Understand how it is built | [Architecture](docs/architecture.md): modules, data model, calculation rules, security |
-| Know where the food data comes from | [Data sources and licensing](docs/data-sources.md) |
-| Turn on meal photos with my own model | [AI setup with Ollama](docs/ai-ollama.md) |
-| Link openGym | [openGym integration](docs/integration-opengym.md) |
-| Keep my data safe | [Backup and restore](docs/backup-restore.md) |
-| Know what it can't do yet | [Known limitations](docs/limitations.md) |
-| Build the phone apps | [App stores](docs/APP_STORES.md), [the on-phone app](local/README.md) |
-| Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Report a security problem | [SECURITY.md](SECURITY.md) |
+| Get a quick answer | [FAQ](docs/FAQ.md) |
+| Use the Android or iPhone app | [Phone apps](docs/MOBILE.md) |
+| Set up my own server | [Self-hosting](docs/SELF_HOSTING.md) |
+| Know where a number comes from | [How your targets are worked out](docs/TARGETS.md) |
+| Bring more foods in | [Food data](docs/data-sources.md) |
+| Back up my data | [Backup and restore](docs/backup-restore.md) |
+| Contribute code | [Contributing](CONTRIBUTING.md), [Development](docs/DEVELOPMENT.md) |
+| Report a security problem | [Security](SECURITY.md) |
 
 ## Community
 
@@ -412,11 +275,32 @@ The website has the guide for people using the app: [opennutrition.ch/docs](http
   #announcements, and it is the fastest place for a quick question.
 - **[Issues](https://github.com/DuarteSantos8/openNutrition/issues)** for bugs you can reproduce and for ideas.
 - **[Pull requests](https://github.com/DuarteSantos8/openNutrition/pulls)** are welcome. Read
-  [CONTRIBUTING.md](CONTRIBUTING.md) first; for anything big, open an issue so we can agree on it before you build.
+  [CONTRIBUTING.md](CONTRIBUTING.md) first; for anything big, open an issue first so we can agree on the approach.
+- Everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## How openNutrition is built
+
+openNutrition is made by one person, [Duarte Santos](https://github.com/DuarteSantos8), and developed with
+[Claude Code](https://claude.com/claude-code), Anthropic's coding agent. A large share of the code, tests and
+documentation is drafted in Claude Code sessions.
+
+- **A person decides and ships.** What goes in and every release are the maintainer's call, tested on real
+  phones first.
+- **Tests hold the logic in place.** The maths behind targets, totals and supplements is covered by unit and
+  end-to-end tests that run on every pull request.
+- **The app itself does not need an AI.** Nothing in a default install calls an AI service. Meal photo
+  analysis is opt-in and talks only to the provider you set up.
+
+## Support
+
+openNutrition is free and stays free: AGPL, no paid tier. If it replaced a paid tracker for you and you would
+like to chip in, there is [Buy Me a Coffee](https://buymeacoffee.com/duartesantos),
+[Ko-fi](https://ko-fi.com/opengym) and [GitHub Sponsors](https://github.com/sponsors/DuarteSantos8). A star, a
+bug report or a pull request helps just as much.
 
 ## Licence
 
-Code: AGPL-3.0-or-later. Data keeps its own licences (Open Food Facts: ODbL, images CC BY-SA; USDA: CC0;
-Swiss Food Composition Database: free with attribution; NIH DSLD: public domain). Attribution is stored on every
-record and shown in the app (About and data sources).
-The logo and brand kit are on the [brand page](https://opennutrition.ch/brand).
+**The code** is licensed under the [GNU AGPL v3.0 or later](LICENSE). You can self-host, use, change and share
+it; if you run a changed version as a network service, you have to offer that version's source under the same
+licence. The app store permission, the food data licences and the name and logo are in [NOTICE.md](NOTICE.md).
+Privacy: [PRIVACY.md](PRIVACY.md) and [opennutrition.ch/privacy](https://opennutrition.ch/privacy).

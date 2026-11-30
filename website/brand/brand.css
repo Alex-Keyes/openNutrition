@@ -94,3 +94,4 @@
   .bg-stage img { width: 88%; }
 }
 @media (prefers-reduced-motion: reduce) { .bg-sw, .bg-copied { transition: none; } }
+@media (max-width: 640px) { .prose .table-wrap .bg-measure { min-width: 0; } .bg-measure td:first-child { width: auto; } }
