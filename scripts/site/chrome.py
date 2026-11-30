@@ -135,7 +135,7 @@ try {{ if (!sessionStorage.getItem('on-intro')) {{ sessionStorage.setItem('on-in
 <!-- Umami page counter for opennutrition.ch (self-hosted, no cookies). -->
 <script defer src="https://stats.duarte-santos.ch/script.js" data-website-id="5e9f60db-3eb2-4372-bd34-39c3d4955b8b" data-domains="opennutrition.ch"></script>
 </head>
-<body class="topnav">
+<body class="topnav{" ref-page" if meta.get("layout") == "ref" else ""}">
 <a class="skip" href="#main">Skip to content</a>
 {SPRITE}
 {nav()}
