@@ -6,7 +6,7 @@
 
   // 1. Theme. The system decides; the button overrides and the choice is kept in this browser.
   //    ?theme=light or ?theme=dark forces one for a single view (used for screenshots).
-  const store = { get: () => { try { return localStorage.getItem('theme') } catch (e) { return null } }, set: v => { try { localStorage.setItem('theme', v) } catch (e) {} } }
+  const store = { get: () => { try { return localStorage.getItem('theme') } catch { return null } }, set: v => { try { localStorage.setItem('theme', v) } catch {} } }
   const forced = new URLSearchParams(location.search).get('theme')
   const saved = forced === 'light' || forced === 'dark' ? forced : store.get()
   if (saved === 'light' || saved === 'dark') root.dataset.theme = saved
@@ -38,10 +38,10 @@
     b.addEventListener('click', async () => {
       const text = pre.innerText.replace(/\n$/, '')
       let ok = false
-      try { await navigator.clipboard.writeText(text); ok = true } catch (e) {
+      try { await navigator.clipboard.writeText(text); ok = true } catch {
         const r = document.createRange(); r.selectNodeContents(pre)
         const s = getSelection(); s.removeAllRanges(); s.addRange(r)
-        try { ok = document.execCommand('copy') } catch (e2) {}
+        try { ok = document.execCommand('copy') } catch {}
       }
       b.textContent = ok ? 'Copied' : 'Select and copy'; b.classList.toggle('done', ok)
       setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done') }, 1600)

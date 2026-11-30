@@ -13,7 +13,7 @@ const page = (t) => {
     ? { bg: '#0c0e12', ink: '#f5f5f7', ink2: '#a1a1a6', lime: '#a3e635', limeInk: '#a3e635', tile: '#000', frame: '#1c1e22', edge: 'rgba(255,255,255,.14)', pill: 'rgba(255,255,255,.22)', screen: '#000' }
     : { bg: '#f5f5f7', ink: '#12151b', ink2: '#55585f', lime: '#a3e635', limeInk: '#4d7c0f', tile: '#000', frame: '#1c1e22', edge: 'rgba(0,0,0,.12)', pill: 'rgba(0,0,0,.2)', screen: '#f2f1f6' }
   const shot = (n) => `data:image/webp;base64,${b64(`website/img/${n}-${t}.webp`)}`
-  const phone = (n, cls) => `<div class="phone ${cls}"><div class="scr"><div class="sb"><span>9:41</span><i class="island"></i><span class="ic"><b></b><b></b><b></b><b></b></span></div><img src="${shot(n)}"></div></div>`
+  const phone = (n, cls) => `<div class="phone ${cls}"><div class="scr"><div class="sb"><span>9:41</span><i class="island"></i><span class="st"><span class="ic"><b></b><b></b><b></b><b></b></span><svg class="wifi" viewBox="0 0 24 18"><path d="M12 17.5l3.2-3.6a4.6 4.6 0 0 0-6.4 0z M5.6 10.6l2 2.1a6.4 6.4 0 0 1 8.8 0l2-2.1a9.4 9.4 0 0 0-12.8 0z M1.4 6.2l2 2.1a12.3 12.3 0 0 1 17.2 0l2-2.1a15.3 15.3 0 0 0-21.2 0z" fill="currentColor"/></svg><span class="bat"><i></i></span></span></div><img src="${shot(n)}"></div></div>`
   return `<!doctype html><html><head><style>
   @font-face{font-family:I;font-weight:400;src:url(data:font/woff2;base64,${inter(400)})}
   @font-face{font-family:I;font-weight:600;src:url(data:font/woff2;base64,${inter(600)})}
@@ -34,8 +34,8 @@ const page = (t) => {
   .phone{position:absolute;width:420px;height:880px;border-radius:66px;background:${c.frame};padding:14px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
   .scr{width:100%;height:100%;border-radius:54px;overflow:hidden;background:${c.screen};position:relative}
   .sb{height:62px;display:flex;align-items:center;justify-content:space-between;padding:6px 38px 0 46px;font-weight:600;font-size:22px;color:${dark ? '#fff' : '#000'};background:${dark ? '#000' : c.screen}}
-  .island{width:122px;height:36px;border-radius:20px;background:#000;box-shadow:${dark ? 'inset 0 0 0 2px rgba(255,255,255,.16), 0 0 0 1px rgba(255,255,255,.06)' : 'none'}}
-  .ic{display:flex;gap:3px;align-items:flex-end}.ic b{width:5px;background:currentColor;border-radius:1px}
+  .island{width:122px;height:36px;border-radius:20px;background:#000;box-shadow:${dark ? 'inset 0 0 0 1.5px rgba(255,255,255,.07)' : 'none'}}
+  .st{display:flex;align-items:center;gap:7px}.wifi{width:24px;height:18px}.bat{width:30px;height:15px;border-radius:4.5px;box-shadow:inset 0 0 0 1.6px currentColor;opacity:.95;padding:2.5px;position:relative}.bat i{display:block;height:100%;width:82%;border-radius:2px;background:currentColor}.bat::after{content:"";position:absolute;right:-4px;top:5px;width:2.5px;height:5px;border-radius:0 2px 2px 0;background:currentColor;opacity:.5}.ic{display:flex;gap:3px;align-items:flex-end}.ic b{width:5px;background:currentColor;border-radius:1px}
   .ic b:nth-child(1){height:7px}.ic b:nth-child(2){height:10px}.ic b:nth-child(3){height:13px}.ic b:nth-child(4){height:16px}
   .scr img{width:100%;display:block}
   .p1{left:1000px;top:230px;transform:rotate(-4deg)}

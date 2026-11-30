@@ -68,6 +68,25 @@ That adds about 14,000 foods. Packaged products come from Open Food Facts live o
 filtered dump with `npm run import:off`. Licences and details: [docs/data-sources.md](data-sources.md).
 
 
+## Prebuilt images
+
+Every release is also on GitHub Packages, for amd64 and arm64 (a Raspberry Pi 4 or 5 works):
+`ghcr.io/duartesantos8/opennutrition` (the app) and `ghcr.io/duartesantos8/opennutrition-tools` (seeding and
+imports). To use them instead of building, put this next to `docker-compose.yml` as
+`docker-compose.override.yml`:
+
+```yaml
+services:
+  app:
+    image: ghcr.io/duartesantos8/opennutrition:latest
+    pull_policy: always
+  tools:
+    image: ghcr.io/duartesantos8/opennutrition-tools:latest
+    pull_policy: always
+```
+
+Pin a version (`:0.3.0`) instead of `latest` if you want to decide when to update.
+
 ## Put it behind HTTPS
 
 Any TLS reverse proxy works. With [Caddy](https://caddyserver.com), which fetches the certificate by itself:

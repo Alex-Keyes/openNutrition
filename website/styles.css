@@ -324,7 +324,7 @@ pre .c { color: var(--fg-3); }
 .device::after {
   content: ""; position: absolute; left: 50%; top: calc(var(--w) * .048);
   width: calc(var(--w) * .3); height: calc(var(--w) * .088); transform: translateX(-50%);
-  border-radius: 999px; background: #000; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .14);
+  border-radius: 999px; background: #000; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06);
 }
 .device img { border-radius: 0 0 calc(var(--w) * .125) calc(var(--w) * .125); }
 
