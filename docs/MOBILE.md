@@ -1,7 +1,7 @@
 # Phone apps
 
 openNutrition has an app for Android and one for iPhone, both in beta. Get them on
-[opennutrition.ch](https://opennutrition.ch/#get).
+[opennutrition.ch](https://opennutrition.ch/#download).
 
 ## Where your diary lives
 
@@ -25,7 +25,7 @@ You can switch later in Settings.
 
 | Way | Updates |
 |---|---|
-| The APK from [opennutrition.ch](https://opennutrition.ch/#get) | From inside the app: a notification and a card when a new build is out, Settings, Updates installs it. The download is checked against its SHA-256. |
+| The APK from [opennutrition.ch](https://opennutrition.ch/#download) | From inside the app: a notification and a card when a new build is out, Settings, Updates installs it. The download is checked against its SHA-256. |
 | The Google Play beta: join [the tester group](https://groups.google.com/g/opengym-testers), then [become a tester](https://play.google.com/apps/testing/ch.duartesantos.opennutrition) | Through Google Play. |
 
 Health Connect: switch it on in Settings and each day's energy, macros and water are written to Health
@@ -33,7 +33,7 @@ Connect. Nothing is read back.
 
 ## iPhone
 
-The beta runs through Apple's TestFlight app; the invite link is on [opennutrition.ch](https://opennutrition.ch/#get).
+The beta runs through Apple's TestFlight app; the invite link is on [opennutrition.ch](https://opennutrition.ch/#download).
 The current beta connects to your own server. Apple Health works like Health Connect: written, never read.
 
 ## Any other device

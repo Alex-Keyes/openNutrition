@@ -9,13 +9,13 @@
 
 <a href="https://discord.gg/e62jY6fwVb"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Finvites%2Fe62jY6fwVb%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Discord&logo=discord&logoColor=white&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Discord"></a>
 <a href="https://github.com/DuarteSantos8/openNutrition/stargazers"><img src="https://img.shields.io/github/stars/DuarteSantos8/openNutrition?logo=github&logoColor=white&label=stars&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Stars"></a>
-<a href="https://opennutrition.ch/#get"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fopennutrition.ch%2Fapp%2Fversion.json&query=%24.android.version&label=android&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Android version"></a>
+<a href="https://opennutrition.ch/#download"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fopennutrition.ch%2Fapp%2Fversion.json&query=%24.android.version&label=android&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Android version"></a>
 <a href="https://github.com/DuarteSantos8/openNutrition/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/DuarteSantos8/openNutrition/ci.yml?branch=main&label=tests&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-a3e635?style=flat-square&labelColor=0c0e12&color=a3e635" alt="AGPL-3.0"></a>
 
-<a href="https://opennutrition.ch/#get"><img src="assets/readme/badge-android.svg" alt="Download the Android APK" height="40"></a>
+<a href="https://opennutrition.ch/#download"><img src="assets/readme/badge-android.svg" alt="Download the Android APK" height="40"></a>
 <a href="https://play.google.com/apps/testing/ch.duartesantos.opennutrition"><img src="assets/readme/badge-play.svg" alt="Join the beta on Google Play" height="40"></a>
-<a href="https://opennutrition.ch/#get"><img src="assets/readme/badge-testflight.svg" alt="iPhone beta on TestFlight" height="40"></a>
+<a href="https://opennutrition.ch/#download"><img src="assets/readme/badge-testflight.svg" alt="iPhone beta on TestFlight" height="40"></a>
 <a href="docs/SELF_HOSTING.md"><img src="assets/readme/badge-selfhost.svg" alt="Self-host with Docker" height="40"></a>
 
 [Website](https://opennutrition.ch) · [Documentation](docs/README.md) · [FAQ](docs/FAQ.md) · [Discord](https://discord.gg/e62jY6fwVb)
@@ -204,9 +204,9 @@ read) and the two apps start talking about the same person:
 
 | | |
 |---|---|
-| **Android** | The APK from [opennutrition.ch](https://opennutrition.ch/#get). It updates itself from inside the app, and it can run on the phone alone: no server, no account, 13,600 foods built in. |
+| **Android** | The APK from the [latest release](https://github.com/DuarteSantos8/openNutrition/releases/latest) or [opennutrition.ch](https://opennutrition.ch/#download). It updates itself from inside the app, and it can run on the phone alone: no server, no account, 13,600 foods built in. |
 | **Google Play beta** | Join [the tester group](https://groups.google.com/g/opengym-testers), then [become a tester](https://play.google.com/apps/testing/ch.duartesantos.opennutrition). |
-| **iPhone** | The TestFlight beta, link on [opennutrition.ch](https://opennutrition.ch/#get). It connects to your own server; the on-phone mode comes with its next build. |
+| **iPhone** | The TestFlight beta, link on [opennutrition.ch](https://opennutrition.ch/#download). It connects to your own server; the on-phone mode comes with its next build. |
 | **Your own server** | Docker Compose, four commands. Every phone and browser then shares one diary. |
 
 More in [Phone apps](docs/MOBILE.md).

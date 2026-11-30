@@ -23,11 +23,11 @@ Beta means things can still move around between versions. Your diary is kept saf
 
 ### Can I try it now?
 
-Yes. Install the Android app from [Get it](https://opennutrition.ch/#get) and pick "Use on this phone only" when it asks. No account, no server, the foods are built in. You can switch to your own server later. The iPhone beta connects to a server for now; the on-phone option comes with its next build.
+Yes. Install the Android app from [Get it](https://opennutrition.ch/#download) and pick "Use on this phone only" when it asks. No account, no server, the foods are built in. You can switch to your own server later. The iPhone beta connects to a server for now; the on-phone option comes with its next build.
 
 ### Is there an iPhone or Android app?
 
-Both, in beta. On Android, download the APK from [Get it](https://opennutrition.ch/#get) or join the Google Play beta. On iPhone, join the beta through Apple's TestFlight app; the link is on [Get it](https://opennutrition.ch/#get) too.
+Both, in beta. On Android, download the APK from [Get it](https://opennutrition.ch/#download) or join the Google Play beta. On iPhone, join the beta through Apple's TestFlight app; the link is on [Get it](https://opennutrition.ch/#download) too.
 
 On any other device the web app installs to the home screen from the browser. [How to install it](https://opennutrition.ch/docs#phone)
 
