@@ -1,4 +1,5 @@
-// Apple Health in the iPhone app, write only, behind a switch on this phone (Settings → iPhone app).
+// Apple Health in the iPhone app and Health Connect in the Android app (the same plugin, OnHealth,
+// with the same methods on both phones), write only, behind a switch on this phone (Settings → App).
 // What a diary day adds up to goes to Apple Health as one sample per value for that day
 // (OnHealthPlugin.swift); writing a day again replaces it, so an edited or emptied day stays right.
 // Only days up to today: a planned day is not eaten yet.
@@ -62,9 +63,17 @@ function store(): Storage | null {
 export const appleHealthAvailable = () => hasPlugin('OnHealth')
 export const appleHealthEnabled = () => appleHealthAvailable() && store()?.getItem(ENABLED_KEY) === '1'
 
+/** Health Connect (Android) rather than Apple Health (iPhone): only the words differ. */
+export const isHealthConnect = () => typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
+
 /** Turns it on: the Health dialog first. Resolves 'on', or why not. */
-export async function enableAppleHealth(): Promise<'on' | 'denied' | 'unavailable'> {
+export async function enableAppleHealth(): Promise<'on' | 'denied' | 'unavailable' | 'install'> {
   const s = await callNative<{ status: string }>('OnHealth', 'status')
+  // Android 13 and lower without (an up to date) Health Connect app: its store page
+  if (s.status === 'missing' || s.status === 'update') {
+    await callNative('OnHealth', 'openSettings').catch(() => {})
+    return 'install'
+  }
   if (s.status !== 'available') return 'unavailable'
   const r = await callNative<{ granted: boolean }>('OnHealth', 'requestPermissions')
   if (!r.granted) return 'denied'

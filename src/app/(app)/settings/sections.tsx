@@ -681,8 +681,9 @@ function AiSetup({ onSaved }: { onSaved: () => void }) {
   if (!r.data) return <div className="sect-b skeleton" style={{ height: 160 }} />
   return (
     <>
+      {IS_LOCAL && <p className="callout">{t('ai.localKey')}</p>}
       <AiSetupForm key={JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />
-      {/* not in the on-phone app: there is no server to run Claude Code on */}
+      {/* not in the on-phone app: there is no server to run Claude Code on (said so above the form) */}
       {!IS_LOCAL && <ClaudeCodeSetup key={'cc' + JSON.stringify(r.data)} cur={r.data} onSaved={() => { r.reload(); onSaved() }} t={t} />}
     </>
   )

@@ -35,8 +35,19 @@ jobs:
           cache: npm
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
-      # The shell into www/, copied into ios/App/App/public; cap sync runs pod install.
+      # The on-phone app ("Use on this phone only", local/README.md) is built on the release machine
+      # (its catalogue database comes from there) and waits as the asset of the private pre-release
+      # `on-phone-app`; local-commit.txt says which commit it was built from.
+      - name: Fetch the on-phone app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download on-phone-app --repo "$GITHUB_REPOSITORY" --pattern local-out.tar.gz --dir "$RUNNER_TEMP"
+          mkdir -p ../.local-out && tar -xzf "$RUNNER_TEMP/local-out.tar.gz" -C ../.local-out
+          echo "on-phone app from $(cat ../.local-out/local-commit.txt)" >> "$GITHUB_STEP_SUMMARY"
+      # The shell and the on-phone app into www/, copied into ios/App/App/public; cap sync runs pod install.
       - run: npm run build:mobile
+      - run: test -f ios/App/App/public/app-index.html && test -f ios/App/App/public/local/w/worker.js
 
       - name: Build for the simulator
         working-directory: mobile/ios/App
@@ -79,6 +90,24 @@ jobs:
           if grep -q "not implemented on ios" build/console.log; then echo "::error::a plugin the page uses is missing on iOS"; exit 1; fi
           [ -n "$reached" ] || { echo "::error::the shell never reached the OnServer plugin"; exit 1; }
           echo "simulator: the shell reached OnServer on launch $reached" >> "$GITHUB_STEP_SUMMARY"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      # "Use on this phone only": the same app with `local` saved as its server (what the picker's
+      # button saves). It must open the bundled app and start its database (worker, PGlite in
+      # IndexedDB, the catalogue from seed.bundle) with no server anywhere.
+      - name: On the phone alone, in the simulator
+        working-directory: mobile/ios/App
+        run: |
+          xcrun simctl terminate "$UDID" ch.duartesantos.opennutrition 2>/dev/null || true
+          xcrun simctl spawn "$UDID" defaults write ch.duartesantos.opennutrition openNutrition.serverURL local
+          xcrun simctl launch --console-pty "$UDID" ch.duartesantos.opennutrition > build/local-console.log 2>&1 &
+          LPID=$!
+          sleep 30; xcrun simctl io "$UDID" screenshot build/local-30s.png || true
+          sleep 60; xcrun simctl io "$UDID" screenshot build/local-90s.png || true
+          sleep 60; xcrun simctl io "$UDID" screenshot build/local-150s.png || true
+          kill "$LPID" 2>/dev/null || true
+          grep -v "^\s*$" build/local-console.log | grep -v "^\s*$" | tail -150
+          if grep -q "not implemented on ios" build/local-console.log; then echo "::error::a plugin the on-phone app uses is missing on iOS"; exit 1; fi
           xcrun simctl shutdown "$UDID" || true
 
       # The App Store build without its signature, for the release machine to sign
@@ -95,7 +124,8 @@ jobs:
             | tee build/archive.log | grep -E "error:|BUILD|ARCHIVE" || true
           test -d build/App.xcarchive/Products/Applications/App.app
           mkdir -p build/Payload && cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
-          cd build && echo "$GITHUB_SHA" > ci-commit.txt && zip -qry App-unsigned.ipa Payload ci-commit.txt
+          cp ../../../.local-out/local-commit.txt build/local-commit.txt
+          cd build && echo "$GITHUB_SHA" > ci-commit.txt && zip -qry App-unsigned.ipa Payload ci-commit.txt local-commit.txt
           ls -la App-unsigned.ipa
 
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -107,6 +137,8 @@ jobs:
             mobile/ios/App/build/archive.log
             mobile/ios/App/build/console.log
             mobile/ios/App/build/first-screen.png
+            mobile/ios/App/build/local-console.log
+            mobile/ios/App/build/local-*.png
           retention-days: 7
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: github.event_name != 'pull_request'

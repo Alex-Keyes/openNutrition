@@ -12,6 +12,7 @@ import { makeFormat, setDayStart, type Fmt } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import { browserLocale } from '@/i18n/locales'
 import { applyAccent } from '@/lib/accent'
+import { hideBoot } from '@/lib/client/boot'
 
 interface AppCtx {
   user: User
@@ -90,6 +91,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return { user, setUser, t: translator(user.locale), fmt: makeFormat({ locale: user.locale, energyUnit: user.energyUnit, unitSystem: user.unitSystem }) }
   }, [user, setUser])
 
+  // the boot screen goes once there is something to show: the app, or why it could not load
+  useEffect(() => {
+    if (value || failed) hideBoot()
+  }, [value, failed])
+
   if (!value) {
     if (failed) {
       const t = translator(browserLocale())
@@ -105,7 +111,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       )
     }
     return (
-      <div className="app" aria-busy="true">
+      <div className="app" aria-busy="true" data-boot-wait>
         <div className="skeleton" style={{ height: 40, width: '50%', margin: '24px 0' }} />
         <div className="skeleton" style={{ height: 180, marginBottom: 12 }} />
         <div className="skeleton" style={{ height: 120 }} />

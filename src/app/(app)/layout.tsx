@@ -12,11 +12,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <AppProvider>
       <Suspense>
-        <OnboardGate />
         <OfflineBanner />
-        <PullRefresh />
-        <PageStack>{children}</PageStack>
-        <TabBar />
+        <OnboardGate>
+          <PullRefresh />
+          <PageStack>{children}</PageStack>
+          <TabBar />
+        </OnboardGate>
         <Toaster />
         <DocTitle />
       </Suspense>

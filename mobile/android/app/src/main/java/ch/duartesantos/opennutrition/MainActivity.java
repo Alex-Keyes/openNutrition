@@ -12,7 +12,7 @@ import com.getcapacitor.BridgeActivity;
  * with the native plugins reachable through window.Capacitor (src/lib/client/native.ts on the
  * server side), as in the iPhone app (ios/App/App/MainViewController.swift).
  *
- * Capacitor only loads the plugins that come from npm packages by itself; the two that live in
+ * Capacitor only loads the plugins that come from npm packages by itself; the ones that live in
  * the app are registered here.
  */
 public class MainActivity extends BridgeActivity {
@@ -23,8 +23,10 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(OnServerPlugin.class);
         registerPlugin(OnScanPlugin.class);
-        registerPlugin(OnUpdatePlugin.class);
         registerPlugin(OnFilesPlugin.class);
+        registerPlugin(OnHealthPlugin.class);
+        // the sideloaded APK adds its updater, the Play build nothing (src/<channel>/…/Channel.java)
+        Channel.registerPlugins(this);
         super.onCreate(savedInstanceState);
         if (bridge == null) return;
 
@@ -36,8 +38,7 @@ public class MainActivity extends BridgeActivity {
 
         bridge.setWebViewClient(new OnWebViewClient(bridge));
 
-        // a look at the project site twice a day: one notification when a newer build is out
-        Updates.schedule(this);
+        Channel.started(this);
 
         // Back (the button or the gesture) goes back in the web view's history, and leaves the app
         // where there is nothing to go back to. The offline screen sits on top of the page that
@@ -60,8 +61,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
-        // the page asks OnUpdate.opened() whether it was the update notification
+        // the page asks OnUpdate.opened() whether it was the update notification (sideloaded APK)
         setIntent(intent);
+        Channel.handle(this, intent);
     }
 
     RemoteBridge remoteBridge() {

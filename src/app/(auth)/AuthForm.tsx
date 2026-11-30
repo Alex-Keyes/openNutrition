@@ -9,6 +9,8 @@ import { Mark } from '@/components/Logo'
 import { Field } from '@/components/ui'
 import Icon from '@/components/Icon'
 import { browserLocale } from '@/i18n/locales'
+import { openServerPicker, useHasPlugin } from '@/lib/client/native'
+import { IS_LOCAL } from '@/lib/client/local'
 
 export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
   const locale = useSyncExternalStore(
@@ -31,6 +33,13 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
     () => true,
   )
   const [withPassword, setWithPassword] = useState(false)
+  // in the phone app: which server this sign-in goes to, and a way out before typing a password
+  const inApp = useHasPlugin('OnServer') && !IS_LOCAL
+  const host = useSyncExternalStore(
+    () => () => {},
+    () => window.location.host,
+    () => '',
+  )
   // what this server lets a stranger do: sign up freely, with an invite code, or not at all
   const server = useApi<{ login: boolean; registration: 'open' | 'invite' | 'closed'; first: boolean }>('/api/v1/auth/config')
   const [invite, setInvite] = useState(() => params.get('invite') ?? '')
@@ -92,6 +101,17 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
         <Mark size={64} />
         <h1 className="mt-4 text-[1.75rem] font-bold tracking-tight">{mode === 'login' ? t('auth.welcome') : t('auth.create')}</h1>
         <p className="muted mt-1 text-[0.9375rem]">{t('app.tagline')}</p>
+        {inApp && host && (
+          <div className="small mt-3 flex flex-col items-center gap-1">
+            <p className="flex items-center gap-2">
+              <span aria-hidden style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--acc)', flex: 'none' }} />
+              <span className="muted">{t('auth.connectedTo', { host })}</span>
+            </p>
+            <button type="button" className="text-acc-ink hit" onClick={() => void openServerPicker()}>
+              {t('iphone.changeServer')}
+            </button>
+          </div>
+        )}
       </div>
       {mode === 'login' && canPasskey && (
         <>

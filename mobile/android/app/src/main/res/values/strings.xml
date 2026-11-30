@@ -7,4 +7,6 @@
     <string name="update_channel">App updates</string>
     <string name="update_title">openNutrition %1$s is out</string>
     <string name="update_text">Tap to update. Your data stays.</string>
+    <string name="update_ready_text">Ready. Tap to install, your data stays.</string>
+    <string name="update_install">Install</string>
 </resources>

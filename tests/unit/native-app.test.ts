@@ -130,11 +130,30 @@ describe('dose reminders on the phone', () => {
   it('replaces only its own notifications', async () => {
     const app = fakeApp(['LocalNotifications'], (c) => (c.method === 'getPending' ? { notifications: [{ id: 7 }, { id: REMINDER_ID_BASE + 480 }] } : {}))
     await syncNativeReminders([item('Creatine', ['08:00'])], 'Supplements', true)
-    expect(app.calls.map((c) => c.method)).toEqual(['getPending', 'cancel', 'schedule'])
+    expect(app.calls.map((c) => c.method)).toEqual(['getPending', 'cancel', 'checkExactNotificationSetting', 'schedule'])
     expect(app.calls[1].options).toEqual({ notifications: [{ id: REMINDER_ID_BASE + 480 }] })
     app.calls.length = 0
     await syncNativeReminders([item('Creatine', ['08:00'])], 'Supplements', false)
     expect(app.calls.map((c) => c.method)).toEqual(['getPending', 'cancel'])
+  })
+})
+
+describe('exact alarms (Android)', () => {
+  const exactFlags = async (answer: unknown) => {
+    const app = fakeApp(['LocalNotifications'], (c) => (c.method === 'checkExactNotificationSetting' ? answer : {}))
+    await syncNativeReminders([item('Creatine', ['08:00', '20:00'])], 'Supplements', true)
+    const sched = app.calls.find((c) => c.method === 'schedule')?.options as { notifications: { isExactNotification?: boolean }[] }
+    return sched.notifications.map((n) => n.isExactNotification)
+  }
+
+  it('asks for nothing exact when the phone does not allow it (the Play build, Android 13+)', async () => {
+    expect(await exactFlags({ exact_alarm: 'denied' })).toEqual([false, false])
+    expect(await exactFlags({ exact_alarm: 'prompt' })).toEqual([false, false])
+  })
+
+  it('stays exact where it is allowed, and on iOS, which has no such setting', async () => {
+    expect(await exactFlags({ exact_alarm: 'granted' })).toEqual([undefined, undefined])
+    expect(await exactFlags({})).toEqual([undefined, undefined])
   })
 })
 

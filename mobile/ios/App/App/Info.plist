@@ -66,6 +66,8 @@
 	<string>Used to reach your own openNutrition server on your home network, when you connect one there.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Used to scan the barcode on a food package, and to take a photo of a meal or a nutrition label when you choose to.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>openNutrition only writes to Apple Health: what you ate each day (energy, protein, carbohydrates, fat and water), when you switch it on. It does not read your health data.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Used to save what you ate each day (energy, protein, carbohydrates, fat and water) to Apple Health, when you switch it on.</string>
 </dict>

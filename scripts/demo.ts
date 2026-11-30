@@ -1,7 +1,8 @@
 // Demo data through the public API: one account with three weeks of meals, weigh-ins, measurements
 // and a note, so Stats, Patterns, the check-in and "Plan it for me" have something to show.
 //   npm run demo -- http://localhost:3000 [email] [password]
-// The first account on a fresh instance can always sign up; elsewhere registration must be open.
+// The first account on a fresh instance can always sign up; elsewhere registration must be open,
+// or DEMO_INVITE holds an invite code (npm run invite).
 export {}
 
 const [base = 'http://localhost:3000', email = `demo-${Date.now()}@example.test`, password = 'correct horse battery staple'] = process.argv.slice(2)
@@ -26,7 +27,7 @@ const iso = (n: number) => {
 const dow = (n: number) => new Date(Date.now() + n * 86_400_000).getDay()
 const meal = (date: string, mealSlot: string, name: string, nutrients: Record<string, number>) => api('/api/v1/diary/entries', 'POST', { date, mealSlot, custom: { name, nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom' })
 
-await api('/api/v1/auth/register', 'POST', { email, password, displayName: 'Demo' })
+await api('/api/v1/auth/register', 'POST', { email, password, displayName: process.env.DEMO_NAME || 'Demo', ...(process.env.DEMO_INVITE ? { invite: process.env.DEMO_INVITE } : {}) })
 await api('/api/v1/me', 'PATCH', { settings: { onboarded: true, profile: { goal: 'lose', sex: 'female', birthYear: 1994, heightCm: 168, everyday: 'mixed', trainingDays: 3 } } })
 await api('/api/v1/me/targets', 'PUT', { effectiveFrom: iso(-30), targets: { energy: 1900, protein: 120, carbohydrate: 200, fat: 65, fibre: 28, water: 2400 } })
 for (let n = -21; n <= -1; n++) {

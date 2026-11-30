@@ -24,16 +24,46 @@ public class OnServerPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     static let key = "openNutrition.serverURL"
+    /// Saved instead of an address: no server at all, the app's own database on this phone.
+    static let local = "local"
+
+    /// "Use on this phone only" was chosen.
+    static var isLocal: Bool {
+        UserDefaults.standard.string(forKey: key) == local
+    }
 
     /// The saved server: an origin only (scheme, host, port), never a path.
     static var saved: URL? {
-        guard let s = UserDefaults.standard.string(forKey: key), let url = URL(string: s), url.host != nil else { return nil }
+        guard let s = UserDefaults.standard.string(forKey: key), s != local, let url = URL(string: s), url.host != nil else { return nil }
         return url
+    }
+
+    /**
+     * A host on the person's own network, the only kind that may be plain http:// (the same rule as
+     * isLocalHost in mobile/shell/server.ts and the Android app): localhost, a name without a dot,
+     * *.local, a private IPv4 address (Tailscale's range included), or an IPv6 loopback,
+     * unique-local or link-local one.
+     */
+    static func isLocalHost(_ host: String) -> Bool {
+        var h = host.lowercased()
+        if h.hasPrefix("[") { h.removeFirst() }
+        if h.hasSuffix("]") { h.removeLast() }
+        if h == "localhost" || h.hasSuffix(".local") || h.hasSuffix(".localhost") { return true }
+        if h.range(of: #"^\d{1,3}(\.\d{1,3}){3}$"#, options: .regularExpression) != nil {
+            return h.range(of: #"^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)"#, options: .regularExpression) != nil
+        }
+        if h.contains(":") {
+            return h == "::1" || h.range(of: #"^(f[cd][0-9a-f]{2}:|fe[89ab][0-9a-f]:)"#, options: .regularExpression) != nil
+        }
+        return !h.contains(".")
     }
 
     @objc func get(_ call: CAPPluginCall) {
         var result: [String: Any] = ["shell": bridge?.config.localURL.absoluteString ?? "capacitor://localhost"]
         if let url = OnServerPlugin.saved { result["url"] = url.absoluteString }
+        result["local"] = OnServerPlugin.isLocal
+        result["canLocal"] = OnRouter.hasLocalApp
+        result["platform"] = "ios"
         let info = Bundle.main.infoDictionary
         result["version"] = info?["CFBundleShortVersionString"] as? String ?? ""
         result["build"] = info?["CFBundleVersion"] as? String ?? ""
@@ -41,9 +71,23 @@ public class OnServerPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func set(_ call: CAPPluginCall) {
+        if call.getString("url") == OnServerPlugin.local {
+            guard OnRouter.hasLocalApp else {
+                call.reject("this build has no on-phone app", "unavailable")
+                return
+            }
+            // no server, so no other origin is let into the app (shouldOverrideLoad)
+            UserDefaults.standard.set(OnServerPlugin.local, forKey: OnServerPlugin.key)
+            call.resolve()
+            return
+        }
         guard let s = call.getString("url"), let url = URL(string: s),
-              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", url.host != nil else {
+              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http", let host = url.host else {
             call.reject("not a server address", "invalid")
+            return
+        }
+        if scheme == "http" && !OnServerPlugin.isLocalHost(host) {
+            call.reject("plain http only on the home network", "insecure")
             return
         }
         UserDefaults.standard.set(OnServerPlugin.origin(of: url), forKey: OnServerPlugin.key)

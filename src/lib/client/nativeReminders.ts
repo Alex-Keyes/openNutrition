@@ -69,6 +69,16 @@ export async function allowNativeReminders(): Promise<boolean> {
   return r.display === 'granted'
 }
 
+/** False only when Android says exact alarms are not allowed; iOS has no such setting. */
+export async function exactAlarmsAllowed(): Promise<boolean> {
+  try {
+    const r = await callNative<{ exact_alarm?: string }>('LocalNotifications', 'checkExactNotificationSetting')
+    return !r?.exact_alarm || r.exact_alarm === 'granted'
+  } catch {
+    return true
+  }
+}
+
 /** Replaces what is scheduled with the plan (or with nothing, `on` false). Never throws. */
 export async function syncNativeReminders(items: Pick<StackItem, 'active' | 'schedule' | 'supplement'>[], title: string, on: boolean): Promise<void> {
   if (!nativeRemindersAvailable()) return
@@ -78,7 +88,12 @@ export async function syncNativeReminders(items: Pick<StackItem, 'active' | 'sch
     if (ours.length) await callNative('LocalNotifications', 'cancel', { notifications: ours.map((n) => ({ id: Number(n.id) })) })
     if (!on) return
     const plan = planSupplementReminders(items, title)
-    if (plan.length) await callNative('LocalNotifications', 'schedule', { notifications: plan })
+    if (!plan.length) return
+    // Android: an exact alarm the phone does not allow makes the plugin open the system's "Alarms &
+    // reminders" page on every schedule. The Google Play build has no USE_EXACT_ALARM (Play keeps
+    // it for alarm apps), so there, from Android 13 on, the reminders are inexact instead.
+    const exact = await exactAlarmsAllowed()
+    await callNative('LocalNotifications', 'schedule', { notifications: exact ? plan : plan.map((n) => ({ ...n, isExactNotification: false })) })
   } catch {
     // no permission or a refused schedule: the reminders row says so when it is switched on
   }

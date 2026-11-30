@@ -44,3 +44,17 @@ a { color: var(--acc); text-decoration: none; }
 #local .btn { width: 100%; }
 #local .small { margin-top: 8px; }
 .btn.tinted { background: color-mix(in srgb, var(--acc) 16%, var(--surface)); color: var(--acc); }
+
+/* the server in use now, above the form for another one */
+.card { background: var(--surface); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; text-align: left; margin-top: 8px; }
+.card .host { font-weight: 600; word-break: break-all; }
+.card .btn { margin-top: 10px; }
+.status { font-size: 15px; padding: 0 4px; display: flex; gap: 8px; align-items: baseline; }
+.card .status { padding: 0; }
+.status::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--label-2); transform: translateY(-1px); }
+.status.ok::before { background: var(--acc); }
+.status.bad { color: var(--red); }
+.status.bad::before { background: var(--red); }
+.status.wait { color: var(--label-2); }
+@media (prefers-reduced-motion: no-preference) { .status.wait::before { animation: pulse 1s ease-in-out infinite alternate; } }
+@keyframes pulse { to { opacity: .3; } }

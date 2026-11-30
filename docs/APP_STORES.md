@@ -35,7 +35,7 @@ does nothing, so the web app and PWA are unchanged.
 
 | Native feature | Where |
 |---|---|
-| **Native barcode scanner** (Google ML Kit, `@capacitor-mlkit/barcode-scanning`): full-screen camera, faster and more reliable than the web scanner, with a haptic on a hit | `BarcodeScanner.tsx` → `lib/client/nativeScan.ts` |
+| **Native barcode scanner** (the app's own `OnScanPlugin`: zxing-cpp on Android, iOS's own reading on the iPhone, never Google ML Kit, which sends usage logs to Google): full-screen camera, faster and more reliable than the web scanner, with a haptic on a hit | `BarcodeScanner.tsx` → `lib/client/nativeScan.ts` |
 | **Apple Health**: the day's energy, protein, carbohydrates, fat, saturated fat, sugar, fibre, sodium, caffeine and water written as dietary samples (one per value and day, replaced when the day changes, removed when it is emptied; nothing read). Behind a switch, off by default | `OnHealthPlugin.swift`, `lib/client/appleHealth.ts`, Settings → iPhone app |
 | **Supplement dose reminders as local notifications** at the planned times (web push does not exist in a web view): one per time and weekday, naming what is due, rebuilt from the stack whenever it loads | `lib/client/nativeReminders.ts`, Settings → Notifications → *Remind me of doses* |
 | **Haptics** (Taptic Engine) on swipes, pull to refresh and a found barcode | `lib/client/haptics.ts` |
@@ -183,8 +183,14 @@ Bump `MARKETING_VERSION` (= `mobile/package.json` version) and always `CURRENT_P
 ## Android (sideloaded APK)
 
 The same shell runs on Android (`mobile/android`, Capacitor 8, Android 7 and up, target SDK 36).
-There is **no Google Play listing yet**: the APK is built and signed on the release machine and
-handed over as a file. Whoever installs it has to allow "install unknown apps" for the app they
+Two builds of the same app, same package and same key (`productFlavors` in `app/build.gradle`):
+**sideload**, the APK handed over as a file and on the project site, which updates itself; and
+**play**, the bundle for Google Play (`openNutrition-<version>.aab`, also from
+`build-android-release.sh`), with no updater, no `REQUEST_INSTALL_PACKAGES` and no
+`USE_EXACT_ALARM` (Play keeps that for alarm and calendar apps; the Play build's reminders are
+exact on Android 12 and inexact from 13 on, `exactAlarmsAllowed()` in `nativeReminders.ts`).
+Play App Signing uses our own key (PEPK), so a phone can move from the APK to Play keeping its
+data. The APK is built and signed on the release machine and handed over as a file. Whoever installs it has to allow "install unknown apps" for the app they
 open it with (Files, the browser, a messenger). From 0.2.0 on the app updates itself from the
 project site (see *Updates from inside the app*).
 
@@ -198,7 +204,7 @@ What is different, and why:
 | | Android |
 |---|---|
 | **Bridge on the server's pages** | Capacitor for Android only gives `window.Capacitor` to its own local pages and to hosts fixed at build time. `RemoteBridge.java` gives it to exactly one more origin, the saved server, and moves it when the server changes. It reaches four private members of Capacitor by reflection: check that class when `@capacitor/android` is raised, and keep code shrinking off (or keep those names). |
-| **Barcode scanner** | `@capacitor-mlkit/barcode-scanning` needs a module that Google Play services downloads on demand, so its `scan()` fails on a phone without Play services or before the download. The Android app has its own scanner under the same name (`OnScanPlugin.java`, `ScanActivity.java`: CameraX and ML Kit's barcode reader **with its model inside the app**), and the npm plugin is left out of the Android build (`android.includePlugins` in `capacitor.config.json`: a new Capacitor plugin has to be added to that list to reach Android). |
+| **Barcode scanner** | Both apps have their own scanner under the name the pages call (`BarcodeScanner`): Android `OnScanPlugin.java` + `ScanActivity.java` (CameraX and **zxing-cpp**, open source, inside the app, no network code), iPhone `OnScanPlugin.swift` (AVFoundation's own barcode reading). Google ML Kit was dropped in 0.3.1: it sends usage logs to Google, which would make the store's data-safety answer "collects data". No Google Play services needed either. |
 | **Plain `http://`** | Android cannot allow cleartext for "local addresses only" the way iOS does, so the app allows it as a whole (`res/xml/network_security_config.xml`, as openGym does) and the rule lives in the picker and in `OnServerPlugin.java`: `http://` is only accepted for a local address. CAs the owner of the phone installed are trusted, so a server behind a private CA opens. |
 | **Back** | The button or gesture goes back in the web view's history; where there is nothing to go back to (and on the offline screen) it leaves the app. |
 | **Offline screen** | Shown when the server cannot be reached or a gateway answers 5xx. A 404 or 401 from the server itself is shown as it is (`OnWebViewClient.java`); Capacitor alone would show the offline screen for those too. |

@@ -24,7 +24,13 @@ if (process.argv.includes('--local')) {
   rmSync(join(out, 'index.html'), { force: true })
 }
 await build({ entryPoints: [join(src, 'main.ts')], bundle: true, format: 'iife', target: 'safari15', minify: true, outfile: join(out, 'main.js'), logLevel: 'warning' })
-const html = readFileSync(join(src, 'index.html'), 'utf8')
+// the boot screen, the same as on the server's pages (src/lib/bootScreen.ts): its CSS as a file,
+// since the shell's CSP allows no inline style
+const bootJs = await build({ entryPoints: [join(mobile, '..', 'src/lib/bootScreen.ts')], bundle: true, format: 'esm', write: false, logLevel: 'warning' })
+const boot = await import('data:text/javascript;base64,' + Buffer.from(bootJs.outputFiles[0].text).toString('base64'))
+writeFileSync(join(out, 'boot.css'), boot.BOOT_CSS)
+const html = readFileSync(join(src, 'index.html'), 'utf8').replace('<!-- boot -->', boot.BOOT_MARKUP)
+if (!html.includes('id="boot"')) throw new Error('index.html has no <!-- boot --> place')
 writeFileSync(join(out, 'index.html'), html)
 writeFileSync(join(out, 'offline.html'), html.replace('data-mode="picker"', 'data-mode="offline"'))
 for (const f of ['style.css', 'logo.png']) cpSync(join(src, f), join(out, f))
