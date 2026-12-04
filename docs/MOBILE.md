@@ -33,7 +33,7 @@ Connect. Nothing is read back.
 
 ## iPhone
 
-The beta runs through Apple's TestFlight app; the invite link is on [opennutrition.ch](https://opennutrition.ch/#download).
+The beta runs through Apple's TestFlight app; the invite link is [https://testflight.apple.com/join/M3fKS4Z7](https://testflight.apple.com/join/M3fKS4Z7).
 The current beta connects to your own server. Apple Health works like Health Connect: written, never read.
 
 ## Any other device
