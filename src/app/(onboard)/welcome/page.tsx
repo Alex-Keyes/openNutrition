@@ -59,7 +59,7 @@ export default function WelcomePage() {
   const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(p?.calcAs ?? 'avg')
   const [birthYear, setBirthYear] = useState<number | null>(p?.birthYear ?? null)
   const [height, setHeight] = useState<number | null>(p?.heightCm ? (imperial ? Math.round(p.heightCm / 2.54) : p.heightCm) : null)
-  const [weightIn, setWeight] = useState<number | null>(null)
+  const [weightIn, setWeight] = useState<number | null | undefined>(undefined)
   const [everyday, setEveryday] = useState<Everyday | null>(p?.everyday ?? null)
   const [trainingIn, setTrainingDays] = useState<number | null>(p?.trainingDays ?? null)
   // with openGym linked: the latest weigh-in and the training days of the last four weeks
@@ -69,7 +69,7 @@ export default function WelcomePage() {
   const lastW = useApi<{ items: { weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(today0, -60)}&to=${today0}`)
   const ogDays = og.data?.linked && og.data.workouts.length ? Math.min(7, Math.round(new Set(og.data.workouts.map((w) => w.d)).size / 4)) : null
   const lastKg = lastW.data?.items.at(-1)?.weightKg ?? null
-  const weight = weightIn ?? (lastKg ? Math.round((imperial ? lastKg * 2.2046226218 : lastKg) * 10) / 10 : null)
+  const weight = weightIn !== undefined ? weightIn : (lastKg ? Math.round((imperial ? lastKg * 2.2046226218 : lastKg) * 10) / 10 : null)
   const trainingDays = trainingIn ?? ogDays ?? 3
   const [edits, setEdits] = useState<Record<string, number | null>>({})
   const [editing, setEditing] = useState(false)
@@ -115,7 +115,7 @@ export default function WelcomePage() {
     const targets = Object.fromEntries(Object.entries(final).filter(([, v]) => v !== null && v !== undefined)) as Record<string, number>
     await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets } })
     // a weight taken over from openGym stays openGym's; only one typed here is saved
-    if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
+    if (weightKg && weightIn != null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
     return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, ...(sex === 'other' && calcAs !== 'avg' ? { calcAs } : {}), birthYear, heightCm: Math.round(heightCm), everyday, trainingDays }
   }
   async function finishTargetsOnly() {
