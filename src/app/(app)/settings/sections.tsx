@@ -22,7 +22,7 @@ import { ACCURACY_PLATES, PHOTOS_PER_DAY, PRICES_AS_OF, yearlyPhotoCost } from '
 import { addPasskey, deviceLabel, passkeyAssertion, passkeyCancelled, passkeysSupported } from '@/lib/client/passkey'
 import { addDays, localISO } from '@/lib/client/format'
 import { ActivityRings } from '@/components/ActivityRings'
-import { MAX_RINGS, RING_COLORS, RING_METRICS, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
+import { ALL_SWATCHES, MAX_RINGS, RING_COLORS, RING_METRICS, isHexColor, ringColor, userRings, type RingConf, type RingColor, type RingMetric } from '@/lib/client/rings'
 import type { Targets } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { ALLERGENS } from '@/lib/allergens'
@@ -472,9 +472,13 @@ function RingsPage() {
               })}
             </div>
             <div className="ring-swatches" role="radiogroup" aria-label={t('rings.colour')}>
-              {RING_COLORS.map((c: RingColor) => (
+              {ALL_SWATCHES.map((c) => (
                 <button key={c} role="radio" aria-checked={c === r.color} aria-label={t(`rings.colour.${c}` as MessageKey)} className={'swatch' + (c === r.color ? ' on' : '')} style={{ '--sw': ringColor(c) } as React.CSSProperties} onClick={() => set(i, { color: c })} />
               ))}
+              {/* your own colour, like openGym's accent */}
+              <label className={'swatch swatch-own' + (isHexColor(r.color) ? ' on' : '')} style={isHexColor(r.color) ? ({ '--sw': r.color } as React.CSSProperties) : undefined} title={t('rings.colour.own')}>
+                <input type="color" aria-label={t('rings.colour.own')} value={isHexColor(r.color) ? r.color : '#ff3b30'} onChange={(e) => set(i, { color: e.target.value as RingColor })} />
+              </label>
             </div>
           </div>
         </section>

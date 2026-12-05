@@ -209,7 +209,10 @@ export const updateMeSchema = z.object({
         .array(
           z.object({
             metric: z.enum(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements']),
-            color: z.enum(['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate']),
+            color: z.union([
+              z.enum(['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate', 'cherry', 'tangerine', 'lemon', 'leaf', 'aqua', 'cobalt', 'grape', 'fuchsia']),
+              z.string().regex(/^#[0-9a-fA-F]{6}$/),
+            ]),
           }),
         )
         .min(1)
