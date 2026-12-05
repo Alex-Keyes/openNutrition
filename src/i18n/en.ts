@@ -1090,6 +1090,8 @@ const en = {
   'measure.whtrHint': 'below 0.5 is the usual healthy line',
   'measure.navy': 'Body fat, tape estimate',
   'measure.navyHint': 'from neck, waist and hips (Navy method), give or take 4 points',
+  'measure.navyMissing': 'Still needed: {list}',
+  'measure.navyNeedsSex': 'sex (male or female) in the setup',
   'og.goalFromOpenGym': 'This goal comes from openGym. Change it there and it follows here; a goal set here lasts until openGym has one.',
   'drinks.undoOne': 'Remove the last {name}',
   'drinks.reminderOn': 'reminders on',

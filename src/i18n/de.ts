@@ -1091,6 +1091,8 @@ const de: Record<MessageKey, string> = {
   'measure.whtrHint': 'unter 0,5 gilt als gesunde Linie',
   'measure.navy': 'Körperfett, Massband-Schätzung',
   'measure.navyHint': 'aus Hals, Taille und Hüfte (Navy-Methode), plus minus 4 Punkte',
+  'measure.navyMissing': 'Es fehlt noch: {list}',
+  'measure.navyNeedsSex': 'Geschlecht (Mann oder Frau) in der Einrichtung',
   'og.goalFromOpenGym': 'Dieses Ziel kommt aus openGym. Änderst du es dort, wird es hier übernommen; ein hier gesetztes Ziel gilt, bis openGym eines hat.',
   'drinks.undoOne': 'Letztes {name} entfernen',
   'drinks.reminderOn': 'Erinnerung an',

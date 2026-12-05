@@ -1091,6 +1091,8 @@ const it: Record<MessageKey, string> = {
   'measure.whtrHint': 'sotto 0,5 è la soglia sana abituale',
   'measure.navy': 'Grasso corporeo, stima col metro',
   'measure.navyHint': 'da collo, vita e fianchi (metodo Navy), più o meno 4 punti',
+  'measure.navyMissing': 'Manca ancora: {list}',
+  'measure.navyNeedsSex': 'il sesso (uomo o donna) nella configurazione',
   'og.goalFromOpenGym': "Questo obiettivo viene da openGym. Cambialo lì e qui si aggiorna; un obiettivo impostato qui vale finché openGym non ne ha uno.",
   'drinks.undoOne': "Togli l'ultimo {name}",
   'drinks.reminderOn': 'promemoria attivi',
