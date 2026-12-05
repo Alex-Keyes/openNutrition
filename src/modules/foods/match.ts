@@ -38,10 +38,10 @@ export async function matchLine(db: Db, userId: string, line: string, opts: { pl
   return { line, query: p.food, food: hit ? foodDto(hit) : null, amount, unit }
 }
 
-/** "2 eggs, a banana and 200 g skyr" -> ["2 eggs", "a banana", "200 g skyr"] (English and German). */
+/** "2 eggs, a banana and 200 g skyr" -> ["2 eggs", "a banana", "200 g skyr"] (and the same words in the other app languages). */
 export function splitMeal(text: string): string[] {
   return text
-    .split(/\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|\+|&)\s+/i)
+    .split(/\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i)
     .map((s) => s.trim())
     .filter((s) => s.length >= 2)
     .slice(0, 20)

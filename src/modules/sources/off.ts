@@ -188,7 +188,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     name: name.slice(0, 200),
     // the label's name in each app language, when Open Food Facts has it
     names: Object.fromEntries(
-      ['en', 'de', 'fr', 'it', 'es', 'pt']
+      ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi']
         .map((l) => [l, String(p[`product_name_${l}`] ?? '').trim().slice(0, 200)])
         .filter(([, v]) => v),
     ),

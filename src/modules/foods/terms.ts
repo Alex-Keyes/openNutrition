@@ -88,6 +88,20 @@ const ROMANCE: Record<string, string[]> = {
   framboesas: ['raspberries'], mirtilos: ['blueberries'], cerejas: ['cherries'], uvas: ['grapes'], pessego: ['peach'], amendoas: ['almonds'], amendoins: ['peanuts'], azeite: ['oil olive'], oleo: ['oil'],
   acucar: ['sugar'], mel: ['honey'], compota: ['jam'], bolo: ['cake'], bolachas: ['cookies'], agua_: ['water'], cha: ['tea'], sumo: ['juice'], cozido: ['cooked', 'boiled'], cru_: ['raw'], grelhado: ['grilled'],
 }
+// Vietnamese food words -> English. Search keys drop the tone marks and fold đ to d, so many syllables collide
+// ("ca" is cá fish and cà eggplant, "bo" is bò beef and bơ butter/avocado, "dua" is dứa, dừa and dưa);
+// only syllables that stay unambiguous without their marks, and are not words of the other languages ("mít" is left out: German "mit"), are listed.
+const VI: Record<string, string[]> = {
+  ga: ['chicken'], vit: ['duck'], heo: ['pork'], thit: ['meat'], tom: ['shrimp'], cua: ['crab'], muc: ['squid'], oc: ['snail'], trung: ['egg'],
+  sua: ['milk'], gao: ['rice'], com: ['rice cooked'], bun: ['rice noodles'], mien: ['noodles cellophane'], rau: ['vegetables'], hanh: ['onion'], toi_: ['garlic'],
+  gung: ['ginger'], nam: ['mushrooms'], chuoi: ['banana'], tao: ['apple'], cam: ['orange'], xoai: ['mango'], oi: ['guava'], nho: ['grapes'], chanh: ['lemon', 'lime'],
+  nhan: ['longans'], vai: ['litchis'], muoi: ['salt'], duong: ['sugar'], bia: ['beer'], tra: ['tea'], phe: ['coffee'], kem: ['ice cream'],
+}
+for (const [k, v] of Object.entries(VI)) {
+  const key = k.replace(/_$/, '')
+  DE[key] = [...new Set([...(DE[key] ?? []), ...v])]
+}
+
 // keys with a trailing _ repeat a word already listed for another language; the plain key is the one people type
 for (const [k, v] of Object.entries(ROMANCE)) {
   const key = k.replace(/_$/, '').replace(/_/g, ' ')

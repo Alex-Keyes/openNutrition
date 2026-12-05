@@ -34,6 +34,7 @@ describe('translations', () => {
   it('picks the first browser language we speak, with Swiss formats for the Swiss languages', () => {
     expect(pickLocale(['it-CH', 'de-CH'])).toBe('it')
     expect(pickLocale('pt-BR,pt;q=0.9,en;q=0.8')).toBe('pt')
+    expect(pickLocale('vi-VN,vi;q=0.9,en;q=0.8')).toBe('vi')
     expect(pickLocale(['ja-JP'])).toBe('en')
     expect(intlLocale('fr')).toBe('fr-CH')
     expect(intlLocale('xx')).toBe('en-GB')

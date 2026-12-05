@@ -67,6 +67,7 @@ const FILLER = new Set(['and', 'with', 'the', 'raw', 'fresh', 'cooked', 'food', 
 function stems(s: string): string[] {
   return s
     .toLowerCase()
+    .replace(/đ/g, 'd')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z]+/)
@@ -82,7 +83,7 @@ function stems(s: string): string[] {
 export async function matchCandidate(db: Db, userId: string, c: Pick<AiCandidate, 'name' | 'searchTerms'>): Promise<Food[]> {
   const want = new Set([c.name, ...c.searchTerms].flatMap(stems))
   const related = (f: Food) => {
-    const words = (f.name + ' ' + (f.brand ?? '')).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/)
+    const words = (f.name + ' ' + (f.brand ?? '')).toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z]+/)
     return [...want].some((st) => words.some((w) => w.startsWith(st)))
   }
   const seen = new Map<string, Food>()
