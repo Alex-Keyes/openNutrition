@@ -262,7 +262,7 @@ export default function WelcomePage() {
             <div className="wz-nums stagger" style={{ '--i': 1 } as React.CSSProperties}>
               <BigNum label={t('welcome.birthYear')} value={birthYear} onChange={setBirthYear} placeholder={String(year - 28)} />
               <BigNum label={t('welcome.height')} unit={imperial ? 'in' : 'cm'} value={height} onChange={setHeight} placeholder={imperial ? '70' : '178'} />
-              <BigNum key={weightIn === null ? 'auto' + weight : 'own'} label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
+              <BigNum label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
             </div>
           </Q>
         )}
