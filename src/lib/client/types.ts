@@ -40,7 +40,7 @@ export interface User {
     macroPerKg?: { protein?: number; fat?: number } | null
     targetWeightSource?: 'opengym' | 'manual'
     rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
-    profile?: { goal: 'lose' | 'maintain' | 'gain' | 'recomp'; pace?: 'easy' | 'normal' | 'fast'; sex: 'male' | 'female' | 'other'; calcAs?: 'male' | 'female'; birthYear: number; heightCm: number; everyday: 'sitting' | 'mixed' | 'active'; trainingDays: number }
+    profile?: { goal: 'lose' | 'maintain' | 'gain' | 'recomp'; pace?: 'easy' | 'normal' | 'fast'; sex: 'male' | 'female' | 'other'; calcAs?: 'male' | 'female'; birthYear: number; heightCm: number; everyday: 'sitting' | 'mixed' | 'active'; trainingDays: number; restingKcal?: number }
   }
 }
 

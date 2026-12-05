@@ -267,6 +267,11 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const patchMe = usePatchMe()
   const savedPk = user.settings.macroPerKg ? { protein: user.settings.macroPerKg.protein ?? 2, fat: user.settings.macroPerKg.fat ?? 0.8 } : null
   const [pk, setPk] = useState<{ protein: number; fat: number } | null>(savedPk)
+  // your own split in % (#15), applied like a preset: grams from today's energy target
+  const [own, setOwn] = useState<{ p: number | null; c: number | null; f: number | null } | null>(null)
+  const ownSum = own ? (own.p ?? 0) + (own.c ?? 0) + (own.f ?? 0) : 0
+  const applySplit = (energy: number, p: number, c: number, f: number) =>
+    setVals((v) => ({ ...v, protein: Math.round((energy * p) / 400 / 5) * 5, carbohydrate: Math.round((energy * c) / 400 / 5) * 5, fat: Math.round((energy * f) / 900) }))
   const dirty = JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
   async function save() {
     const targets: Record<string, number> = {}
@@ -340,11 +345,23 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
                 <span className="lrow-m"><span className="lrow-s">{t('preset.hint')}</span></span>
                 <div className="chips !flex-wrap w-full">
                   {MACRO_PRESETS.map((p) => (
-                    <button key={p.id} className="chip" onClick={() => setVals((v) => ({ ...v, protein: Math.round((kcal * p.p) / 400 / 5) * 5, carbohydrate: Math.round((kcal * p.c) / 400 / 5) * 5, fat: Math.round((kcal * p.f) / 900) }))}>
+                    <button key={p.id} className="chip" onClick={() => applySplit(kcal, p.p, p.c, p.f)}>
                       {t(`preset.${p.id}` as MessageKey)} <span className="dim">{p.p}/{p.c}/{p.f}</span>
                     </button>
                   ))}
+                  <button className={'chip' + (own ? ' on' : '')} aria-expanded={!!own} onClick={() => setOwn(own ? null : { p: 30, c: 40, f: 30 })}>{t('preset.own')}</button>
                 </div>
+                {own && (
+                  <div className="flex flex-wrap items-center gap-2 w-full">
+                    {(['p', 'c', 'f'] as const).map((k) => (
+                      <span key={k} className="inline-flex items-center gap-1">
+                        <NumberInput className="t-in num !w-[64px]" value={own[k]} onChange={(v) => setOwn((o) => (o ? { ...o, [k]: v } : o))} ariaLabel={t(k === 'p' ? 'nutrient.protein' : k === 'c' ? 'nutrient.carbohydrate' : 'nutrient.fat') + ' %'} />
+                        <span className="t-u">% {t(k === 'p' ? 'nutrient.protein' : k === 'c' ? 'nutrient.carbohydrate' : 'nutrient.fat')}</span>
+                      </span>
+                    ))}
+                    <button className="btn tinted sm" disabled={ownSum !== 100} onClick={() => own && applySplit(kcal, own.p ?? 0, own.c ?? 0, own.f ?? 0)}>{ownSum === 100 ? t('preset.apply') : t('preset.sum', { pct: ownSum })}</button>
+                  </div>
+                )}
               </div>
             ) : null}
             <label className="lrow t-row" htmlFor={'t-' + k}>
@@ -995,6 +1012,14 @@ function DataPage() {
  * and the code big, counts the ten minutes down and says "Linked" once openGym used it.
  */
 function LinkOpenGym() {
+  const { t } = useApp()
+  // openGym's server links by calling this server; an app that runs on the phone alone has none to
+  // call (the sheet showed https://localhost, and openGym said the address was invalid)
+  if (IS_LOCAL) return <Row icon="dumbbell" title={t('pair.row')} subtitle={t('pair.localOnly')} />
+  return <LinkOpenGymSheet />
+}
+
+function LinkOpenGymSheet() {
   const { t } = useApp()
   const [open, setOpen] = useState(false)
   const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null)

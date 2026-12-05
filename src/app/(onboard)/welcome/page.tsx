@@ -60,6 +60,9 @@ export default function WelcomePage() {
   const [birthYear, setBirthYear] = useState<number | null>(p?.birthYear ?? null)
   const [height, setHeight] = useState<number | null>(p?.heightCm ? (imperial ? Math.round(p.heightCm / 2.54) : p.heightCm) : null)
   const [weightIn, setWeight] = useState<number | null>(null)
+  // a measured resting energy (kcal) replaces the formula; shown in the user's energy unit
+  const [resting, setResting] = useState<number | null>(p?.restingKcal ?? null)
+  const restingOk = resting === null || (resting >= 600 && resting <= 5000)
   const [everyday, setEveryday] = useState<Everyday | null>(p?.everyday ?? null)
   const [trainingIn, setTrainingDays] = useState<number | null>(p?.trainingDays ?? null)
   // with openGym linked: the latest weigh-in and the training days of the last four weeks
@@ -83,8 +86,8 @@ export default function WelcomePage() {
   const weightKg = weight === null ? null : imperial ? weight / 2.2046226218 : weight
   const heightCm = height === null ? null : imperial ? height * 2.54 : height
   const year = new Date().getFullYear()
-  const bodyOk = !!sex && !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
-  const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex: sex!, calcAs: sex === 'other' && calcAs !== 'avg' ? calcAs : undefined, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays }, year) : null
+  const bodyOk = restingOk && !!sex && !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
+  const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex: sex!, calcAs: sex === 'other' && calcAs !== 'avg' ? calcAs : undefined, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays, restingKcal: resting ?? undefined }, year) : null
   const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, water: suggestion.water, ...edits } : null
 
   const visible = steps.filter((s) => s !== 'pace' || goal === 'lose' || goal === 'gain')
@@ -116,7 +119,7 @@ export default function WelcomePage() {
     await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets } })
     // a weight taken over from openGym stays openGym's; only one typed here is saved
     if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
-    return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, ...(sex === 'other' && calcAs !== 'avg' ? { calcAs } : {}), birthYear, heightCm: Math.round(heightCm), everyday, trainingDays }
+    return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, ...(sex === 'other' && calcAs !== 'avg' ? { calcAs } : {}), birthYear, heightCm: Math.round(heightCm), everyday, trainingDays, ...(resting ? { restingKcal: Math.round(resting) } : {}) }
   }
   async function finishTargetsOnly() {
     setBusy(true)
@@ -264,6 +267,19 @@ export default function WelcomePage() {
               <BigNum label={t('welcome.height')} unit={imperial ? 'in' : 'cm'} value={height} onChange={setHeight} placeholder={imperial ? '70' : '178'} />
               <BigNum key={weightIn === null ? 'auto' + weight : 'own'} label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
             </div>
+            <details className="fold stagger" style={{ '--i': 2 } as React.CSSProperties} open={resting !== null}>
+              <summary>{t('welcome.resting')}</summary>
+              <div className="wz-nums mt-2">
+                <BigNum
+                  label={t('welcome.resting')}
+                  unit={fmt.energyUnit}
+                  value={resting === null ? null : user.energyUnit === 'kj' ? Math.round(resting * 4.184) : resting}
+                  onChange={(v) => setResting(v === null ? null : user.energyUnit === 'kj' ? v / 4.184 : v)}
+                  placeholder={user.energyUnit === 'kj' ? '7100' : '1700'}
+                />
+              </div>
+              <p className={'small mt-2 ' + (restingOk ? 'muted' : 'miss')}>{t('welcome.restingHint')}</p>
+            </details>
           </Q>
         )}
 

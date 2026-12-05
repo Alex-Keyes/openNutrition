@@ -226,6 +226,7 @@ export const updateMeSchema = z.object({
           heightCm: z.number().min(50).max(260),
           everyday: z.enum(['sitting', 'mixed', 'active']),
           trainingDays: z.number().int().min(0).max(7),
+          restingKcal: z.number().min(600).max(5000).optional(),
         })
         .optional(),
     })

@@ -100,6 +100,8 @@ export interface UserSettings {
     heightCm: number
     everyday: 'sitting' | 'mixed' | 'active'
     trainingDays: number
+    /** measured resting energy, kcal; replaces the formula */
+    restingKcal?: number
   }
   /** the hour (0 to 6) at which a new day starts: what is logged before it counts for the day before */
   dayStartHour?: number

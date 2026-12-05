@@ -35,6 +35,8 @@ export default function ContributePage() {
   const [brand, setBrand] = useState('')
   const [barcode, setBarcode] = useState(params.get('barcode') ?? '')
   const [basis, setBasis] = useState<'g' | 'ml'>('g')
+  // labels often only state values for one serving (30 g): typed as printed, turned into per 100 on save
+  const [per, setPer] = useState<'100' | 'serving'>('100')
   const [vals, setVals] = useState<Record<string, number | null>>({})
   const [servingLabel, setServingLabel] = useState('')
   const [servingSize, setServingSize] = useState<number | null>(null)
@@ -60,6 +62,7 @@ export default function ContributePage() {
         next[f.key] = v === undefined ? null : Math.round(v * 10) / 10
       }
       setVals(next)
+      setPer('100')
       setBasis(label.basisUnit)
       if (!name.trim() && label.name) setName(label.name)
       if (!brand.trim() && label.brand) setBrand(label.brand)
@@ -78,9 +81,11 @@ export default function ContributePage() {
     setBusy(true)
     setError(null)
     const nutrients: Record<string, number> = {}
+    const k = per === 'serving' && servingSize ? 100 / servingSize : 1
     for (const f of FIELDS) {
-      const v = vals[f.key]
-      if (v === null || v === undefined) continue
+      const raw = vals[f.key]
+      if (raw === null || raw === undefined) continue
+      const v = raw * k
       if (f.key === 'salt') nutrients.sodium = (v / 2.5) * 1000
       else if (f.key === 'energy') nutrients.energy = kj ? v / 4.184 : v
       else nutrients[f.key] = v
@@ -138,10 +143,23 @@ export default function ContributePage() {
         <div className="card">
           <h2 className="flex items-center justify-between gap-3">
             <span>{t('contribute.basis')}</span>
-            <span style={{ width: 150 }}>
-              <Segmented value={basis} onChange={setBasis} options={[{ value: 'g', label: '100 g' }, { value: 'ml', label: '100 ml' }]} />
+            <span style={{ width: 200 }}>
+              <Segmented label={t('contribute.basis')} value={per} onChange={setPer} options={[{ value: '100', label: `100 ${basis}` }, { value: 'serving', label: t('contribute.perServing') }]} />
             </span>
           </h2>
+          <div className="flex items-center justify-between gap-3 mb-3">
+            <span className="small muted">{t('contribute.unit')}</span>
+            <span style={{ width: 120 }}>
+              <Segmented label={t('contribute.unit')} value={basis} onChange={setBasis} options={[{ value: 'g', label: 'g' }, { value: 'ml', label: 'ml' }]} />
+            </span>
+          </div>
+          {per === 'serving' && (
+            <div className="mb-3">
+              <label className="lbl" htmlFor="c-ss1">{t('contribute.servingSize')} ({basis})</label>
+              <NumberInput id="c-ss1" className="field on2" value={servingSize} onChange={setServingSize} />
+              <p className="small muted mt-1">{t('contribute.perServingHint')}</p>
+            </div>
+          )}
           <div className="form-grid">
             {FIELDS.map((f) => (
               <div key={f.key}>
@@ -171,7 +189,7 @@ export default function ContributePage() {
         </div>
         {error && <div className="banner bad" role="alert"><Icon name="warning" /><span>{error}</span></div>}
         <p className="small muted mb-3">{t('contribute.review')}</p>
-        <button className="btn primary" disabled={busy || !name.trim() || vals.energy === null || vals.energy === undefined}>{busy ? t('common.loading') : t('contribute.submit')}</button>
+        <button className="btn primary" disabled={busy || !name.trim() || vals.energy === null || vals.energy === undefined || (per === 'serving' && !servingSize)}>{busy ? t('common.loading') : t('contribute.submit')}</button>
       </form>
       <FoodSheet open={!!created} onClose={() => { setCreated(null); router.back() }} food={created} date={date} meal={meal} sourceKind={barcode ? 'barcode' : 'search'} />
     </>

@@ -96,6 +96,8 @@ const NUTRIENT_HEADERS: [RegExp, NutrientCode, number][] = [
   [/^(water g|water)$/, 'water', 1],
 ]
 const DATE_HEADERS = /^(date|day|datum|tag)$/
+/** a row that sums the day up instead of being something eaten (normalised text) */
+const TOTAL_ROW = /^(daily |day |days )?(total|totals|summary|sum|gesamt|summe|tagestotal|total du jour|totale|totale giornaliero)$/
 const MEAL_HEADERS = /^(meal|group|type|mahlzeit|meal name)$/
 const NAME_HEADERS = /^(food name|name|food|description|lebensmittel)$/
 const AMOUNT_HEADERS = /^(amount|quantity|menge|serving size)$/
@@ -193,6 +195,11 @@ export function readExport(text: string, fileName = ''): Parsed | null {
       continue
     }
     const mealName = meal >= 0 ? r[meal]?.trim() || null : null
+    // some exports add a per-day sum ("Total", "Daily Total") among the meals; importing it would count the day twice
+    if (TOTAL_ROW.test(norm(mealName ?? '')) || (name >= 0 && TOTAL_ROW.test(norm(r[name] ?? '')))) {
+      skipped++
+      continue
+    }
     // MyFitnessPal's nutrition export has one row per meal and day, not per food
     const label = name >= 0 && r[name]?.trim() ? r[name].trim() : mealName ? `${appName(app)}: ${mealName}` : appName(app)
     const amt = [amount >= 0 ? r[amount]?.trim() : '', unit >= 0 ? r[unit]?.trim() : ''].filter(Boolean).join(' ')
