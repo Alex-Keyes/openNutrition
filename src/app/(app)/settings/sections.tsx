@@ -1011,6 +1011,66 @@ function DataPage() {
 }
 
 /**
+ * "Sign in on another device" (#7): a one-time code the phone app (or any browser) types on its
+ * sign-in screen instead of a password. Ten minutes, single use, shown big with a countdown.
+ */
+function DeviceCodeRow() {
+  const { t } = useApp()
+  const [open, setOpen] = useState(false)
+  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [now, setNow] = useState(0)
+  const make = async () => {
+    setBusy(true)
+    try {
+      setCode(await api<{ code: string; expiresAt: string }>('/api/v1/auth/device-code', { method: 'POST' }))
+      setNow(Date.now())
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const left = code ? Math.max(0, Date.parse(code.expiresAt) - now) : 0
+  useEffect(() => {
+    if (!open || !code || left <= 0) return
+    const tick = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(tick)
+  }, [open, code, left])
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const mmss = `${Math.floor(left / 60_000)}:${String(Math.floor((left % 60_000) / 1000)).padStart(2, '0')}`
+  return (
+    <>
+      <Row icon="phone" tint="var(--blue)" title={t('device.row')} subtitle={t('device.rowSub')} chevron onClick={() => { setOpen(true); if (!code || left <= 0) void make() }} />
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('device.row')}>
+        <p className="small muted mb-4">{t('device.steps')}</p>
+        <div className="pair-box">
+          <span className="pair-l">{t('pair.address')}</span>
+          <button className="pair-addr" onClick={() => navigator.clipboard?.writeText(origin).then(() => toast(t('common.copy')))}>
+            {origin.replace(/^https?:\/\//, '')} <Icon name="copy" />
+          </button>
+          <span className="pair-l mt-3">{t('pair.code')}</span>
+          {code && left > 0 ? (
+            <>
+              <span className="pair-code num" aria-live="polite" aria-label={code.code.replace(/-/g, '').split('').join(' ')}>{code.code}</span>
+              <span className="small muted num">{t('pair.valid', { time: mmss })}</span>
+            </>
+          ) : (
+            <span className="pair-code pair-code-off" aria-hidden="true">{busy ? '········' : '–'}</span>
+          )}
+        </div>
+        {code && left <= 0 && !busy && (
+          <>
+            <p className="small muted mt-3">{t('pair.expired')}</p>
+            <button className="btn tinted mt-2" onClick={() => void make()}>{t('pair.new')}</button>
+          </>
+        )}
+      </Sheet>
+    </>
+  )
+}
+
+/**
  * "Link openGym": a short code openGym redeems for a summary:read token (POST
  * /api/v1/integration/pair/redeem), so nobody copies a token by hand. The sheet shows the address
  * and the code big, counts the ten minutes down and says "Linked" once openGym used it.
@@ -1288,6 +1348,7 @@ function AccountPage() {
         ))}
         {canPasskey && <Row title={<span className="text-acc-ink">{t('settings.passkeyAdd')}</span>} onClick={newPasskey} />}
       </Section>
+      {!IS_LOCAL && <Section footer={t('device.hint')}><DeviceCodeRow /></Section>}
         </>
       )}
       {!IS_LOCAL && (
