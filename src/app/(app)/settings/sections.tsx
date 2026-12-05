@@ -257,7 +257,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
     return r ? ringColor(r.color) : 'var(--grey)'
   }
   const conv = (v: number | undefined) => (v === undefined ? null : kj ? Math.round(v * 4.184) : v)
-  const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : (current?.[k] ?? null)])) as Record<string, number | null>
+  const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : k === 'water' && current?.water ? fmt.fromMl(current.water) : (current?.[k] ?? null)])) as Record<string, number | null>
   const [vals, setVals] = useState(initial)
   const today = localISO()
   const [from, setFrom] = useState(today)
@@ -275,7 +275,7 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
   const dirty = JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
   async function save() {
     const targets: Record<string, number> = {}
-    for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : v
+    for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : k === 'water' ? Math.round(fmt.toMl(v)) : v
     setBusy(true)
     try {
       await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: from, targets } })
@@ -375,8 +375,8 @@ function TargetsForm({ current, kj }: { current: Targets | null; kj: boolean }) 
                 </>
               ) : (
                 <>
-                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : u})`} />
-                  <span className="t-u">{k === 'energy' && kj ? 'kJ' : u}</span>
+                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : k === 'water' ? fmt.volumeUnit : u})`} />
+                  <span className="t-u">{k === 'energy' && kj ? 'kJ' : k === 'water' ? fmt.volumeUnit : u}</span>
                   {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
                 </>
               )}

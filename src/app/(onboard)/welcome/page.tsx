@@ -330,16 +330,16 @@ export default function WelcomePage() {
                   {editing ? (
                     <NumberInput
                       className="t-in num"
-                      value={k === 'energy' && user.energyUnit === 'kj' && final[k] ? Math.round(final[k]! * 4.184) : (final[k] ?? null)}
-                      onChange={(v) => setEdits((s) => ({ ...s, [k]: k === 'energy' && user.energyUnit === 'kj' && v !== null ? v / 4.184 : v }))}
+                      value={k === 'energy' && user.energyUnit === 'kj' && final[k] ? Math.round(final[k]! * 4.184) : k === 'water' && final[k] ? fmt.fromMl(final[k]!) : (final[k] ?? null)}
+                      onChange={(v) => setEdits((s) => ({ ...s, [k]: k === 'energy' && user.energyUnit === 'kj' && v !== null ? v / 4.184 : k === 'water' && v !== null ? Math.round(fmt.toMl(v)) : v }))}
                       ariaLabel={t(`nutrient.${k}` as MessageKey)}
                     />
                   ) : (
                     <span className="lrow-v !text-[var(--label)] num">
-                      {final[k] === null || final[k] === undefined ? '–' : <CountUp value={final[k]!} format={k === 'energy' ? fmt.energyNum : (v) => fmt.num(v, 0)} />}
+                      {final[k] === null || final[k] === undefined ? '–' : <CountUp value={k === 'water' ? fmt.fromMl(final[k]!) : final[k]!} format={k === 'energy' ? fmt.energyNum : (v) => fmt.num(v, 0)} />}
                     </span>
                   )}
-                  <span className="t-u">{k === 'energy' ? fmt.energyUnit : k === 'water' ? 'ml' : 'g'}</span>
+                  <span className="t-u">{k === 'energy' ? fmt.energyUnit : k === 'water' ? fmt.volumeUnit : 'g'}</span>
                 </div>
               ))}
             </div>
