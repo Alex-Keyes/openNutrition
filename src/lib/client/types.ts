@@ -71,6 +71,8 @@ export interface Food {
   completeness: number
   qualityFlags: string[]
   status: 'active' | 'pending' | 'rejected'
+  /** who added it (own products: source 'user') */
+  createdBy?: string | null
   createdAt: string
   updatedAt: string
   /** recent foods: the portion logged last */

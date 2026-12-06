@@ -10,6 +10,14 @@ const config = [
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+  {
+    // the page runs over plain http on a LAN too, where crypto.randomUUID does not exist (#29)
+    files: ['src/app/**/*.tsx', 'src/components/**/*.tsx', 'src/lib/client/**/*.ts'],
+    ignores: ['src/lib/client/uuid.ts'],
+    rules: {
+      'no-restricted-properties': ['error', { object: 'crypto', property: 'randomUUID', message: 'Use uuid() from @/lib/client/uuid: randomUUID is missing outside secure contexts.' }],
+    },
+  },
 ]
 
 export default config

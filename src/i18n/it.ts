@@ -376,6 +376,7 @@ const it: Record<MessageKey, string> = {
   'food.package': 'Confezione',
   'food.pending': 'In attesa di revisione. Lo vedi solo tu.',
   'food.energyInconsistent': "L'energia indicata non torna con le macro. L'etichetta potrebbe contenere un errore.",
+  'food.implausible': "Questi valori non possono essere per 100 g (kJ inseriti come kcal, o una confezione intera?). Controllali sull'etichetta prima di registrare.",
   'food.servingLabel': '1 porzione',
   'food.packageUnit': 'confezione',
   'food.meal': 'Pasto',
@@ -673,6 +674,8 @@ const it: Record<MessageKey, string> = {
   'pair.row': 'Collega openGym',
   'pair.rowSub': 'Un codice invece di copiare un token',
   'pair.localOnly': "Serve openNutrition sul tuo server: openGym non può raggiungere un'app che gira solo su questo telefono.",
+  'pair.noOrigins': 'Se openGym non raggiunge openNutrition: questo server non consente ancora nessun indirizzo web di openGym. Chiedi a chi lo gestisce di impostare INTEGRATION_ORIGINS (o OPENGYM_URL).',
+  'pair.noOriginsAdmin': 'Se openGym non raggiunge openNutrition: questo server non consente ancora nessun indirizzo web di openGym, quindi il browser blocca il collegamento (CORS). Imposta INTEGRATION_ORIGINS=https://il-tuo-indirizzo-opengym (o OPENGYM_URL) nel file .env e riavvia.',
   'device.row': 'Accedi su un altro dispositivo',
   'device.rowSub': 'Un codice monouso invece della password',
   'device.steps': "Sull'altro dispositivo (l'app o un browser) tocca «Accedi con un codice» nella schermata di accesso e inserisci questo codice. Funziona una volta, per dieci minuti.",
@@ -725,6 +728,10 @@ const it: Record<MessageKey, string> = {
   'recipe.deleted': 'Ricetta eliminata',
 
   'contribute.title': 'Aggiungi un prodotto',
+
+  'contribute.edit': 'Modifica prodotto',
+
+  'contribute.editTitle': 'Modifica il tuo prodotto',
   'label.read': "Leggi l'etichetta da una foto",
   'label.reading': "Lettura dell'etichetta…",
   'label.hint': 'Fotografa la tabella nutrizionale, dritta e nitida. I numeri finiscono nel modulo qui sotto.',

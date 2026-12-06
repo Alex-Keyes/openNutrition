@@ -1084,9 +1084,9 @@ function LinkOpenGym() {
 }
 
 function LinkOpenGymSheet() {
-  const { t } = useApp()
+  const { t, user } = useApp()
   const [open, setOpen] = useState(false)
-  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(null)
+  const [code, setCode] = useState<{ code: string; expiresAt: string; origins?: string[] } | null>(null)
   const [linked, setLinked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(0)
@@ -1094,7 +1094,7 @@ function LinkOpenGymSheet() {
     setBusy(true)
     try {
       setLinked(false)
-      setCode(await api<{ code: string; expiresAt: string }>('/api/v1/integration/pair', { method: 'POST' }))
+      setCode(await api<{ code: string; expiresAt: string; origins?: string[] }>('/api/v1/integration/pair', { method: 'POST' }))
       setNow(Date.now())
     } catch (e) {
       toast(errorText(e, t), true)
@@ -1156,6 +1156,9 @@ function LinkOpenGymSheet() {
               </>
             )}
             <p className="small muted mt-4">{t('pair.scope')}</p>
+            {code?.origins && code.origins.length === 0 && (
+              <div className="banner mt-3"><Icon name="warning" /><span>{user.role === 'admin' ? t('pair.noOriginsAdmin') : t('pair.noOrigins')}</span></div>
+            )}
           </>
         )}
       </Sheet>

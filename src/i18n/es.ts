@@ -376,6 +376,7 @@ const es: Record<MessageKey, string> = {
   'food.package': 'Envase',
   'food.pending': 'Pendiente de revisión. Solo lo ves tú.',
   'food.energyInconsistent': 'La energía indicada no cuadra con los macros. La etiqueta puede tener un error.',
+  'food.implausible': 'Estos valores no pueden ser por 100 g (¿kJ escritos como kcal, o un paquete entero?). Compruébalos con la etiqueta antes de registrar.',
   'food.servingLabel': '1 ración',
   'food.packageUnit': 'envase',
   'food.meal': 'Comida',
@@ -673,6 +674,8 @@ const es: Record<MessageKey, string> = {
   'pair.row': 'Vincular openGym',
   'pair.rowSub': 'Un código en vez de copiar un token',
   'pair.localOnly': 'Necesita openNutrition en tu propio servidor: openGym no puede llegar a una app que solo funciona en este teléfono.',
+  'pair.noOrigins': 'Si openGym no llega a openNutrition: este servidor todavía no permite ninguna dirección web de openGym. Pide a quien lo gestiona que configure INTEGRATION_ORIGINS (u OPENGYM_URL).',
+  'pair.noOriginsAdmin': 'Si openGym no llega a openNutrition: este servidor todavía no permite ninguna dirección web de openGym, así que el navegador bloquea el enlace (CORS). Configura INTEGRATION_ORIGINS=https://tu-direccion-opengym (u OPENGYM_URL) en .env y reinicia.',
   'device.row': 'Iniciar sesión en otro dispositivo',
   'device.rowSub': 'Un código de un solo uso en lugar de tu contraseña',
   'device.steps': 'En el otro dispositivo (la app o un navegador), toca «Iniciar sesión con un código» en la pantalla de acceso y escribe este código. Funciona una vez, durante diez minutos.',
@@ -725,6 +728,10 @@ const es: Record<MessageKey, string> = {
   'recipe.deleted': 'Receta eliminada',
 
   'contribute.title': 'Añadir un producto',
+
+  'contribute.edit': 'Editar producto',
+
+  'contribute.editTitle': 'Editar tu producto',
   'label.read': 'Leer la etiqueta desde una foto',
   'label.reading': 'Leyendo la etiqueta…',
   'label.hint': 'Haz una foto de la tabla nutricional, recta y nítida. Los números van al formulario de abajo.',

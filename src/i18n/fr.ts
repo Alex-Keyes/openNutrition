@@ -376,6 +376,7 @@ const fr: Record<MessageKey, string> = {
   'food.package': 'Emballage',
   'food.pending': 'En attente de vérification. Toi seul le vois.',
   'food.energyInconsistent': "L'énergie indiquée ne correspond pas aux macros. L'étiquette contient peut-être une erreur.",
+  'food.implausible': "Ces valeurs ne peuvent pas être pour 100 g (kJ saisis comme kcal, ou un paquet entier ?). Vérifie-les sur l'étiquette avant d'enregistrer.",
   'food.servingLabel': '1 portion',
   'food.packageUnit': 'emballage',
   'food.meal': 'Repas',
@@ -673,6 +674,8 @@ const fr: Record<MessageKey, string> = {
   'pair.row': 'Relier openGym',
   'pair.rowSub': 'Un code au lieu de copier un jeton',
   'pair.localOnly': 'Nécessite openNutrition sur ton propre serveur : openGym ne peut pas joindre une app qui tourne seulement sur ce téléphone.',
+  'pair.noOrigins': "Si openGym n'arrive pas à joindre openNutrition : ce serveur n'autorise encore aucune adresse web d'openGym. Demande à la personne qui le gère de définir INTEGRATION_ORIGINS (ou OPENGYM_URL).",
+  'pair.noOriginsAdmin': "Si openGym n'arrive pas à joindre openNutrition : ce serveur n'autorise encore aucune adresse web d'openGym, donc le navigateur bloque la liaison (CORS). Définis INTEGRATION_ORIGINS=https://ton-adresse-opengym (ou OPENGYM_URL) dans .env et redémarre.",
   'device.row': 'Se connecter sur un autre appareil',
   'device.rowSub': 'Un code à usage unique au lieu du mot de passe',
   'device.steps': "Sur l'autre appareil (l'app ou un navigateur), touche « Se connecter avec un code » sur l'écran de connexion et saisis ce code. Il fonctionne une fois, pendant dix minutes.",
@@ -725,6 +728,10 @@ const fr: Record<MessageKey, string> = {
   'recipe.deleted': 'Recette supprimée',
 
   'contribute.title': 'Ajouter un produit',
+
+  'contribute.edit': 'Modifier le produit',
+
+  'contribute.editTitle': 'Modifier ton produit',
   'label.read': "Lire l'étiquette sur une photo",
   'label.reading': "Lecture de l'étiquette…",
   'label.hint': 'Photographie le tableau nutritionnel, bien droit et net. Les chiffres arrivent dans le formulaire plus bas.',

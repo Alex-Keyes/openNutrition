@@ -2,6 +2,7 @@
 // Enter a supplement from its label. The user says what each amount means: the nutrient
 // itself, the weight of a chemical form, or another ingredient. Compound weights are turned
 // into elemental amounts only for exactly defined forms (server side, marked "calculated").
+import { uuid } from '@/lib/client/uuid'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
@@ -34,7 +35,7 @@ const CATS = ['creatine', 'protein', 'preworkout', 'electrolyte', 'vitamin', 'mi
 const FORMS = ['powder', 'capsule', 'tablet', 'softgel', 'liquid', 'gummy', 'other'] as const
 const UNITS = ['g', 'mg', 'µg', 'IU', 'kcal']
 
-const blank = (): IngRow => ({ key: crypto.randomUUID(), name: '', amount: null, unit: 'mg', amountBasis: 'nutrient', nutrientCode: '', compoundId: '' })
+const blank = (): IngRow => ({ key: uuid(), name: '', amount: null, unit: 'mg', amountBasis: 'nutrient', nutrientCode: '', compoundId: '' })
 
 export default function NewSupplementPage() {
   const { t, fmt } = useApp()
@@ -70,7 +71,7 @@ export default function NewSupplementPage() {
     setIngs(
       e.ingredients.length
         ? e.ingredients.map((i) => ({
-            key: crypto.randomUUID(),
+            key: uuid(),
             name: i.name,
             amount: i.amount,
             unit: i.unit ?? 'mg',

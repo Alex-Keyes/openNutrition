@@ -375,6 +375,7 @@ const en = {
   'food.package': 'Package',
   'food.pending': 'Waiting for review. Only you can see it.',
   'food.energyInconsistent': 'The stated energy does not match the macros. The label may contain an error.',
+  'food.implausible': 'These values cannot be per 100 g (kJ typed as kcal, or a whole pack?). Check them against the label before you log.',
   'food.servingLabel': '1 serving',
   'food.packageUnit': 'package',
   'food.meal': 'Meal',
@@ -672,6 +673,8 @@ const en = {
   'pair.row': 'Link openGym',
   'pair.rowSub': 'A code instead of copying a token',
   'pair.localOnly': 'Needs openNutrition on your own server: openGym cannot reach an app that runs on this phone only.',
+  'pair.noOrigins': 'If openGym says it cannot reach openNutrition: this server allows no openGym web address yet. Ask the person who runs it to set INTEGRATION_ORIGINS (or OPENGYM_URL).',
+  'pair.noOriginsAdmin': 'If openGym says it cannot reach openNutrition: this server allows no openGym web address yet, so the browser blocks the link (CORS). Set INTEGRATION_ORIGINS=https://your-opengym-address (or OPENGYM_URL) in .env and restart.',
   'device.row': 'Sign in on another device',
   'device.rowSub': 'A one-time code instead of your password',
   'device.steps': 'On the other device (the phone app or a browser), tap “Sign in with a code” on the sign-in screen and type this code. It works once, for ten minutes.',
@@ -724,6 +727,10 @@ const en = {
   'recipe.deleted': 'Recipe deleted',
 
   'contribute.title': 'Add a product',
+
+  'contribute.edit': 'Edit product',
+
+  'contribute.editTitle': 'Edit your product',
   'label.read': 'Read the label from a photo',
   'label.reading': 'Reading the label…',
   'label.hint': 'Take a photo of the nutrition table, straight on and sharp. The numbers land in the form below.',

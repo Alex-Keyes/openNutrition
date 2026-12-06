@@ -376,6 +376,7 @@ const de: Record<MessageKey, string> = {
   'food.package': 'Packung',
   'food.pending': 'Wartet auf Prüfung. Nur du siehst es.',
   'food.energyInconsistent': 'Die angegebene Energie passt nicht zu den Makros. Das Etikett enthält eventuell einen Fehler.',
+  'food.implausible': 'Diese Werte können nicht pro 100 g sein (kJ als kcal eingetragen, oder eine ganze Packung?). Prüfe sie mit dem Etikett, bevor du einträgst.',
   'food.servingLabel': '1 Portion',
   'food.packageUnit': 'Packung',
   'food.meal': 'Mahlzeit',
@@ -673,6 +674,8 @@ const de: Record<MessageKey, string> = {
   'pair.row': 'openGym verbinden',
   'pair.rowSub': 'Ein Code statt Token kopieren',
   'pair.localOnly': 'Braucht openNutrition auf deinem eigenen Server: openGym erreicht keine App, die nur auf diesem Handy läuft.',
+  'pair.noOrigins': 'Wenn openGym openNutrition nicht erreicht: Dieser Server erlaubt noch keine openGym-Webadresse. Bitte die Person, die ihn betreibt, INTEGRATION_ORIGINS (oder OPENGYM_URL) zu setzen.',
+  'pair.noOriginsAdmin': 'Wenn openGym openNutrition nicht erreicht: Dieser Server erlaubt noch keine openGym-Webadresse, deshalb blockiert der Browser die Verbindung (CORS). Setze INTEGRATION_ORIGINS=https://deine-opengym-adresse (oder OPENGYM_URL) in der .env und starte neu.',
   'device.row': 'Auf einem anderen Gerät anmelden',
   'device.rowSub': 'Ein Einmalcode statt deines Passworts',
   'device.steps': 'Tippe auf dem anderen Gerät (Handy-App oder Browser) im Anmeldebildschirm auf „Mit Code anmelden“ und gib diesen Code ein. Er funktioniert einmal, zehn Minuten lang.',
@@ -725,6 +728,10 @@ const de: Record<MessageKey, string> = {
   'recipe.deleted': 'Rezept gelöscht',
 
   'contribute.title': 'Produkt hinzufügen',
+
+  'contribute.edit': 'Produkt bearbeiten',
+
+  'contribute.editTitle': 'Dein Produkt bearbeiten',
   'label.read': 'Nährwerttabelle fotografieren',
   'label.reading': 'Etikett wird gelesen…',
   'label.hint': 'Fotografier die Nährwerttabelle, gerade und scharf. Die Zahlen landen im Formular unten.',

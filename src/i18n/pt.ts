@@ -376,6 +376,7 @@ const pt: Record<MessageKey, string> = {
   'food.package': 'Embalagem',
   'food.pending': 'À espera de revisão. Só tu o vês.',
   'food.energyInconsistent': 'A energia indicada não bate certo com os macros. O rótulo pode ter um erro.',
+  'food.implausible': 'Estes valores não podem ser por 100 g (kJ escritos como kcal, ou uma embalagem inteira?). Confirma-os no rótulo antes de registar.',
   'food.servingLabel': '1 porção',
   'food.packageUnit': 'embalagem',
   'food.meal': 'Refeição',
@@ -673,6 +674,8 @@ const pt: Record<MessageKey, string> = {
   'pair.row': 'Ligar o openGym',
   'pair.rowSub': 'Um código em vez de copiar um token',
   'pair.localOnly': 'Precisa do openNutrition no teu próprio servidor: o openGym não consegue chegar a uma app que só corre neste telefone.',
+  'pair.noOrigins': 'Se o openGym não chega ao openNutrition: este servidor ainda não permite nenhum endereço web do openGym. Pede a quem o gere para definir INTEGRATION_ORIGINS (ou OPENGYM_URL).',
+  'pair.noOriginsAdmin': 'Se o openGym não chega ao openNutrition: este servidor ainda não permite nenhum endereço web do openGym, por isso o navegador bloqueia a ligação (CORS). Define INTEGRATION_ORIGINS=https://o-teu-endereco-opengym (ou OPENGYM_URL) no .env e reinicia.',
   'device.row': 'Iniciar sessão noutro dispositivo',
   'device.rowSub': 'Um código de uso único em vez da palavra-passe',
   'device.steps': 'No outro dispositivo (a app ou um navegador), toca em «Entrar com um código» no ecrã de início de sessão e escreve este código. Funciona uma vez, durante dez minutos.',
@@ -725,6 +728,10 @@ const pt: Record<MessageKey, string> = {
   'recipe.deleted': 'Receita apagada',
 
   'contribute.title': 'Adicionar um produto',
+
+  'contribute.edit': 'Editar produto',
+
+  'contribute.editTitle': 'Editar o teu produto',
   'label.read': 'Ler o rótulo a partir de uma foto',
   'label.reading': 'A ler o rótulo…',
   'label.hint': 'Tira uma foto à tabela nutricional, direita e nítida. Os números vão para o formulário em baixo.',
