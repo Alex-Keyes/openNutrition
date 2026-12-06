@@ -62,6 +62,7 @@ const DEFAULT_MEAL_NAMES: Record<string, Record<string, string>> = {
   it: { breakfast: 'Colazione', lunch: 'Pranzo', dinner: 'Cena', snacks: 'Spuntini' },
   es: { breakfast: 'Desayuno', lunch: 'Almuerzo', dinner: 'Cena', snacks: 'Tentempiés' },
   pt: { breakfast: 'Pequeno-almoço', lunch: 'Almoço', dinner: 'Jantar', snacks: 'Lanches' },
+  vi: { breakfast: 'Bữa sáng', lunch: 'Bữa trưa', dinner: 'Bữa tối', snacks: 'Ăn vặt' },
 }
 
 /** Default meal names follow the language as long as the user has not renamed them. */

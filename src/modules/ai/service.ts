@@ -67,6 +67,7 @@ const FILLER = new Set(['and', 'with', 'the', 'raw', 'fresh', 'cooked', 'food', 
 function stems(s: string): string[] {
   return s
     .toLowerCase()
+    .replace(/đ/g, 'd')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .split(/[^a-z]+/)
@@ -90,6 +91,7 @@ const STAPLES = new Set(['rice', 'pasta', 'spaghetti', 'macaroni', 'noodle', 'no
 const plainWords = (s: string) =>
   s
     .toLowerCase()
+    .replace(/đ/g, 'd')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .split(/[^a-z]+/)
