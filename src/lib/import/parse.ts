@@ -1,8 +1,9 @@
 // Reading other apps' exports. Switching apps is the biggest reason people never start, so a
-// MyFitnessPal, Cronometer or Lose It! CSV (or any CSV with a date and a calories column) becomes
+// MyFitnessPal, Cronometer, Lose It! or FatSecret CSV (or any CSV with a date and a calories column) becomes
 // diary entries and weigh-ins here. Headers are matched loosely: the apps rename them between export
 // paths and languages, and a column we do not recognise is simply left out (unknown, never zero).
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
+import { readFatSecret } from './fatsecret'
 
 /** RFC 4180 CSV (also ; or tab separated), quotes and line breaks inside quotes included. */
 export function parseCsv(text: string): string[][] {
@@ -38,7 +39,7 @@ export function parseCsv(text: string): string[][] {
   return rows
 }
 
-export type ImportApp = 'myfitnesspal' | 'cronometer' | 'loseit' | 'generic'
+export type ImportApp = 'myfitnesspal' | 'cronometer' | 'loseit' | 'fatsecret' | 'generic'
 
 export interface FoodRow {
   date: string
@@ -71,7 +72,7 @@ const NUTRIENT_HEADERS: [RegExp, NutrientCode, number][] = [
   [/^(energy kj|kj|kilojoules)$/, 'energy', 1 / 4.184],
   [/^(protein|protein g|proteins|eiweiss|eiweiss g)$/, 'protein', 1],
   [/^(carbohydrates|carbohydrates g|carbs|carbs g|carbohydrate|kohlenhydrate|kohlenhydrate g|net carbs g)$/, 'carbohydrate', 1],
-  [/^(fat|fat g|total fat|fett|fett g)$/, 'fat', 1],
+  [/^(fat|fats|fat g|total fat|fett|fett g)$/, 'fat', 1],
   [/^(saturated fat|saturated fat g|saturated|sat fat g|gesattigte fettsauren)$/, 'saturated_fat', 1],
   [/^(polyunsaturated fat|polyunsaturated g)$/, 'polyunsaturated_fat', 1],
   [/^(monounsaturated fat|monounsaturated g)$/, 'monounsaturated_fat', 1],
@@ -132,6 +133,9 @@ export function parseNumber(v: string): number | null {
 
 /** Reads one export file. Returns null when it has no date column or nothing we understand. */
 export function readExport(text: string, fileName = ''): Parsed | null {
+  // FatSecret's Detailed report is not a flat table: day, meal, food and amount are nested lines
+  const fatsecret = readFatSecret(text)
+  if (fatsecret) return fatsecret
   const rows = parseCsv(text)
   if (rows.length < 2) return null
   const head = rows[0].map(norm)
@@ -203,7 +207,7 @@ export function readExport(text: string, fileName = ''): Parsed | null {
 }
 
 export function appName(app: ImportApp): string {
-  return app === 'myfitnesspal' ? 'MyFitnessPal' : app === 'cronometer' ? 'Cronometer' : app === 'loseit' ? 'Lose It!' : 'Import'
+  return app === 'myfitnesspal' ? 'MyFitnessPal' : app === 'cronometer' ? 'Cronometer' : app === 'loseit' ? 'Lose It!' : app === 'fatsecret' ? 'FatSecret' : 'Import'
 }
 
 /** Their meal name -> one of our slots: by name first, then by time of day words, else snacks. */

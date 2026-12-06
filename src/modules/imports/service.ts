@@ -32,12 +32,13 @@ function parseAll(files: ImportFile[]) {
 }
 
 const range = (dates: string[]) => (dates.length ? { from: dates.reduce((a, b) => (a < b ? a : b)), to: dates.reduce((a, b) => (a > b ? a : b)) } : { from: null, to: null })
-const key = (date: string, name: string, energy: number | undefined) => `${date}|${name}|${Math.round(energy ?? -1)}`
+// day, meal, name, amount and energy: the same food in two meals of one day (bread at lunch and at dinner) is two entries
+const key = (date: string, slot: string, name: string, amount: string | null, energy: number | undefined) => `${date}|${slot}|${name}|${amount ?? ''}|${Math.round(energy ?? -1)}`
 
 /** What an import would do, without writing anything. */
 export async function previewImport(db: Db, user: User, files: ImportFile[]) {
   const { parsed, unreadable, foods, weights, app } = parseAll(files)
-  const { newFoods, newWeights } = await notYetThere(db, user.id, foods, weights)
+  const { newFoods, newWeights } = await notYetThere(db, user.id, user.settings.mealSlots, foods, weights)
   return {
     app,
     appName: appName(app),
@@ -52,17 +53,17 @@ export async function previewImport(db: Db, user: User, files: ImportFile[]) {
   }
 }
 
-/** Rows already imported before (same day, name and energy) and days that have a weigh-in stay out. */
-async function notYetThere(db: Db, userId: string, foods: FoodRow[], weights: WeightRow[]) {
+/** Rows already imported before (same day, meal, name, amount and energy) and days that have a weigh-in stay out. */
+async function notYetThere(db: Db, userId: string, slots: { id: string; name: string }[], foods: FoodRow[], weights: WeightRow[]) {
   const r = range([...foods.map((f) => f.date), ...weights.map((w) => w.date)])
   if (!r.from || !r.to) return { newFoods: foods, newWeights: weights }
   const existing = await db
-    .select({ date: diaryEntries.date, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
+    .select({ date: diaryEntries.date, mealSlot: diaryEntries.mealSlot, name: diaryEntries.name, note: diaryEntries.note, nutrients: diaryEntries.nutrients })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, userId), isNotNull(diaryEntries.importId), gte(diaryEntries.date, r.from), lte(diaryEntries.date, r.to)))
-  const seen = new Set(existing.map((e) => key(e.date, e.name, e.nutrients.energy)))
+  const seen = new Set(existing.map((e) => key(e.date, e.mealSlot, e.name, e.note, e.nutrients.energy)))
   const newFoods = foods.filter((f) => {
-    const k = key(f.date, f.name, f.nutrients.energy)
+    const k = key(f.date, mapMeal(f.meal, slots), f.name, f.amount, f.nutrients.energy)
     if (seen.has(k)) return false
     seen.add(k)
     return true
@@ -79,7 +80,7 @@ async function notYetThere(db: Db, userId: string, foods: FoodRow[], weights: We
 export async function runImport(db: Db, user: User, files: ImportFile[]) {
   const { parsed, foods, weights, app } = parseAll(files)
   if (!parsed.length) throw new HttpError(400, 'unreadable', 'None of these files looks like a food or weight export')
-  const { newFoods, newWeights } = await notYetThere(db, user.id, foods, weights)
+  const { newFoods, newWeights } = await notYetThere(db, user.id, user.settings.mealSlots, foods, weights)
   const stats = {
     entries: newFoods.length,
     weights: newWeights.length,
