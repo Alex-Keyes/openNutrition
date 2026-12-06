@@ -359,7 +359,7 @@ const vi: Record<MessageKey, string> = {
   'describe.placeholder': '2 quả trứng, 1 quả chuối và 200 g sữa chua',
   'describe.find': 'Tìm các món',
   'describe.speak': 'Nói',
-  'describe.hint': 'Gõ như khi nhắn tin. Dùng dấu phẩy hoặc "và" giữa các món; lượng tính bằng g, ml, cốc, thìa hoặc cái.',
+  'describe.hint': 'Gõ như khi nhắn tin. Dùng dấu phẩy hoặc "và" giữa các món; lượng tính bằng g, ml, cốc, thìa canh, thìa cà phê hoặc số quả, số cái.',
   'describe.found': 'Kết quả tìm được',
   'describe.notFound': 'Không tìm thấy “{line}”',
   'add.multi': 'Chọn nhiều',

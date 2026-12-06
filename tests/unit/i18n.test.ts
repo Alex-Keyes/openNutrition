@@ -5,10 +5,11 @@ import fr from '@/i18n/fr'
 import it_ from '@/i18n/it'
 import es from '@/i18n/es'
 import pt from '@/i18n/pt'
+import vi from '@/i18n/vi'
 import { translator } from '@/i18n'
 import { intlLocale, pickLocale } from '@/i18n/locales'
 
-const PACKS = { de, fr, it: it_, es, pt }
+const PACKS = { de, fr, it: it_, es, pt, vi }
 
 describe('translations', () => {
   for (const [lang, pack] of Object.entries(PACKS)) {

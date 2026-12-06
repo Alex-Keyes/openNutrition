@@ -10,8 +10,9 @@ import { GET as recent } from '@/app/api/v1/foods/recent-searches/route'
 import { GET as duplicates } from '@/app/api/v1/foods/[id]/duplicates/route'
 import { GET as pending } from '@/app/api/v1/admin/contributions/route'
 import { POST as review } from '@/app/api/v1/admin/contributions/[id]/route'
-import { clearBarcodeCaches, upsertFoods } from '@/modules/foods/service'
+import { clearBarcodeCaches, searchFoods, upsertFoods, type SearchInput } from '@/modules/foods/service'
 import { normalizeOffProduct } from '@/modules/sources/off'
+import { englishFor } from '@/modules/foods/terms'
 import { resetRateLimits } from '@/server/ratelimit'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -284,5 +285,19 @@ describe('searching in other languages', () => {
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
     for (const q of ['poulet', 'petto di pollo', 'pechuga de pollo', 'peito de frango']) expect(await names(q), q).toContain('Chicken, breast, skinless, raw')
     for (const q of ['flocons d’avoine', 'fiocchi di avena', 'copos de avena', 'flocos de aveia']) expect(await names(q), q).toContain('Oats, rolled')
+  })
+  it('Vietnamese words find the English record, but only in a Vietnamese search', async () => {
+    const names = async (q: string, locale?: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, locale)).items.map((f) => f.name)
+    expect(await names('ức gà', 'vi')).toContain('Chicken, breast, skinless, raw')
+    expect(await names('uc ga', 'vi')).toContain('Chicken, breast, skinless, raw')
+    // the Vietnamese words only apply to Vietnamese searches: an English "bun" stays a bun
+    expect(englishFor('bun', 'vi')).toContain('rice noodles')
+    expect(englishFor('bun', 'en')).toEqual([])
+    expect(englishFor('bun')).toEqual([])
+  })
+  it('folds đ to d, so "đậu" and "dau" find the same record', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'vi-dau', name: 'Đậu phụ chiên', nutrients: { energy: 270 } })])
+    expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'đậu phụ', page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
+    expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'dau phu', page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
   })
 })

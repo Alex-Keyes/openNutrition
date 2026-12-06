@@ -90,16 +90,13 @@ const ROMANCE: Record<string, string[]> = {
 }
 // Vietnamese food words -> English. Search keys drop the tone marks and fold đ to d, so many syllables collide
 // ("ca" is cá fish and cà eggplant, "bo" is bò beef and bơ butter/avocado, "dua" is dứa, dừa and dưa);
-// only syllables that stay unambiguous without their marks, and are not words of the other languages ("mít" is left out: German "mit"), are listed.
+// only syllables that stay unambiguous without their marks are listed. Used for Vietnamese searches only,
+// so an English "bun" or a German "mit" is never read as Vietnamese.
 const VI: Record<string, string[]> = {
-  ga: ['chicken'], vit: ['duck'], heo: ['pork'], thit: ['meat'], tom: ['shrimp'], cua: ['crab'], muc: ['squid'], oc: ['snail'], trung: ['egg'],
-  sua: ['milk'], gao: ['rice'], com: ['rice cooked'], bun: ['rice noodles'], mien: ['noodles cellophane'], rau: ['vegetables'], hanh: ['onion'], toi_: ['garlic'],
-  gung: ['ginger'], nam: ['mushrooms'], chuoi: ['banana'], tao: ['apple'], cam: ['orange'], xoai: ['mango'], oi: ['guava'], nho: ['grapes'], chanh: ['lemon', 'lime'],
+  ga: ['chicken'], uc: ['breast'], dui: ['thigh', 'leg'], vit: ['duck'], heo: ['pork'], thit: ['meat'], tom: ['shrimp'], cua: ['crab'], muc: ['squid'], oc: ['snail'], trung: ['egg'],
+  sua: ['milk'], gao: ['rice'], com: ['rice cooked'], bun: ['rice noodles'], mien: ['noodles cellophane'], rau: ['vegetables'], hanh: ['onion'], toi: ['garlic'],
+  gung: ['ginger'], nam: ['mushrooms'], mit: ['jackfruit'], chuoi: ['banana'], tao: ['apple'], cam: ['orange'], xoai: ['mango'], oi: ['guava'], nho: ['grapes'], chanh: ['lemon', 'lime'],
   nhan: ['longans'], vai: ['litchis'], muoi: ['salt'], duong: ['sugar'], bia: ['beer'], tra: ['tea'], phe: ['coffee'], kem: ['ice cream'],
-}
-for (const [k, v] of Object.entries(VI)) {
-  const key = k.replace(/_$/, '')
-  DE[key] = [...new Set([...(DE[key] ?? []), ...v])]
 }
 
 // keys with a trailing _ repeat a word already listed for another language; the plain key is the one people type
@@ -117,7 +114,8 @@ for (const [k, v] of Object.entries(ALIAS)) {
 /** "kaese" -> "kase", "muesli" -> "musli": how people type umlauts without the keys. */
 const plain = (w: string) => w.replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
 
-/** The English alternatives for one German search word, or none. */
-export function englishFor(token: string): string[] {
+/** The English alternatives for one search word, or none. `locale` 'vi' adds the Vietnamese words. */
+export function englishFor(token: string, locale?: string): string[] {
+  if (locale === 'vi' && VI[token]) return VI[token]
   return DE[token] ?? DE[plain(token)] ?? []
 }

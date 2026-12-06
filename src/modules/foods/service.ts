@@ -188,6 +188,8 @@ export async function foodCategories(db: Db, userId: string) {
 }
 
 // Forms nobody means unless they type them: sorted after the plain food.
+// Vietnamese has its own: unaccented syllables collide with the words above (lá, lê, da, đỏ, dê, cơm)
+const STOPWORDS_VI = new Set(['va', 'voi'])
 const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'da', 'do', 'du', 'des', 'del', 'della', 'dei', 'd', 'la', 'le', 'les', 'el', 'il', 'lo', 'et', 'e', 'y', 'con', 'avec', 'com', 'mit', 'und', 'der', 'die', 'das', 'von'])
 // Whole words (plural and -d forms too), so "pie" never hits "pieces".
 const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
@@ -214,22 +216,23 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
     const words = key.split(' ').filter((t) => t.length > 0)
-    const content = words.filter((t) => !STOPWORDS.has(t))
+    const stop = locale === 'vi' ? STOPWORDS_VI : STOPWORDS
+    const content = words.filter((t) => !stop.has(t))
     const tokens = (content.length ? content : words).slice(0, 8)
     const like = (w: string) => sql`${foods.searchText} like ${'%' + escapeLike(w) + '%'}`
     // each word, or its English equivalent ("haferflocken" -> "oats"), must appear
     const allTokens = sql.join(
       tokens.map((t) => {
-        const alts = englishFor(t).map((a) => sql.join(a.split(' ').map(like), sql` and `))
+        const alts = englishFor(t, locale).map((a) => sql.join(a.split(' ').map(like), sql` and `))
         return alts.length ? sql`(${like(t)} or ${sql.join(alts.map((a) => sql`(${a})`), sql` or `)})` : like(t)
       }),
       sql` and `,
     )
     // the same query in English, for ranking
-    const en = tokens.map((t) => englishFor(t)[0] ?? t).join(' ')
+    const en = tokens.map((t) => englishFor(t, locale)[0] ?? t).join(' ')
     // token match OR trigram word similarity, so "protien" still finds "protein"
     where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
-    const first = englishFor(tokens[0])[0] ?? tokens[0]
+    const first = englishFor(tokens[0], locale)[0] ?? tokens[0]
     const unusual = UNUSUAL.filter((w) => !key.includes(w.slice(0, 5)))
     const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w))
     // names compared without commas, word by word: "chicken breast" is the start of "Chicken, breast, raw",
