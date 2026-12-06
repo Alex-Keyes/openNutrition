@@ -179,5 +179,5 @@ export function readFatSecret(text: string): Parsed | null {
     }
   }
   if (!foods.length) return null
-  return { app: 'fatsecret', kind: 'food', foods, weights: [], skipped, columns }
+  return { app: 'fatsecret', kind: 'food', foods, weights: [], ownFoods: [], goalKg: null, skipped, columns }
 }

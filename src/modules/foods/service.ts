@@ -1,6 +1,6 @@
 // The local food catalogue: storage, search, barcode lookup, duplicates and contributions.
 
-import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, isNull, notLike, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { foodBarcodes, foods, recentSearches } from '@/db/schema'
@@ -572,7 +572,8 @@ export async function deleteContribution(db: Db, user: User, id: string) {
 }
 
 export async function pendingContributions(db: Db) {
-  return db.select().from(foods).where(eq(foods.status, 'pending')).orderBy(foods.createdAt).limit(200)
+  // own foods brought over from another app are private: they are not offered for review
+  return db.select().from(foods).where(and(eq(foods.status, 'pending'), notLike(foods.sourceId, 'import:%'))).orderBy(foods.createdAt).limit(200)
 }
 
 export async function reviewContribution(db: Db, id: string, decision: 'approve' | 'reject', note: string | null) {
