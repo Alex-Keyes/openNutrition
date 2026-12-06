@@ -32,7 +32,8 @@ function parseAll(files: ImportFile[]) {
 }
 
 const range = (dates: string[]) => (dates.length ? { from: dates.reduce((a, b) => (a < b ? a : b)), to: dates.reduce((a, b) => (a > b ? a : b)) } : { from: null, to: null })
-const key = (date: string, name: string, energy: number | undefined) => `${date}|${name}|${Math.round(energy ?? -1)}`
+// day, name and energy; JSON so that no name can be read as another key
+const key = (date: string, name: string, energy: number | undefined) => JSON.stringify([date, name, Math.round(energy ?? -1)])
 
 /** What an import would do, without writing anything. */
 export async function previewImport(db: Db, user: User, files: ImportFile[]) {
@@ -52,7 +53,11 @@ export async function previewImport(db: Db, user: User, files: ImportFile[]) {
   }
 }
 
-/** Rows already imported before (same day, name and energy) and days that have a weigh-in stay out. */
+/**
+ * Rows already imported before (same day, name and energy) and days that have a weigh-in stay out. Rows count one for one:
+ * a file with the same food twice in a day (bread at lunch and at dinner) brings in two entries, and the same file again
+ * brings in none. Nothing else of the entry takes part, so a note, a meal or a meal slot changed since does not matter.
+ */
 async function notYetThere(db: Db, userId: string, foods: FoodRow[], weights: WeightRow[]) {
   const r = range([...foods.map((f) => f.date), ...weights.map((w) => w.date)])
   if (!r.from || !r.to) return { newFoods: foods, newWeights: weights }
@@ -60,11 +65,18 @@ async function notYetThere(db: Db, userId: string, foods: FoodRow[], weights: We
     .select({ date: diaryEntries.date, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, userId), isNotNull(diaryEntries.importId), gte(diaryEntries.date, r.from), lte(diaryEntries.date, r.to)))
-  const seen = new Set(existing.map((e) => key(e.date, e.name, e.nutrients.energy)))
+  const seen = new Map<string, number>()
+  for (const e of existing) {
+    const k = key(e.date, e.name, e.nutrients.energy)
+    seen.set(k, (seen.get(k) ?? 0) + 1)
+  }
   const newFoods = foods.filter((f) => {
     const k = key(f.date, f.name, f.nutrients.energy)
-    if (seen.has(k)) return false
-    seen.add(k)
+    const left = seen.get(k) ?? 0
+    if (left > 0) {
+      seen.set(k, left - 1)
+      return false
+    }
     return true
   })
   const have = new Set((await db.select({ date: bodyWeights.date }).from(bodyWeights).where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, r.from), lte(bodyWeights.date, r.to)))).map((w) => w.date))
