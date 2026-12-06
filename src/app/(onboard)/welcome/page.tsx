@@ -59,7 +59,7 @@ export default function WelcomePage() {
   const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(p?.calcAs ?? 'avg')
   const [birthYear, setBirthYear] = useState<number | null>(p?.birthYear ?? null)
   const [height, setHeight] = useState<number | null>(p?.heightCm ? (imperial ? Math.round(p.heightCm / 2.54) : p.heightCm) : null)
-  const [weightIn, setWeight] = useState<number | null>(null)
+  const [weightIn, setWeight] = useState<number | null | undefined>(undefined)
   // a measured resting energy (kcal) replaces the formula; shown in the user's energy unit
   const [resting, setResting] = useState<number | null>(p?.restingKcal ?? null)
   const restingOk = resting === null || (resting >= 600 && resting <= 5000)
@@ -72,7 +72,7 @@ export default function WelcomePage() {
   const lastW = useApi<{ items: { weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(today0, -60)}&to=${today0}`)
   const ogDays = og.data?.linked && og.data.workouts.length ? Math.min(7, Math.round(new Set(og.data.workouts.map((w) => w.d)).size / 4)) : null
   const lastKg = lastW.data?.items.at(-1)?.weightKg ?? null
-  const weight = weightIn ?? (lastKg ? Math.round((imperial ? lastKg * 2.2046226218 : lastKg) * 10) / 10 : null)
+  const weight = weightIn !== undefined ? weightIn : (lastKg ? Math.round((imperial ? lastKg * 2.2046226218 : lastKg) * 10) / 10 : null)
   const trainingDays = trainingIn ?? ogDays ?? 3
   const [edits, setEdits] = useState<Record<string, number | null>>({})
   const [editing, setEditing] = useState(false)
@@ -118,7 +118,7 @@ export default function WelcomePage() {
     const targets = Object.fromEntries(Object.entries(final).filter(([, v]) => v !== null && v !== undefined)) as Record<string, number>
     await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets } })
     // a weight taken over from openGym stays openGym's; only one typed here is saved
-    if (weightKg && weightIn !== null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
+    if (weightKg && weightIn != null) await api('/api/v1/body-weights', { body: { date: localISO(), weightKg: Math.round(weightKg * 10) / 10 } }).catch((e) => toast(errorText(e, t), true))
     return { goal, pace: goal === 'lose' || goal === 'gain' ? pace : undefined, sex, ...(sex === 'other' && calcAs !== 'avg' ? { calcAs } : {}), birthYear, heightCm: Math.round(heightCm), everyday, trainingDays, ...(resting ? { restingKcal: Math.round(resting) } : {}) }
   }
   async function finishTargetsOnly() {
@@ -265,7 +265,7 @@ export default function WelcomePage() {
             <div className="wz-nums stagger" style={{ '--i': 1 } as React.CSSProperties}>
               <BigNum label={t('welcome.birthYear')} value={birthYear} onChange={setBirthYear} placeholder={String(year - 28)} />
               <BigNum label={t('welcome.height')} unit={imperial ? 'in' : 'cm'} value={height} onChange={setHeight} placeholder={imperial ? '70' : '178'} />
-              <BigNum key={weightIn === null ? 'auto' + weight : 'own'} label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
+              <BigNum label={t('welcome.weight')} unit={fmt.weightUnit} value={weight} onChange={setWeight} placeholder={imperial ? '170' : '78'} />
             </div>
             <details className="fold stagger" style={{ '--i': 2 } as React.CSSProperties} open={resting !== null}>
               <summary>{t('welcome.resting')}</summary>
