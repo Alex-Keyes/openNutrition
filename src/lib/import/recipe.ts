@@ -78,7 +78,9 @@ const VI_UNITS: [RegExp, string][] = [
   [/^(?:thìa|muỗng)\s+(?:cà\s+phê|nhỏ|cafe)\s+/i, 'tsp'],
   [/^(?:cốc|ly)\s+/i, 'cup'],
 ]
-const VI_CLASSIFIER = /^(?:quả|trái|cái|con|miếng|lát|củ|hộp|gói|lon|chai|tô|bát|chén|đĩa|suất|phần|cuốn|ổ|viên|bịch|nắm|khúc)\s+/i
+// Only after a count, and not where the word starts a food's own name ("trái cây" fruit, "củ cải" radish,
+// "củ sen" lotus root): "2 kg trái cây" keeps "trái cây", "2 quả trứng" becomes "trứng".
+const VI_CLASSIFIER = /^(?:quả|trái(?!\s+cây)|cái|con|miếng|lát|củ(?!\s+(?:cải|sen|đậu|kiệu|hành|dền|năng|từ))|hộp|gói|lon|chai|tô|bát|chén|đĩa|suất|phần|cuốn|ổ|viên|bịch|nắm|khúc)\s+/i
 const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
 
 export function parseIngredientLine(line: string): ParsedLine {
@@ -106,7 +108,7 @@ export function parseIngredientLine(line: string): ParsedLine {
     unit = vi[1]
     s = s.replace(vi[0], '')
   }
-  s = s.replace(VI_CLASSIFIER, '')
+  if (amount !== null) s = s.replace(VI_CLASSIFIER, '')
   const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?\s+(.*)$/.exec(s)
   const word = glued ? glued[2] : ''
   const hit = unit ? undefined : UNITS.find(([re]) => re.test(word))

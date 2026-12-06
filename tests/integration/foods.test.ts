@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { inArray, sql } from 'drizzle-orm'
 import { foods } from '@/db/schema'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { call, freshDb, signUp } from '../helpers'
+import { call, freshDb, runMigration, signUp } from '../helpers'
 import { GET as search, POST as contribute } from '@/app/api/v1/foods/route'
 import { GET as getFood } from '@/app/api/v1/foods/[id]/route'
 import { GET as barcode } from '@/app/api/v1/barcode/[code]/route'
@@ -12,7 +12,7 @@ import { GET as pending } from '@/app/api/v1/admin/contributions/route'
 import { POST as review } from '@/app/api/v1/admin/contributions/[id]/route'
 import { clearBarcodeCaches, searchFoods, upsertFoods, type SearchInput } from '@/modules/foods/service'
 import { normalizeOffProduct } from '@/modules/sources/off'
-import { englishFor } from '@/modules/foods/terms'
+import { englishFor, vietnameseTokens } from '@/modules/foods/terms'
 import { resetRateLimits } from '@/server/ratelimit'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -295,9 +295,25 @@ describe('searching in other languages', () => {
     expect(englishFor('bun', 'en')).toEqual([])
     expect(englishFor('bun')).toEqual([])
   })
+  it('"thịt gà" finds chicken without asking for the word meat, and "thịt" alone still searches', async () => {
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, 'vi')).items.map((f) => f.name)
+    expect(await names('thịt gà')).toContain('Chicken, breast, skinless, raw')
+    expect(vietnameseTokens(['thit'])).toEqual(['thit'])
+    expect(vietnameseTokens(['thit', 'ga'])).toEqual(['ga'])
+  })
   it('folds đ to d, so "đậu" and "dau" find the same record', async () => {
     await upsertFoods(h.db, [base({ sourceId: 'vi-dau', name: 'Đậu phụ chiên', nutrients: { energy: 270 } })])
     expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'đậu phụ', page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
     expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'dau phu', page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
+  })
+  it('migration 0018 repairs a record stored with the old key, without reimporting it', async () => {
+    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name)
+    // stored before the fold: the old key dropped đ ("đậu" -> " au"), and the name is decomposed (NFD)
+    await upsertFoods(h.db, [base({ sourceId: 'vi-legacy', name: 'Đậu hũ non Đồng Nai'.normalize('NFD'), nutrients: { energy: 60 } })])
+    await h.db.update(foods).set({ searchText: 'au hu non ong nai' }).where(inArray(foods.sourceId, ['vi-legacy']))
+    await runMigration(h.db, '0018_search_text_fold_d.sql')
+    expect(await find('dau hu non')).toContain('Đậu hũ non Đồng Nai'.normalize('NFD'))
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['vi-legacy']))
+    expect(row.s.startsWith('dau hu non dong nai ')).toBe(true) // folded first, so the 2,000 cap trims the old key
   })
 })

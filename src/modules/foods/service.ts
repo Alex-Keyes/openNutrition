@@ -12,7 +12,7 @@ import type { User } from '@/server/session'
 import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
-import { englishFor } from './terms'
+import { englishFor, vietnameseTokens } from './terms'
 import { dedupeKey, searchKey } from './text'
 
 export type Food = typeof foods.$inferSelect
@@ -188,9 +188,13 @@ export async function foodCategories(db: Db, userId: string) {
 }
 
 // Forms nobody means unless they type them: sorted after the plain food.
-// Vietnamese has its own: unaccented syllables collide with the words above (lá, lê, da, đỏ, dê, cơm)
-const STOPWORDS_VI = new Set(['va', 'voi'])
 const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'da', 'do', 'du', 'des', 'del', 'della', 'dei', 'd', 'la', 'le', 'les', 'el', 'il', 'lo', 'et', 'e', 'y', 'con', 'avec', 'com', 'mit', 'und', 'der', 'die', 'das', 'von'])
+// Vietnamese searches: unaccented syllables collide with most of the list above (la = lá leaf, le = lê pear,
+// da = da skin, do = đỏ red, de = dê goat, di = dì, du = đu đủ, d = đ, lo = lò/lọ, e = ê, y = ý, con = con
+// classifier, com = cơm rice), so only words that cannot be Vietnamese food words stay:
+//   va (và, and), voi (với, with), and English of / the / and / with (people mix English in).
+// Left out on purpose: "an" (ăn, to eat: "đồ ăn vặt") and "a" (à/á).
+const STOPWORDS_VI = new Set(['va', 'voi', 'of', 'the', 'and', 'with'])
 // Whole words (plural and -d forms too), so "pie" never hits "pieces".
 const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
 // Words that mark the everyday version of a food; more of them ranks higher (English and Swiss German).
@@ -218,7 +222,8 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
     const words = key.split(' ').filter((t) => t.length > 0)
     const stop = locale === 'vi' ? STOPWORDS_VI : STOPWORDS
     const content = words.filter((t) => !stop.has(t))
-    const tokens = (content.length ? content : words).slice(0, 8)
+    const picked = content.length ? content : words
+    const tokens = (locale === 'vi' ? vietnameseTokens(picked) : picked).slice(0, 8)
     const like = (w: string) => sql`${foods.searchText} like ${'%' + escapeLike(w) + '%'}`
     // each word, or its English equivalent ("haferflocken" -> "oats"), must appear
     const allTokens = sql.join(
