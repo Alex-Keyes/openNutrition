@@ -9,7 +9,7 @@
 //   - the four meals are listed in the same order in the Period Summary (breakfast, lunch, dinner, snacks).
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import type { FoodRow, Parsed } from './parse'
-import { parseCsv, parseNumber } from './parse'
+import { parseCsv, parseDate, parseNumber } from './parse'
 
 /** The columns after the date, in the order FatSecret writes them, with the unit each one has. */
 const COLUMNS: { code: NutrientCode; unit: string }[] = [
@@ -60,16 +60,36 @@ function monthTable(locale: string): Map<string, number> {
   return t
 }
 
-const DAY_ROW = /^\s*[^,]+,\s*([^\d,]+?)\s+(\d{1,2})\s*,\s*(\d{4})\s*$/
+/** "Sunday, November 1, 2026": weekday, month, day, year (the words change with the language, the order does not). */
+const DAY_ROW = /^\s*([^,]+),\s*([^\d,]+?)\s+(\d{1,2})\s*,\s*(\d{4})\s*$/
 
-/** The locale whose month names read every day in the file, or null. */
-function monthLocale(words: string[]): Map<string, number> | null {
+const word = (w: string) => fold(w).replace(/\.$/, '')
+
+function weekdayMatches(locale: string, date: Date, written: string): boolean {
+  return (['long', 'short'] as const).some((weekday) => {
+    try {
+      return word(new Intl.DateTimeFormat(locale, { weekday, timeZone: 'UTC' }).format(date)) === word(written)
+    } catch {
+      return false
+    }
+  })
+}
+
+/**
+ * The month names that read every day in the file. Some words are a month in one language and another in the next
+ * (Croatian "listopad" is October, Polish "listopad" is November), so when more than one language fits and they
+ * would give different dates, the weekday decides: it has to be the weekday of the date. If that does not settle
+ * it either, the file is not read at all rather than put on the wrong day.
+ */
+function resolveMonths(days: { weekday: string; month: string; day: number; year: number }[]): Map<string, number> | null {
+  const words = [...new Set(days.map((d) => word(d.month)))]
   if (!words.length) return null
-  for (const l of LOCALES) {
-    const t = monthTable(l)
-    if (words.every((w) => t.has(fold(w).replace(/\.$/, '')))) return t
-  }
-  return null
+  const fits = LOCALES.map((locale) => ({ locale, table: monthTable(locale) })).filter(({ table }) => words.every((w) => table.has(w)))
+  const dates = (table: Map<string, number>) => days.map((d) => new Date(Date.UTC(d.year, table.get(word(d.month))! - 1, d.day)))
+  const distinct = (list: typeof fits) => new Set(list.map(({ table }) => dates(table).map((d) => d.getTime()).join(',')))
+  if (distinct(fits).size === 1) return fits[0].table
+  const agreeing = fits.filter(({ locale, table }) => dates(table).every((date, i) => weekdayMatches(locale, date, days[i].weekday)))
+  return agreeing.length && distinct(agreeing).size === 1 ? agreeing[0].table : null
 }
 
 export function readFatSecret(text: string): Parsed | null {
@@ -103,8 +123,9 @@ export function readFatSecret(text: string): Parsed | null {
   const columns = known.map((c) => c.code)
 
   const body = rows.slice(headIdx + 1)
-  const dayWords = body.filter((r) => r.length > 2 && DAY_ROW.test(r[0])).map((r) => DAY_ROW.exec(r[0])![1])
-  const months = monthLocale([...new Set(dayWords)])
+  // only the day lines (not indented): a food called "Formula 1, 2026" is not a day
+  const dayLines = body.filter((r) => r.length > 2 && r[0] === r[0].trimStart() && DAY_ROW.test(r[0])).map((r) => DAY_ROW.exec(r[0])!)
+  const months = resolveMonths(dayLines.map((m) => ({ weekday: m[1], month: m[2], day: +m[3], year: +m[4] })))
   if (!months) return null
 
   // a decimal comma sits inside quotes (the comma is also the column separator) and is never a thousands
@@ -128,8 +149,9 @@ export function readFatSecret(text: string): Parsed | null {
     const indent = first.length - first.trimStart().length
     if (r.length > 2 && indent === 0) {
       const m = DAY_ROW.exec(first)
-      const month = m ? months.get(fold(m[1]).replace(/\.$/, '')) : undefined
-      date = m && month ? `${m[3]}-${String(month).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}` : null
+      const month = m ? months.get(word(m[2])) : undefined
+      // parseDate refuses a day that does not exist ("November 31"), which the database would refuse too
+      date = m && month ? parseDate(`${m[4]}-${month}-${m[3]}`, false) : null
       meal = null
       last = null
       // the closing "Total" line of the period matches nothing here and is not a row to count; a day whose

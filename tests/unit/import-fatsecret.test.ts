@@ -132,6 +132,33 @@ describe('FatSecret detailed report', () => {
     for (const text of [es, de, ru]) expect(readExport(text)!.foods.map((f) => f.date)).toEqual(['2026-11-01', '2026-11-01', '2026-11-01', '2026-11-02'])
   })
 
+  it('puts a month word that two languages spell differently on the right month, by the weekday', () => {
+    // 5 October 2026 is a Monday; Croatian "listopad" is October, Polish "listopad" is November
+    const hr = EN.replace(/Sunday, November 1/g, 'ponedjeljak, listopad 5').replace(/Monday, November 2/g, 'ponedjeljak, listopad 5')
+    expect(readExport(hr)!.foods.map((f) => f.date)).toEqual(['2026-10-05', '2026-10-05', '2026-10-05', '2026-10-05'])
+    // 5 November 2026 is a Thursday, so the same word with "czwartek" is the Polish month
+    const unclear = EN.replace(/Sunday, November 1/g, 'czwartek, listopad 5').replace(/Monday, November 2/g, 'czwartek, listopad 5')
+    expect(readExport(unclear)!.foods.map((f) => f.date)).toEqual(['2026-11-05', '2026-11-05', '2026-11-05', '2026-11-05'])
+    // a weekday that fits neither: nothing can settle the month, and the file is refused
+    const nonsense = EN.replace(/Sunday, November 1/g, 'wtorek, listopad 5').replace(/Monday, November 2/g, 'wtorek, listopad 5')
+    expect(readFatSecret(nonsense)).toBeNull()
+  })
+
+  it('does not take a food called like a date for a day', () => {
+    const tricky = EN.replace('  Cake,1200', '  "Brand, Formula 1, 2026",1200')
+    const p = readExport(tricky)!
+    expect(p.foods.at(-1)).toMatchObject({ name: 'Brand, Formula 1, 2026', date: '2026-11-02' })
+    expect(p.skipped).toBe(0)
+  })
+
+  it('skips a day that does not exist instead of handing it to the database', () => {
+    const bad = EN.replace(/Monday, November 2/g, 'Monday, November 31')
+    const p = readExport(bad)!
+    expect(p.foods.map((f) => f.date)).toEqual(['2026-11-01', '2026-11-01', '2026-11-01'])
+    expect(p.skipped).toBe(2)
+    expect(readExport(EN.replace(/Sunday, November 1/g, 'Tuesday, February 29').replace(/2026/g, '2028'))!.foods[0].date).toBe('2028-02-29')
+  })
+
   it('does not guess when the columns are not the ones it knows', () => {
     expect(readFatSecret(EN.replace('Potassium( mg)', 'Potassium( g)'))).toBeNull()
     expect(readFatSecret(EN.replace(/Sunday, November 1/g, 'gibberish, wordnotamonth 1'))).toBeNull()
