@@ -127,3 +127,31 @@ test('#10 a bold swatch and your own ring colour are saved', async ({ page }) =>
   await page.getByLabel('Your own colour').first().fill('#12ab9f')
   await expect.poll(async () => (await (await page.request.get('/api/v1/me')).json()).user.settings.rings?.[0]?.color).toBe('#12ab9f')
 })
+
+test('own products: edit and delete from the food sheet (Discord)', async ({ page }) => {
+  await account(page, 'own')
+  const r = await page.request.post('/api/v1/foods', { data: { name: 'Protein bar Zeta', basisUnit: 'g', nutrients: { energy: 380, protein: 30 }, servings: [] } })
+  const id = (await r.json()).food.id
+  await page.goto(`/contribute?edit=${id}`)
+  await expect(page.getByRole('heading', { name: 'Edit your product' })).toBeVisible()
+  await expect(page.locator('#c-name')).toHaveValue('Protein bar Zeta')
+  await expect(page.locator('#c-energy')).toHaveValue('380')
+  await page.locator('#c-name').fill('Protein bar Zeta 2')
+  await page.getByRole('button', { name: 'Save product' }).click()
+  await expect.poll(async () => (await (await page.request.get(`/api/v1/foods/${id}`)).json()).food?.name).toBe('Protein bar Zeta 2')
+  await page.goto(`/contribute?edit=${id}`)
+  await expect(page.locator('#c-name')).toHaveValue('Protein bar Zeta 2')
+  page.once('dialog', (d) => void d.accept())
+  await page.locator('button.btn.danger').click()
+  await expect.poll(async () => (await page.request.get(`/api/v1/foods/${id}`)).status()).toBe(404)
+})
+
+test('#36 a recipe ingredient from a typed barcode', async ({ page }) => {
+  await account(page, 'rcp')
+  await page.goto('/recipes/new')
+  await page.getByRole('button', { name: 'Add ingredient' }).click()
+  await page.getByRole('button', { name: 'Scan barcode' }).click()
+  await page.getByPlaceholder('Type the barcode').fill('3017620422003')
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await expect(page.getByText(/Nutella/i).first()).toBeVisible()
+})
