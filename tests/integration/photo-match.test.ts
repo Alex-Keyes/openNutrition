@@ -25,6 +25,7 @@ const CATALOGUE = [
   food('chicken-cooked', 'Chicken, broiler or fryers, breast, skinless, boneless, meat only, cooked, braised', 165),
   food('lentils-dry', 'Lentils, dry', 352),
   food('oats', 'Oats, whole grain, rolled, old fashioned', 379),
+  food('chickpeas-canned', 'Chickpeas, canned, drained', 139),
 ]
 
 const names = async (name: string, searchTerms: string[] = []) => (await matchCandidate(h.db, user.id, { name, searchTerms })).map((f) => f.name)
@@ -47,6 +48,10 @@ describe('photo matches', () => {
     expect(await names('cooked white rice', ['white rice'])).toEqual(['Rice, white, long-grain, regular, enriched, cooked'])
   })
 
+  it('a dry word among the search terms does not put dry rice first', async () => {
+    expect((await names('cooked white rice', ['raw white rice', 'white rice']))[0]).toMatch(/cooked$/)
+  })
+
   it('still offers dry rice when the model says the rice is dry', async () => {
     expect(await names('uncooked white rice')).toContain('Rice, white, long grain, unenriched, raw')
   })
@@ -67,6 +72,10 @@ describe('photo matches', () => {
 
   it('a staple among the search terms does not make the food a staple', async () => {
     expect(await names('rolled oats', ['oats rolled', 'oatmeal'])).toEqual(['Oats, whole grain, rolled, old fashioned'])
+  })
+
+  it('a canned staple is ready to eat, not dry', async () => {
+    expect(await names('chickpeas', ['canned chickpeas'])).toEqual(['Chickpeas, canned, drained'])
   })
 
   it('cooked lentils are not matched to dry lentils', async () => {

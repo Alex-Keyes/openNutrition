@@ -82,6 +82,8 @@ const MODIFIERS = new Set(
 )
 const COOKED = /\b(cooked|boiled|steamed|fried|stir|grilled|roasted|baked|braised|stewed|poached|sauteed|prepared)\b/
 const DRY = /\b(raw|dry|dried|uncooked)\b/
+/** Ready to eat without cooking: a canned staple is soaked, not dry. */
+const READY = /\b(canned|drained|jarred)\b/
 /** Foods eaten cooked whose dry form weighs about a third as much: dry rice for cooked rice triples the calories. */
 const STAPLES = new Set(['rice', 'pasta', 'spaghetti', 'macaroni', 'noodle', 'noodles', 'quinoa', 'couscous', 'bulgur', 'barley', 'millet', 'lentil', 'lentils', 'chickpea', 'chickpeas', 'oatmeal', 'porridge'])
 
@@ -106,15 +108,17 @@ export async function matchCandidate(db: Db, userId: string, c: Pick<AiCandidate
   const all = [...new Set(guess.flatMap(stems))]
   const heads = all.filter((st) => !MODIFIERS.has(st))
   const want = heads.length ? heads : all
-  const said = plainWords(guess.join(' '))
-  const saysDry = DRY.test(said.join(' '))
-  const saysCooked = !saysDry && COOKED.test(said.join(' '))
-  // the name decides: search terms are other names, and "oatmeal" there must not turn rolled oats into porridge
-  const staple = !saysDry && plainWords(c.name).some((w) => STAPLES.has(w))
+  // the name decides the state and the staple: search terms are other names, and "raw white rice"
+  // or "oatmeal" among them must not make cooked rice dry or rolled oats porridge
+  const named = plainWords(c.name)
+  const saysDry = DRY.test(named.join(' '))
+  const saysCooked = !saysDry && COOKED.test(named.join(' '))
+  const staple = !saysDry && named.some((w) => STAPLES.has(w))
   const related = (f: Food) => {
     const words = plainWords(f.name + ' ' + (f.brand ?? ''))
     if (!want.some((st) => words.some((w) => w.startsWith(st)))) return false
-    return !staple || COOKED.test(words.join(' '))
+    // a staple needs a cooked or canned entry: "white rice, long grain, unenriched" is dry without saying so
+    return !staple || COOKED.test(words.join(' ')) || READY.test(words.join(' '))
   }
   const seen = new Map<string, Food>()
   for (const q of guess.slice(0, 4)) {
