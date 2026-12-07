@@ -85,6 +85,7 @@ export const OFF_FIELDS = [
   'product_name_es',
   'product_name_pt',
   'product_name_vi',
+  'product_name_zh',
   'generic_name',
   'brands',
   'categories_tags',

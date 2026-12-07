@@ -316,4 +316,23 @@ describe('searching in other languages', () => {
     const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['vi-legacy']))
     expect(row.s.startsWith('dau hu non dong nai ')).toBe(true) // folded first, so the 2,000 cap trims the old key
   })
+  it('Chinese words find the Chinese record and the English one', async () => {
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, 'zh')).items.map((f) => f.name)
+    await upsertFoods(h.db, [base({ sourceId: 'zh-jixiong', name: '鸡胸肉', nutrients: { energy: 133 } })])
+    expect(await names('鸡胸肉')).toContain('鸡胸肉')
+    expect(await names('鸡胸')).toContain('鸡胸肉')
+    // the Chinese words also reach the English catalogue, the way the other languages do
+    expect(await names('鸡肉')).toContain('Chicken, breast, skinless, raw')
+  })
+  it('migration 0019 repairs a Chinese record stored with the old empty key, without reimporting it', async () => {
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh')).items.map((f) => f.name)
+    // stored before the fix: every Han character was punctuation to the key, so the row had no key at all
+    await upsertFoods(h.db, [base({ sourceId: 'zh-legacy', name: '糙米饭', nutrients: { energy: 110 } })])
+    await h.db.update(foods).set({ searchText: '' }).where(inArray(foods.sourceId, ['zh-legacy']))
+    expect(await names('糙米')).not.toContain('糙米饭')
+    await runMigration(h.db, '0019_search_text_han.sql')
+    expect(await names('糙米')).toContain('糙米饭')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-legacy']))
+    expect(row.s.startsWith('糙米饭')).toBe(true) // in front, so the 2,000 cap trims the old key
+  })
 })

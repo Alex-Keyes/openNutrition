@@ -40,6 +40,24 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('trái cây')).toMatchObject({ amount: null, food: 'trái cây' })
     expect(parseIngredientLine('quả trứng')).toMatchObject({ amount: null, food: 'quả trứng' })
   })
+  it('understands Chinese units, classifiers and number words', () => {
+    expect(parseIngredientLine('200克鸡胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('300毫升牛奶')).toMatchObject({ amount: 300, unit: 'ml', food: '牛奶' })
+    expect(parseIngredientLine('2汤匙橄榄油')).toMatchObject({ amount: 2, unit: 'tbsp', food: '橄榄油' })
+    expect(parseIngredientLine('一汤匙生抽')).toMatchObject({ amount: 1, unit: 'tbsp', food: '生抽' })
+    expect(parseIngredientLine('半杯牛奶')).toMatchObject({ amount: 0.5, unit: 'cup', food: '牛奶' })
+    // a Chinese pound (斤) is 500 g and a Chinese ounce (两) is 50 g
+    expect(parseIngredientLine('一斤土豆')).toMatchObject({ amount: 500, unit: 'g', food: '土豆' })
+    expect(parseIngredientLine('三两牛肉')).toMatchObject({ amount: 150, unit: 'g', food: '牛肉' })
+    // the classifier (个, 片, ...) carries the count, it is not part of the food's name
+    expect(parseIngredientLine('两个鸡蛋')).toMatchObject({ amount: 2, unit: null, food: '鸡蛋' })
+    expect(parseIngredientLine('2个鸡蛋')).toMatchObject({ amount: 2, unit: null, food: '鸡蛋' })
+    expect(parseIngredientLine('两片全麦面包')).toMatchObject({ amount: 2, unit: null, food: '全麦面包' })
+    // cooking notes are not part of the name
+    expect(parseIngredientLine('适量盐')).toMatchObject({ amount: null, unit: null, food: '盐' })
+    // without a count nothing is stripped: "片状" is part of the name
+    expect(parseIngredientLine('片状奶酪')).toMatchObject({ amount: null, food: '片状奶酪' })
+  })
 })
 
 describe('public fetch guard', () => {

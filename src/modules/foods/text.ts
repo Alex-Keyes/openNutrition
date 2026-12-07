@@ -1,4 +1,4 @@
-/** Lowercase, strip accents and punctuation, collapse whitespace: the form stored in search_text. */
+/** Lowercase, strip accents and punctuation, collapse whitespace, keep Han: the form stored in search_text. */
 export function searchKey(...parts: (string | null | undefined)[]): string {
   return parts
     .filter(Boolean)
@@ -9,7 +9,8 @@ export function searchKey(...parts: (string | null | undefined)[]): string {
     .replace(/ß/g, 'ss')
     // đ has no accent to strip under NFD, so it would be dropped as punctuation ("đậu" -> " au")
     .replace(/đ/g, 'd')
-    .replace(/[^a-z0-9%.,+ ]+/g, ' ')
+    // Han is kept: CJK names carry no separators, so dropping them left the key empty and gave every Chinese name the same (useless) key.
+    .replace(/[^\p{Script=Han}a-z0-9%.,+ ]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }

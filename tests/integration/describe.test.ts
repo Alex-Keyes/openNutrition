@@ -39,6 +39,10 @@ describe('describe your meal', () => {
     expect(splitMeal('frango com arroz', 'pt')).toEqual(['frango', 'arroz'])
     expect(splitMeal('thit kho com trung', 'vi')).toEqual(['thit kho com trung'])
     expect(splitMeal('cơm tấm với trứng', 'vi')).toEqual(['cơm tấm', 'trứng'])
+    // Chinese: 、 and ， separate, and 和 splits only when a count follows it, so 和牛 stays whole
+    expect(splitMeal('两个鸡蛋、200克米饭和一片面包', 'zh')).toEqual(['两个鸡蛋', '200克米饭', '一片面包'])
+    expect(splitMeal('鸡胸肉，西兰花、糙米', 'zh')).toEqual(['鸡胸肉', '西兰花', '糙米'])
+    expect(splitMeal('和牛', 'zh')).toEqual(['和牛'])
   })
   it('matches each part to a food with an amount it understands', async () => {
     const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })
