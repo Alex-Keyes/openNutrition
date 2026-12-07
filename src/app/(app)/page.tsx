@@ -834,6 +834,11 @@ function MealMenu({ mealId, day, date, onClose, onCopyYesterday }: { mealId: str
       <button className="btn mb-2" onClick={() => { onCopyYesterday(meal.id); onClose() }}>
         <Icon name="copy" /> {t('meal.copyFromYesterday')}
       </button>
+      {meal.entries.some((e) => e.foodId) && (
+        <button className="btn mb-2" onClick={() => { onClose(); router.push(`/recipes/new?from=${date}&meal=${meal.id}`) }}>
+          <Icon name="book" /> {t('meal.makeRecipe')}
+        </button>
+      )}
       {meal.entries.length > 0 && nextDays.length > 0 && (
         <div className="mt-3">
           <span className="lbl">{t('meal.copyTo')}</span>

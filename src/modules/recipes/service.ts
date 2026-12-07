@@ -46,15 +46,17 @@ export function recipeNutrition(r: Recipe, ings: RecipeIngredient[]): RecipeResu
 }
 
 export async function createRecipe(db: Db, userId: string, input: z.infer<typeof recipeSchema>) {
-  return db.transaction(async (tx) => {
-    const [r] = await tx
-      .insert(recipes)
-      .values({ userId, name: input.name, servings: input.servings, cookedWeightG: input.cookedWeightG ?? null, notes: input.notes ?? null })
-      .returning()
-    const rows = await buildIngredients(tx as unknown as Db, userId, r.id, input.ingredients)
-    await tx.insert(recipeIngredients).values(rows)
-    return r
-  })
+  return db.transaction(async (tx) => insertRecipe(tx as unknown as Db, userId, input))
+}
+
+/** The recipe and its ingredients, inside a transaction the caller holds. */
+export async function insertRecipe(tx: Db, userId: string, input: z.infer<typeof recipeSchema>) {
+  const [r] = await tx
+    .insert(recipes)
+    .values({ userId, name: input.name, servings: input.servings, cookedWeightG: input.cookedWeightG ?? null, notes: input.notes ?? null })
+    .returning()
+  await tx.insert(recipeIngredients).values(await buildIngredients(tx, userId, r.id, input.ingredients))
+  return r
 }
 
 export async function updateRecipe(db: Db, userId: string, id: string, input: z.infer<typeof recipeSchema>) {
