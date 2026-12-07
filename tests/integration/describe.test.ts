@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { call, freshDb, signUp } from '../helpers'
 import { POST as describeMeal } from '@/app/api/v1/foods/describe/route'
+import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { splitMeal } from '@/modules/foods/match'
 import { resetConfig } from '@/server/config'
 import { upsertFoods } from '@/modules/foods/service'
@@ -39,6 +40,12 @@ describe('describe your meal', () => {
     expect(splitMeal('frango com arroz', 'pt')).toEqual(['frango', 'arroz'])
     expect(splitMeal('thit kho com trung', 'vi')).toEqual(['thit kho com trung'])
     expect(splitMeal('cơm tấm với trứng', 'vi')).toEqual(['cơm tấm', 'trứng'])
+    // Chinese: 、 and ， separate, and 和 splits only when a count follows it, so 和牛 stays whole
+    expect(splitMeal('两个鸡蛋、200克米饭和一片面包', 'zh-Hans')).toEqual(['两个鸡蛋', '200克米饭', '一片面包'])
+    expect(splitMeal('鸡胸肉，西兰花、糙米', 'zh-Hans')).toEqual(['鸡胸肉', '西兰花', '糙米'])
+    expect(splitMeal('和牛', 'zh-Hans')).toEqual(['和牛'])
+    // a Chinese-locale user may still type English; keep the English conjunctions
+    expect(splitMeal('2 eggs and 200 g rice', 'zh-Hans')).toEqual(['2 eggs', '200 g rice'])
   })
   it('matches each part to a food with an amount it understands', async () => {
     const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })
@@ -48,6 +55,13 @@ describe('describe your meal', () => {
     expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
     expect(rock.food).toBeNull()
+  })
+  it('matches a food written as one Chinese character', async () => {
+    const zh = await signUp('zh-one')
+    await call(patchMe, 'PATCH', '/api/v1/me', { cookie: zh.cookie, body: { locale: 'zh-Hans' } })
+    const r = await call(describeMeal, 'POST', '/x', { cookie: zh.cookie, body: { text: '一个蛋' } })
+    expect(r.status).toBe(200)
+    expect(r.json.items[0]).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 1 })
   })
   it('with the AI: the model names foods and amounts, the catalogue gives the nutrients, and what it lacks keeps the model\'s estimate', async () => {
     const before = process.env.AI_PROVIDER

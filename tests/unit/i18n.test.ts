@@ -6,10 +6,11 @@ import it_ from '@/i18n/it'
 import es from '@/i18n/es'
 import pt from '@/i18n/pt'
 import vi from '@/i18n/vi'
+import zh from '@/i18n/zh'
 import { translator } from '@/i18n'
 import { intlLocale, pickLocale } from '@/i18n/locales'
 
-const PACKS = { de, fr, it: it_, es, pt, vi }
+const PACKS = { de, fr, it: it_, es, pt, vi, 'zh-Hans': zh }
 
 describe('translations', () => {
   for (const [lang, pack] of Object.entries(PACKS)) {
@@ -24,6 +25,9 @@ describe('translations', () => {
       expect(pack['weekday.short'].split(',')).toHaveLength(7)
     })
   }
+  it('orders the Chinese weekdays Sunday first, as the supplement editor indexes them', () => {
+    expect(zh['weekday.short']).toBe('周日,周一,周二,周三,周四,周五,周六')
+  })
   it('interpolates and falls back to English for unknown locales', () => {
     expect(translator('de')('add.logged', { name: 'Hafer' })).toBe('Hafer eingetragen')
     expect(translator('fr')('add.logged', { name: 'Avoine' })).toBe('Avoine enregistré')
@@ -36,7 +40,13 @@ describe('translations', () => {
     expect(pickLocale(['it-CH', 'de-CH'])).toBe('it')
     expect(pickLocale('pt-BR,pt;q=0.9,en;q=0.8')).toBe('pt')
     expect(pickLocale('vi-VN,vi;q=0.9,en;q=0.8')).toBe('vi')
+    expect(pickLocale('zh-CN,zh;q=0.9,en;q=0.8')).toBe('zh-Hans')
+    expect(pickLocale(['zh-Hans-CN'])).toBe('zh-Hans')
+    // Traditional tags fall back to Simplified until a zh-Hant pack exists
+    expect(pickLocale(['zh-Hant-TW'])).toBe('zh-Hans')
+    expect(pickLocale(['zh-TW'])).toBe('zh-Hans')
     expect(pickLocale(['ja-JP'])).toBe('en')
+    expect(intlLocale('zh-Hans')).toBe('zh-CN')
     expect(intlLocale('fr')).toBe('fr-CH')
     expect(intlLocale('xx')).toBe('en-GB')
   })

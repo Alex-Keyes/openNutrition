@@ -14,7 +14,9 @@ const SAYS_RAW = /\b(raw|dry|dried|uncooked|roh|trocken|ungekocht)\b/i
 /** `plate`: the line describes food as eaten (describe your meal), not a recipe ingredient. */
 export async function matchLine(db: Db, userId: string, line: string, opts: { plate?: boolean; locale?: string } = {}) {
   const p = parseIngredientLine(line)
-  const find = async (q: string) => (q.length >= 2 ? (await searchFoods(db, userId, { q, page: 1, pageSize: 1, complete: false } as SearchInput, opts.locale)).items[0] : undefined)
+  // one Chinese character is a whole word (蛋, 饭, 茶); one Latin letter is not. The ranges are the
+  // ones searchKey keeps, so a character it would fold away cannot trigger a one-character search.
+  const find = async (q: string) => (q.length >= 2 || /[々㐀-䶿一-鿿豈-﫿]/.test(q) ? (await searchFoods(db, userId, { q, page: 1, pageSize: 1, complete: false } as SearchInput, opts.locale)).items[0] : undefined)
   const cookedFirst = opts.plate && EATEN_COOKED.test(p.food) && !SAYS_RAW.test(line)
   const hit = (cookedFirst ? await find(`${p.food} cooked`) : undefined) ?? (await find(p.food))
   let amount: number | null = null
@@ -42,10 +44,14 @@ export async function matchLine(db: Db, userId: string, line: string, opts: { pl
 // "com" is Portuguese for "with" but also unaccented Vietnamese "cơm" (rice), so Vietnamese gets its own list
 const SEPARATOR = /\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i
 const SEPARATOR_VI = /\n|;|,(?!\d)|\s+(?:and|with|plus|và|với|\+|&)\s+/i
+// Chinese puts no spaces around a word, so the fullwidth marks carry the break; 和 / 与 / 跟 only split when a
+// number follows, which keeps 和牛 (wagyu) and 和面 together. One character is a whole food in Chinese ("鱼", "蛋").
+const SEPARATOR_ZH = /\n|;|；|,(?!\d)|，|、|以及|还有|外加|[和与跟](?=[0-9一二三四五六七八九十两半几每])|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i
+const isChinese = (locale?: string) => !!locale && /^zh(-|$)/i.test(locale)
 export function splitMeal(text: string, locale?: string): string[] {
   return text
-    .split(locale === 'vi' ? SEPARATOR_VI : SEPARATOR)
+    .split(locale === 'vi' ? SEPARATOR_VI : isChinese(locale) ? SEPARATOR_ZH : SEPARATOR)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 2)
+    .filter((s) => s.length >= (isChinese(locale) ? 1 : 2))
     .slice(0, 20)
 }

@@ -66,6 +66,11 @@ describe('picker words', () => {
     expect(pickLocale(['de-CH', 'en'])).toBe('de')
     expect(pickLocale(['pt-BR'])).toBe('pt')
     expect(pickLocale(['vi-VN'])).toBe('vi')
+    expect(pickLocale(['zh-CN'])).toBe('zh-Hans')
+    expect(pickLocale(['zh-Hans-CN'])).toBe('zh-Hans')
+    // Traditional tags fall back to Simplified until a zh-Hant pack exists
+    expect(pickLocale(['zh-TW'])).toBe('zh-Hans')
+    expect(pickLocale(['zh-Hant-HK'])).toBe('zh-Hans')
     expect(pickLocale(['ja-JP'])).toBe('en')
     expect(pickLocale([])).toBe('en')
   })
@@ -76,7 +81,7 @@ describe('picker words', () => {
   })
 
   it('uses no em dashes (openGym copy rule)', () => {
-    for (const l of ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi'] as const) {
+    for (const l of ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh-Hans'] as const) {
       const t = messages(l)
       for (const k of PACK_KEYS.en) expect(t(k as Parameters<typeof t>[0]), `${l} ${k}`).not.toContain('—')
     }

@@ -81,11 +81,40 @@ const VI_UNITS: [RegExp, string][] = [
 // Only after a count, and not where the word starts a food's own name ("trái cây" fruit, "củ cải" radish,
 // "củ sen" lotus root): "2 kg trái cây" keeps "trái cây", "2 quả trứng" becomes "trứng".
 const VI_CLASSIFIER = /^(?:quả|trái(?!\s+cây)|cái|con|miếng|lát|củ(?!\s+(?:cải|sen|đậu|kiệu|hành|dền|năng|từ))|hộp|gói|lon|chai|tô|bát|chén|đĩa|suất|phần|cuốn|ổ|viên|bịch|nắm|khúc)\s+/i
+// Chinese: the unit follows the number with no space between them ("200克鸡胸肉", "2汤匙橄榄油"), and a count
+// takes a classifier ("2个鸡蛋") that is not part of the food's name. 两 is both a count word and a 50 g unit,
+// which is why the number words are folded in before the unit is read.
+const ZH_UNITS: [RegExp, string, number][] = [
+  [/^\s*(?:千克|公斤)\s*/, 'g', 1000],
+  [/^\s*(?:毫克)\s*/, 'g', 0.001],
+  [/^\s*(?:克|公克)\s*/, 'g', 1],
+  [/^\s*(?:毫升)\s*/, 'ml', 1],
+  [/^\s*(?:分升)\s*/, 'ml', 100],
+  [/^\s*(?:升)\s*/, 'ml', 1000],
+  [/^\s*(?:汤匙|大匙|大勺)\s*/, 'tbsp', 1],
+  [/^\s*(?:茶匙|小匙|小勺)\s*/, 'tsp', 1],
+  [/^\s*(?:杯)\s*/, 'cup', 1],
+  [/^\s*(?:盎司)\s*/, 'oz', 1],
+  [/^\s*(?:磅)\s*/, 'lb', 1],
+  [/^\s*(?:斤)\s*/, 'g', 500],
+  [/^\s*(?:两)\s*/, 'g', 50],
+]
+// 杯 is a unit and stays out of here; 两 is a unit too.
+const ZH_CLASSIFIER = /^(?:个|只|条|片|块|根|颗|粒|枚|把|碗|盘|份|袋|包|瓶|罐|盒|串|头|尾|张|朵|瓣|段|撮|支|扎)\s*/
+const ZH_NUMBER: Record<string, string> = { 一: '1', 二: '2', 两: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10', 半: '0.5' }
+const ZH_COUNT = /^(一|二|两|三|四|五|六|七|八|九|十|半)(?=[个只条片块根颗粒枚把碗盘份袋包瓶罐盒串头尾张朵瓣段撮支扎杯克升斤两汤茶])/
+const ZH_NOISE = /适量|少许|可选|切碎|切丁|切丝|切片|去皮|去骨|去核|新鲜|大号|小号|中号|按口味|装饰用|备用/g
+// Number-prefixed dish names are names, not amounts: 三杯鸡 is a dish, not three cups of chicken.
+const ZH_DISH = /^(?:三杯鸡|三杯鸭|三杯鱼|三杯豆腐|三杯杏鲍菇)$/
+// A unit means the rest is the food: 200克包菜 keeps 包菜, even though 包 is also a classifier.
+const ZH_NAME_PREFIX = /^(?:包菜|杯面|碗面|罐头|盒饭|袋装|瓶装|罐装)/
 const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
 
 export function parseIngredientLine(line: string): ParsedLine {
   let s = line.replace(/\([^)]*\)/g, ' ').replace(/,(\s.*)?$/, '').trim() // "0,5 kg" keeps its decimal comma
   for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
+  // "两个鸡蛋", "半杯牛奶": the count is a character, with no space after it
+  if (!ZH_DISH.test(s)) s = s.replace(ZH_COUNT, (c) => `${ZH_NUMBER[c]} `)
   // "a banana", "two eggs", "zwei Eier": number words count too
   const words = /^(a|an|one|ein|eine|einen|two|zwei|three|drei|four|vier|five|fünf|half|halbe?n?|un|une|deux|trois|uno|una|due|tre|dos|tres|três|um|uma|dois|duas|mezzo|mezza|medio|media|meio|meia|demi|demie|một|hai|nửa)\s+/i.exec(s)
   if (words) {
@@ -108,7 +137,18 @@ export function parseIngredientLine(line: string): ParsedLine {
     unit = vi[1]
     s = s.replace(vi[0], '')
   }
-  if (amount !== null) s = s.replace(VI_CLASSIFIER, '')
+  if (amount !== null) {
+    s = s.replace(VI_CLASSIFIER, '')
+    let zhUnitUsed = false
+    const zhUnit = ZH_UNITS.find(([re]) => re.test(s))
+    if (zhUnit) {
+      unit = zhUnit[1]
+      amount *= zhUnit[2]
+      s = s.replace(zhUnit[0], '')
+      zhUnitUsed = true
+    }
+    if (!zhUnitUsed && !ZH_NAME_PREFIX.test(s)) s = s.replace(ZH_CLASSIFIER, '')
+  }
   const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?\s+(.*)$/.exec(s)
   const word = glued ? glued[2] : ''
   const hit = unit ? undefined : UNITS.find(([re]) => re.test(word))
@@ -117,6 +157,6 @@ export function parseIngredientLine(line: string): ParsedLine {
     amount *= hit[2]
     s = glued![3]
   }
-  const food = s.replace(NOISE, ' ').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const food = s.replace(NOISE, ' ').replace(ZH_NOISE, ' ').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim()
   return { line, amount: amount === null ? null : Math.round(amount * 100) / 100, unit, food }
 }

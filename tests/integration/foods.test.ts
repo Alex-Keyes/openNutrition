@@ -316,4 +316,51 @@ describe('searching in other languages', () => {
     const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['vi-legacy']))
     expect(row.s.startsWith('dau hu non dong nai ')).toBe(true) // folded first, so the 2,000 cap trims the old key
   })
+  it('Chinese words find the Chinese record and the English one', async () => {
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, 'zh-Hans')).items.map((f) => f.name)
+    await upsertFoods(h.db, [base({ sourceId: 'zh-jixiong', name: '鸡胸肉', nutrients: { energy: 133 } })])
+    expect(await names('鸡胸肉')).toContain('鸡胸肉')
+    expect(await names('鸡胸')).toContain('鸡胸肉')
+    // the Chinese words also reach the English catalogue, the way the other languages do
+    expect(await names('鸡肉')).toContain('Chicken, breast, skinless, raw')
+  })
+  it('migration 0019 repairs a Chinese record stored with the old empty key, without reimporting it', async () => {
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh-Hans')).items.map((f) => f.name)
+    // stored before the fix: every Han character was punctuation to the key, so the row had no key at all
+    await upsertFoods(h.db, [base({ sourceId: 'zh-legacy', name: '糙米饭', nutrients: { energy: 110 } })])
+    await h.db.update(foods).set({ searchText: '' }).where(inArray(foods.sourceId, ['zh-legacy']))
+    expect(await names('糙米')).not.toContain('糙米饭')
+    await runMigration(h.db, '0019_search_text_han.sql')
+    expect(await names('糙米')).toContain('糙米饭')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-legacy']))
+    expect(row.s.startsWith('糙米饭')).toBe(true) // in front, so the 2,000 cap trims the old key
+  })
+  it('migration 0019 folds the Latin part like searchKey, accents and all', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'zh-umlaut', name: 'Müsli 燕麦', nutrients: { energy: 380 } })])
+    await h.db.update(foods).set({ searchText: '' }).where(inArray(foods.sourceId, ['zh-umlaut']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-umlaut']))
+    expect(row.s.startsWith('musli 燕麦')).toBe(true)
+  })
+  it('migration 0019 leaves a row that already carries Han in its key alone', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'zh-new', name: '燕麦片', nutrients: { energy: 380 } })])
+    const [before] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-new']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const [after] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-new']))
+    expect(after.s).toBe(before.s)
+  })
+  it('migration 0019 does not duplicate a key that is already inside the new one', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'zh-dup', name: 'Green Tea', names: { 'zh-Hans': '绿茶' }, nutrients: { energy: 0 } })])
+    await h.db.update(foods).set({ searchText: 'green tea' }).where(inArray(foods.sourceId, ['zh-dup']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-dup']))
+    expect(row.s).toBe('green tea 绿茶')
+  })
+  it('migration 0019 keeps an old alias the new key does not contain', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'zh-extra', name: 'Pork floss', names: { 'zh-Hans': '猪肉松' }, nutrients: { energy: 400 } })])
+    await h.db.update(foods).set({ searchText: 'pork floss extra' }).where(inArray(foods.sourceId, ['zh-extra']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-extra']))
+    expect(row.s).toBe('pork floss 猪肉松 pork floss extra')
+  })
 })
