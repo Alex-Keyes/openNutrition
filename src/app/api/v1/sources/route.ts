@@ -7,18 +7,23 @@ import { LICENSES } from '@/modules/sources/licenses'
 
 /** Food tables a server admin imported from CSV (npm run import:csv), each with its own licence. */
 async function csvTables() {
-  const db = await getDb()
-  const rows = await db
-    .selectDistinct({ attribution: foods.attribution, license: foods.license, url: foods.sourceUrl })
-    .from(foods)
-    .where(sql`${foods.source} = 'csv'`)
-    .limit(20)
-  return rows.map((r) => ({
-    id: 'csv',
-    name: r.attribution.split(': ')[0],
-    live: false,
-    license: { id: r.license, name: r.license, url: r.url ?? '', attribution: r.attribution, redistributable: true },
-  }))
+  // the public about page never fails over this list: no database, no tables
+  try {
+    const db = await getDb()
+    const rows = await db
+      .selectDistinct({ attribution: foods.attribution, license: foods.license, url: foods.sourceUrl })
+      .from(foods)
+      .where(sql`${foods.source} = 'csv'`)
+      .limit(20)
+    return rows.map((r) => ({
+      id: 'csv',
+      name: r.attribution.split(': ')[0],
+      live: false,
+      license: { id: r.license, name: r.license, url: r.url ?? '', attribution: r.attribution, redistributable: true },
+    }))
+  } catch {
+    return []
+  }
 }
 
 /** Which data sources this server uses, with their licences. Public: shown on the about page. */
