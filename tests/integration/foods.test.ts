@@ -349,4 +349,18 @@ describe('searching in other languages', () => {
     const [after] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-new']))
     expect(after.s).toBe(before.s)
   })
+  it('migration 0019 does not duplicate a key that is already inside the new one', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'zh-dup', name: 'Green Tea', names: { 'zh-Hans': '绿茶' }, nutrients: { energy: 0 } })])
+    await h.db.update(foods).set({ searchText: 'green tea' }).where(inArray(foods.sourceId, ['zh-dup']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-dup']))
+    expect(row.s).toBe('green tea 绿茶')
+  })
+  it('migration 0019 keeps an old alias the new key does not contain', async () => {
+    await upsertFoods(h.db, [base({ sourceId: 'zh-extra', name: 'Pork floss', names: { 'zh-Hans': '猪肉松' }, nutrients: { energy: 400 } })])
+    await h.db.update(foods).set({ searchText: 'pork floss extra' }).where(inArray(foods.sourceId, ['zh-extra']))
+    await runMigration(h.db, '0019_search_text_han.sql')
+    const [row] = await h.db.select({ s: foods.searchText }).from(foods).where(inArray(foods.sourceId, ['zh-extra']))
+    expect(row.s).toBe('pork floss 猪肉松 pork floss extra')
+  })
 })

@@ -57,6 +57,11 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('适量盐')).toMatchObject({ amount: null, unit: null, food: '盐' })
     // without a count nothing is stripped: "片状" is part of the name
     expect(parseIngredientLine('片状奶酪')).toMatchObject({ amount: null, food: '片状奶酪' })
+    // a unit means the following character is the food, not a classifier
+    expect(parseIngredientLine('200克包菜')).toMatchObject({ amount: 200, unit: 'g', food: '包菜' })
+    expect(parseIngredientLine('2包菜')).toMatchObject({ amount: 2, unit: null, food: '包菜' })
+    // a number-prefixed dish name is not a quantity
+    expect(parseIngredientLine('三杯鸡')).toMatchObject({ amount: null, food: '三杯鸡' })
   })
 })
 

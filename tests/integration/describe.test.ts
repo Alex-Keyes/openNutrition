@@ -44,6 +44,8 @@ describe('describe your meal', () => {
     expect(splitMeal('两个鸡蛋、200克米饭和一片面包', 'zh-Hans')).toEqual(['两个鸡蛋', '200克米饭', '一片面包'])
     expect(splitMeal('鸡胸肉，西兰花、糙米', 'zh-Hans')).toEqual(['鸡胸肉', '西兰花', '糙米'])
     expect(splitMeal('和牛', 'zh-Hans')).toEqual(['和牛'])
+    // a Chinese-locale user may still type English; keep the English conjunctions
+    expect(splitMeal('2 eggs and 200 g rice', 'zh-Hans')).toEqual(['2 eggs', '200 g rice'])
   })
   it('matches each part to a food with an amount it understands', async () => {
     const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })

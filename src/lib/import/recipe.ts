@@ -104,13 +104,17 @@ const ZH_CLASSIFIER = /^(?:个|只|条|片|块|根|颗|粒|枚|把|碗|盘|份|�
 const ZH_NUMBER: Record<string, string> = { 一: '1', 二: '2', 两: '2', 三: '3', 四: '4', 五: '5', 六: '6', 七: '7', 八: '8', 九: '9', 十: '10', 半: '0.5' }
 const ZH_COUNT = /^(一|二|两|三|四|五|六|七|八|九|十|半)(?=[个只条片块根颗粒枚把碗盘份袋包瓶罐盒串头尾张朵瓣段撮支扎杯克升斤两汤茶])/
 const ZH_NOISE = /适量|少许|可选|切碎|切丁|切丝|切片|去皮|去骨|去核|新鲜|大号|小号|中号|按口味|装饰用|备用/g
+// Number-prefixed dish names are names, not amounts: 三杯鸡 is a dish, not three cups of chicken.
+const ZH_DISH = /^(?:三杯鸡|三杯鸭|三杯鱼|三杯豆腐|三杯杏鲍菇)$/
+// A unit means the rest is the food: 200克包菜 keeps 包菜, even though 包 is also a classifier.
+const ZH_NAME_PREFIX = /^(?:包菜|杯面|碗面|罐头|盒饭|袋装|瓶装|罐装)/
 const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
 
 export function parseIngredientLine(line: string): ParsedLine {
   let s = line.replace(/\([^)]*\)/g, ' ').replace(/,(\s.*)?$/, '').trim() // "0,5 kg" keeps its decimal comma
   for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
   // "两个鸡蛋", "半杯牛奶": the count is a character, with no space after it
-  s = s.replace(ZH_COUNT, (c) => `${ZH_NUMBER[c]} `)
+  if (!ZH_DISH.test(s)) s = s.replace(ZH_COUNT, (c) => `${ZH_NUMBER[c]} `)
   // "a banana", "two eggs", "zwei Eier": number words count too
   const words = /^(a|an|one|ein|eine|einen|two|zwei|three|drei|four|vier|five|fünf|half|halbe?n?|un|une|deux|trois|uno|una|due|tre|dos|tres|três|um|uma|dois|duas|mezzo|mezza|medio|media|meio|meia|demi|demie|một|hai|nửa)\s+/i.exec(s)
   if (words) {
@@ -135,13 +139,15 @@ export function parseIngredientLine(line: string): ParsedLine {
   }
   if (amount !== null) {
     s = s.replace(VI_CLASSIFIER, '')
+    let zhUnitUsed = false
     const zhUnit = ZH_UNITS.find(([re]) => re.test(s))
     if (zhUnit) {
       unit = zhUnit[1]
       amount *= zhUnit[2]
       s = s.replace(zhUnit[0], '')
+      zhUnitUsed = true
     }
-    s = s.replace(ZH_CLASSIFIER, '')
+    if (!zhUnitUsed && !ZH_NAME_PREFIX.test(s)) s = s.replace(ZH_CLASSIFIER, '')
   }
   const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?\s+(.*)$/.exec(s)
   const word = glued ? glued[2] : ''

@@ -25,6 +25,9 @@ describe('translations', () => {
       expect(pack['weekday.short'].split(',')).toHaveLength(7)
     })
   }
+  it('orders the Chinese weekdays Sunday first, as the supplement editor indexes them', () => {
+    expect(zh['weekday.short']).toBe('周日,周一,周二,周三,周四,周五,周六')
+  })
   it('interpolates and falls back to English for unknown locales', () => {
     expect(translator('de')('add.logged', { name: 'Hafer' })).toBe('Hafer eingetragen')
     expect(translator('fr')('add.logged', { name: 'Avoine' })).toBe('Avoine enregistré')
