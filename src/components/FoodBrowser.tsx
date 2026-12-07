@@ -258,10 +258,10 @@ function localMatches(q: string, list: Food[]): Food[] {
 }
 
 function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: string; category: string | null; byProtein?: boolean; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
-  const { t } = useApp()
+  const { t, user } = useApp()
   const [page, setPage] = useState(1)
   const [seen, setSeen] = useState(q + '|' + category + '|' + byProtein)
-  const [online, setOnline] = useState<{ provider: string; items: Food[] } | null>(null)
+  const [online, setOnline] = useState<{ provider: string; items: Food[]; country?: string | null } | null>(null)
   const [onlineBusy, setOnlineBusy] = useState(false)
   const [onlineError, setOnlineError] = useState<ApiError | null>(null)
   // a new query starts again on page one, without the previous online results
@@ -281,12 +281,15 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
   const favs = useApi<{ items: Food[] }>(offline ? '/api/v1/favourites' : null)
   const local = offline ? localMatches(q, [...(favs.data?.items ?? []), ...(recent.data?.items ?? [])]) : []
 
-  async function searchOnline(provider: 'off' | 'usda') {
+  // a preferred country (#59): Open Food Facts can stay in it, or search everywhere as before
+  const country = user.settings.offCountry ?? null
+  const countryName = country ? new Intl.DisplayNames([user.locale], { type: 'region' }).of(country) ?? country : null
+  async function searchOnline(provider: 'off' | 'usda', inCountry = false) {
     setOnlineBusy(true)
     setOnlineError(null)
     try {
-      const r = await api<{ items: Food[] }>('/api/v1/foods/external-search', { body: { provider, q } })
-      setOnline({ provider, items: r.items })
+      const r = await api<{ items: Food[] }>('/api/v1/foods/external-search', { body: { provider, q, inCountry } })
+      setOnline({ provider, items: r.items, country: inCountry ? countryName : null })
     } catch (e) {
       setOnlineError(e as ApiError)
     } finally {
@@ -325,10 +328,17 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
 
       {q.length >= 2 && res.data && (
         <div className="sect-b mt-1">
+          {live('off') && countryName && (
+            <button className="lrow tap" onClick={() => searchOnline('off', true)} disabled={onlineBusy}>
+              <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="mapPin" /></span>
+              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchIn', { country: countryName })}</span><span className="lrow-s">{t('add.searchOnlineHint')}</span></span>
+              <span className="lrow-c"><Icon name="chevronRight" /></span>
+            </button>
+          )}
           {live('off') && (
             <button className="lrow tap" onClick={() => searchOnline('off')} disabled={onlineBusy}>
               <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="globe" /></span>
-              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchOnline')}</span><span className="lrow-s">{t('add.searchOnlineHint')}</span></span>
+              <span className="lrow-m"><span className="lrow-t">{onlineBusy && !countryName ? t('common.loading') : countryName ? t('add.searchEverywhere') : t('add.searchOnline')}</span>{!countryName && <span className="lrow-s">{t('add.searchOnlineHint')}</span>}</span>
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
           )}
@@ -349,7 +359,7 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
       {onlineError && <div className="mt-3"><ErrorBox error={onlineError} t={t} /></div>}
       {online && (
         <>
-          <div className="sec-t"><span>{t('add.onlineResults')}</span><span>{t(`source.${online.provider}` as MessageKey)}</span></div>
+          <div className="sec-t"><span>{t('add.onlineResults')}</span><span>{t(`source.${online.provider}` as MessageKey)}{online.country ? ` · ${online.country}` : ''}</span></div>
           {online.items.length === 0 ? <Empty icon="globe" title={t('add.noResults')} /> : <section className="sect-b">{online.items.map((f) => <FoodRow key={f.id} food={f} onClick={() => onPick(f)} checked={pickedIds ? pickedIds.has(f.id) : undefined} />)}</section>}
         </>
       )}

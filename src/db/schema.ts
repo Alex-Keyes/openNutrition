@@ -74,6 +74,8 @@ export interface UserSettings {
   today?: { order: string[]; hidden: string[] } | null
   /** Stats cards (lib/statsLayout.ts), like today */
   stats?: { order: string[]; hidden: string[] } | null
+  /** Open Food Facts country (ISO code) a search can stay in */
+  offCountry?: string | null
   /** saved meals on certain weekdays (lib/mealPlan.ts) */
   mealPlan?: { id: string; mealId: string; slot: string; days: number[] }[]
   /** no push is sent between `from` and `to` (local time, may run over midnight) */

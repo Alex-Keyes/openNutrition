@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises'
 import { ACCENT_IDS } from '@/lib/accent'
 import { cleanToday } from '@/lib/todayLayout'
 import { cleanPlan, MAX_PLAN } from '@/lib/mealPlan'
+import { offCountryTag } from '@/lib/offCountry'
 import { cleanStats } from '@/lib/statsLayout'
 import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
@@ -210,6 +211,8 @@ export const updateMeSchema = z.object({
         .transform((v) => cleanStats(v))
         .nullable()
         .optional(),
+      /** Open Food Facts searches can ask for products sold in this country (ISO code), null = everywhere */
+      offCountry: z.string().regex(/^[A-Z]{2}$/).refine((c) => offCountryTag(c) !== null, 'Unknown country').nullable().optional(),
       /** saved meals on certain weekdays, shown on Today until eaten (lib/mealPlan.ts) */
       mealPlan: z
         .array(z.object({ id: z.string().regex(/^[a-z0-9]{1,12}$/), mealId: z.uuid(), slot: z.string().regex(/^[a-z0-9_-]{1,32}$/), days: z.array(z.number().int().min(0).max(6)).max(7) }))

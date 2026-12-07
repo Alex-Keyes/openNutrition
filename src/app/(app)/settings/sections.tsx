@@ -15,6 +15,7 @@ import { PhoneBackup } from './PhoneBackup'
 import { LookPage, NotificationsPage, TodaySettingsPage, StatsSettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
 import { PlanPage } from './plan'
+import { countryCodes } from '@/lib/offCountry'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
@@ -603,6 +604,14 @@ function MealsPage() {
 
 // ------------------------------------------------------------------ general --
 
+/** Countries in the person's language, sorted by name (for the Open Food Facts country) */
+function countryOptions(locale: string) {
+  const names = new Intl.DisplayNames([locale], { type: 'region' })
+  return countryCodes()
+    .map((code) => ({ code, name: names.of(code) ?? code }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale))
+}
+
 function GeneralPage() {
   const { t, user } = useApp()
   const patch = usePatchMe()
@@ -633,6 +642,16 @@ function GeneralPage() {
         </div>
         <div className="sect-f">{t('allergen.hint')}</div>
       </section>
+      <Section title={t('offc.title')} footer={t('offc.hint')}>
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="mapPin" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('offc.country')}</span></span>
+          <select className="field on2 !w-auto max-w-[52%]" value={user.settings.offCountry ?? ''} onChange={(e) => patch({ settings: { offCountry: e.target.value || null } })} aria-label={t('offc.country')}>
+            <option value="">{t('offc.everywhere')}</option>
+            {countryOptions(user.locale).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+          </select>
+        </div>
+      </Section>
       <Section title={t('settings.units')}>
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="scale" /></span>

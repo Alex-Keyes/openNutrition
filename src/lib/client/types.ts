@@ -25,6 +25,7 @@ export interface User {
     accent?: string
     today?: { order: string[]; hidden: string[] } | null
     stats?: { order: string[]; hidden: string[] } | null
+    offCountry?: string | null
     mealPlan?: { id: string; mealId: string; slot: string; days: number[] }[]
     quietHours?: { enabled: boolean; from: string; to: string }
     proteinNudge?: { enabled: boolean; time: string }
