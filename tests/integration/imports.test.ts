@@ -8,6 +8,8 @@ import { GET as foodSearch } from '@/app/api/v1/foods/route'
 import { GET as pending } from '@/app/api/v1/admin/contributions/route'
 import { GET as me } from '@/app/api/v1/me/route'
 import { resetRateLimits } from '@/server/ratelimit'
+import { eq } from 'drizzle-orm'
+import { diaryEntries } from '@/db/schema'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -93,7 +95,8 @@ describe('importing another app', () => {
     const first = runs.find((r: { stats: { entries: number } }) => r.stats.entries === 3)
     expect((await call(undo, 'DELETE', '/x', { cookie: bob.cookie, params: { id: first.id } })).status).toBe(404)
     const u = await call(undo, 'DELETE', '/x', { cookie: alice.cookie, params: { id: first.id } })
-    expect(u.json).toEqual({ entries: 3, weights: 1, foods: 0 })
+    // the two foods with a weight in their amount (oats 80 g, chicken 200 g) were made for the rows and go with them
+    expect(u.json).toEqual({ entries: 3, weights: 1, foods: 2 })
     const d = (await call(day, 'GET', '/x', { cookie: alice.cookie, params: { date: '2026-09-04' } })).json
     expect(d.meals.flatMap((m: { entries: unknown[] }) => m.entries)).toHaveLength(0)
     // the manual weigh-in of that day was never part of the import and stays
@@ -150,13 +153,14 @@ describe('importing a Lifesum export', () => {
   it('previews diary, weigh-ins, own foods and the goal weight', async () => {
     const p = await call(upload, 'POST', '/x', { cookie: carol.cookie, body: form(LS_ALL, true) })
     expect(p.status).toBe(200)
-    expect(p.json).toMatchObject({ app: 'lifesum', appName: 'Lifesum', entries: 4, weights: 2, foods: 3, goalKg: 70, days: 2, unreadable: ['exercise.csv'] })
+    expect(p.json).toMatchObject({ app: 'lifesum', appName: 'Lifesum', entries: 4, weights: 2, foods: 4, goalKg: 70, days: 2, unreadable: ['exercise.csv'] })
   })
 
   it('imports them: entries in their meals, own foods private and out of the review queue, the goal weight set', async () => {
     const r = await call(upload, 'POST', '/x', { cookie: carol.cookie, body: form(LS_ALL) })
     expect(r.status).toBe(201)
-    expect(r.json.import.stats).toMatchObject({ entries: 4, weights: 2, foods: 3, goalKg: 70 })
+    // three own foods from the export and one more for the apples, which state 180 g
+    expect(r.json.import.stats).toMatchObject({ entries: 4, weights: 2, foods: 4, linked: 2, goalKg: 70 })
     const d = (await call(day, 'GET', '/x', { cookie: carol.cookie, params: { date: '2026-05-04' } })).json
     expect(d.meals.find((m: { id: string }) => m.id === 'dinner').entries[0]).toMatchObject({ name: 'Ofengemüse mit Feta', nutrients: { energy: 520, sodium: 1200 } })
     const mine = (await call(foodSearch, 'GET', '/x?mine=true&q=dinkel', { cookie: carol.cookie })).json.items
@@ -173,9 +177,42 @@ describe('importing a Lifesum export', () => {
 
   it('undo takes the own foods out too', async () => {
     const runs = (await call(list, 'GET', '/x', { cookie: carol.cookie })).json.items
-    const first = runs.find((r: { stats: { foods?: number } }) => r.stats.foods === 3)
+    const first = runs.find((r: { stats: { foods?: number } }) => r.stats.foods === 4)
     const u = await call(undo, 'DELETE', '/x', { cookie: carol.cookie, params: { id: first.id } })
-    expect(u.json).toEqual({ entries: 4, weights: 2, foods: 3 })
+    expect(u.json).toEqual({ entries: 4, weights: 2, foods: 4 })
     expect((await call(foodSearch, 'GET', '/x?mine=true&q=dinkel', { cookie: carol.cookie })).json.items).toHaveLength(0)
+  })
+})
+
+describe('foods behind the imported rows', () => {
+  let dave: Awaited<ReturnType<typeof signUp>>
+  beforeAll(async () => {
+    dave = await signUp('dave')
+  })
+  const NEXT_DAY = FATSECRET.replace(/Tuesday, September 8/g, 'Wednesday, September 9')
+  const foodIds = async () => (await h.db.select({ id: diaryEntries.foodId }).from(diaryEntries).where(eq(diaryEntries.userId, dave.id))).map((r) => r.id)
+
+  it('makes a food from the rows that state a weight and links them to it', async () => {
+    const r = await call(upload, 'POST', '/x', { cookie: dave.cookie, body: form([['a.csv', FATSECRET]]) })
+    expect(r.json.import.stats).toMatchObject({ entries: 2, foods: 1, linked: 2 })
+    const mine = (await call(foodSearch, 'GET', '/x?mine=true&q=white', { cookie: dave.cookie })).json.items
+    expect(mine).toHaveLength(1)
+    expect(mine[0]).toMatchObject({ name: 'White bread', basisUnit: 'g' })
+    expect(mine[0].nutrients.energy).toBeCloseTo(312.5)
+    expect(await foodIds()).toEqual([mine[0].id, mine[0].id])
+    // the entries keep the numbers of the export: linking changes nothing in the day
+    expect((await call(day, 'GET', '/x', { cookie: dave.cookie, params: { date: '2026-09-08' } })).json.totals.food.totals.energy).toBe(500)
+  })
+
+  it('reuses that food on the next import, and undo keeps a food that other rows still use', async () => {
+    const b = await call(upload, 'POST', '/x', { cookie: dave.cookie, body: form([['b.csv', NEXT_DAY]]) })
+    expect(b.json.import.stats).toMatchObject({ entries: 2, foods: 0, linked: 2 })
+    const ids = await foodIds()
+    expect(new Set(ids).size).toBe(1)
+    const runs = (await call(list, 'GET', '/x', { cookie: dave.cookie })).json.items
+    const first = runs.find((x: { stats: { foods?: number } }) => x.stats.foods === 1)
+    expect((await call(undo, 'DELETE', '/x', { cookie: dave.cookie, params: { id: first.id } })).json).toEqual({ entries: 2, weights: 0, foods: 0 })
+    expect(await foodIds()).toEqual([ids[0], ids[0]])
+    expect((await call(foodSearch, 'GET', '/x?mine=true&q=white', { cookie: dave.cookie })).json.items).toHaveLength(1)
   })
 })
