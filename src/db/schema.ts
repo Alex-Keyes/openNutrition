@@ -71,6 +71,8 @@ export interface UserSettings {
   accent?: string
   /** Today's cards (lib/todayLayout.ts): the order and what is switched off; absent or null = the default */
   today?: { order: string[]; hidden: string[] } | null
+  /** Stats cards (lib/statsLayout.ts), like today */
+  stats?: { order: string[]; hidden: string[] } | null
   /** no push is sent between `from` and `to` (local time, may run over midnight) */
   quietHours?: { enabled: boolean; from: string; to: string }
   /** allergens to warn about on a food */

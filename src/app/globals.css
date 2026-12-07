@@ -969,6 +969,9 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .td-row { flex-wrap: wrap; row-gap: 8px; }
 .td-row .lrow-m { flex: 1 1 8.5rem; }
 .td-row .lrow-t { overflow-wrap: break-word; transition: color var(--fast); }
+/* Stats: the way into Settings, Stats screen (#47), quiet under the last card */
+.stats-custom { display: flex; align-items: center; justify-content: center; gap: 0.375rem; margin: 0.75rem auto 0.5rem; padding: 0.5rem 0.75rem; color: var(--label-dim); width: fit-content; }
+.stats-custom svg { width: 1em; height: 1em; }
 .td-row.off .lrow-t { color: var(--label-2); }
 .td-ctl { display: flex; align-items: center; gap: 12px; flex: none; margin-inline-start: auto; }
 .td-ctl .iconbtn { background: var(--surface-2); }

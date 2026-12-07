@@ -24,6 +24,7 @@ export interface User {
     seenNews?: string
     accent?: string
     today?: { order: string[]; hidden: string[] } | null
+    stats?: { order: string[]; hidden: string[] } | null
     quietHours?: { enabled: boolean; from: string; to: string }
     proteinNudge?: { enabled: boolean; time: string }
     weighInReminder?: { enabled: boolean; time: string }

@@ -12,7 +12,7 @@ import { UpdatesPage } from './Updates'
 import { IS_LOCAL } from '@/lib/client/local'
 import { saveFromApi } from '@/lib/client/saveFile'
 import { PhoneBackup } from './PhoneBackup'
-import { LookPage, NotificationsPage, TodaySettingsPage } from './personal'
+import { LookPage, NotificationsPage, TodaySettingsPage, StatsSettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
@@ -39,6 +39,7 @@ export const PAGES = {
   look: { title: 'look.title', icon: 'moon', tint: 'var(--indigo)' },
   // a page under Look & Today: its back button goes there, and the settings root does not list it
   today: { title: 'today.custom.title', icon: 'house', tint: 'var(--orange)', parent: 'look' },
+  stats: { title: 'stats.custom.title', icon: 'chartLine', tint: 'var(--teal)', parent: 'look' },
   photos: { title: 'settings.ai', icon: 'sparkles', tint: 'var(--purple)' },
   data: { title: 'settings.data', icon: 'lock', tint: 'var(--blue)' },
   import: { title: 'import.title', icon: 'download', tint: 'var(--indigo)' },
@@ -66,6 +67,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <LookPage />
     case 'today':
       return <TodaySettingsPage />
+    case 'stats':
+      return <StatsSettingsPage />
     case 'notifications':
       return <NotificationsPage />
     case 'photos':

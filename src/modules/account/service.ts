@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { ACCENT_IDS } from '@/lib/accent'
 import { cleanToday } from '@/lib/todayLayout'
+import { cleanStats } from '@/lib/statsLayout'
 import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
@@ -200,6 +201,12 @@ export const updateMeSchema = z.object({
       today: z
         .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
         .transform((v) => cleanToday(v))
+        .nullable()
+        .optional(),
+      /** Stats cards (#47): same shape and rules as today */
+      stats: z
+        .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
+        .transform((v) => cleanStats(v))
         .nullable()
         .optional(),
       /** no push inside this window, in the person's own time zone */
