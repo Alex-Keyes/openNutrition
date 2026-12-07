@@ -3,6 +3,25 @@
 Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the release notes on GitHub are
 that section. Written for the people using the app: what changed for them, short.
 
+## v0.3.2 (unreleased)
+
+Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you!
+
+**New**
+- Stats is yours to arrange: hide the cards you never look at and put the rest in your order (Settings, Look & Today, Stats screen). (#47, thanks @seals187)
+- Copy your day as text, at the bottom of Today, to ask any AI chat what it thinks.
+- Describe your meal reads an answer pasted from any AI chat (lines, JSON or CSV) and logs it. "Copy a prompt" gives the chat the format.
+- Imports make foods of their own from rows with a weight, so they turn up in search and "Eat again" works. (#52, thanks @Borgna02)
+- Simplified Chinese, with Chinese food search. (#50, thanks @KuanKan410)
+- Server admins can import the Taiwan Food Nutrient Database (`npm run import:tfda`). (#48, thanks @kcwang-tw)
+
+**Fixed**
+- The swipe back from the left edge works in the iPhone app. (#44, thanks @loewe312)
+- The goal screen shows your own ring colours. (#45, thanks @loewe312)
+
+**Your own server**
+- Migration 0019 (Chinese search keys) runs on start with AUTO_MIGRATE.
+
 ## v0.3.1 (2026-12-06)
 
 The first update of the public beta: what you reported in the first two days, and the first pull requests from the community. Thank you!
