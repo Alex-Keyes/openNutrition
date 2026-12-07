@@ -63,6 +63,26 @@ describe('recipe pages', () => {
     // a number-prefixed dish name is not a quantity
     expect(parseIngredientLine('三杯鸡')).toMatchObject({ amount: null, food: '三杯鸡' })
   })
+  it('reads a Chinese amount after the food, notes and glued Latin units', () => {
+    // the common Chinese order: food first, amount last
+    expect(parseIngredientLine('鸡胸肉 200克')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('鸡胸肉200克')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('鸡胸肉（200克）')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('鸡胸肉 200g')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('200g鸡胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('200 ml牛奶')).toMatchObject({ amount: 200, unit: 'ml', food: '牛奶' })
+    expect(parseIngredientLine('2勺橄榄油')).toMatchObject({ amount: 2, unit: 'tbsp', food: '橄榄油' })
+    expect(parseIngredientLine('鸡蛋 2个')).toMatchObject({ amount: 2, unit: null, food: '鸡蛋' })
+    // parenthetical notes are dropped, quantities are kept
+    expect(parseIngredientLine('2个鸡蛋（大）')).toMatchObject({ amount: 2, unit: null, food: '鸡蛋' })
+    // approximate words and fractions
+    expect(parseIngredientLine('约200克鸡胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('200克左右鸡胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '鸡胸肉' })
+    expect(parseIngredientLine('1/2个洋葱')).toMatchObject({ amount: 0.5, unit: null, food: '洋葱' })
+    // dish-name protection keeps the suffix and the tail amount
+    expect(parseIngredientLine('三杯鸡 500克')).toMatchObject({ amount: 500, unit: 'g', food: '三杯鸡' })
+    expect(parseIngredientLine('三杯鸡翅')).toMatchObject({ amount: null, food: '三杯鸡翅' })
+  })
 })
 
 describe('public fetch guard', () => {

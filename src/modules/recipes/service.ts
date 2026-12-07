@@ -133,12 +133,12 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
  * an amount the food understands. Lines we cannot place stay in the list for the person to pick.
  * Nothing is saved here; the editor shows the draft and saves it like any recipe.
  */
-export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
+export async function importRecipeFromUrl(db: Db, userId: string, url: string, locale?: string) {
   const page = await fetchPublicText(url)
   const draft = recipeFromHtml(page.text, page.url)
   if (!draft) throw new HttpError(422, 'no_recipe', 'No recipe found on that page')
   const ingredients = []
-  for (const line of draft.ingredients) ingredients.push(await matchLine(db, userId, line))
+  for (const line of draft.ingredients) ingredients.push(await matchLine(db, userId, line, { locale }))
   return { name: draft.name, servings: draft.servings, url: draft.url, ingredients }
 }
 
@@ -146,16 +146,17 @@ export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
 export function pastedLines(text: string): string[] {
   return text
     .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*(?:[-–•*·▢□☐]|\d+[.)])\s+/, '').trim())
-    .filter((l) => l.length > 1 && l.length <= 200 && !/:$/.test(l))
+    .map((l) => l.replace(/^\s*(?:[-–•*·▢□☐]|\d+[.)、．）])\s*/, '').trim())
+    // A single Han character is a whole ingredient (盐, 油, 糖); headings with either colon are not.
+    .filter((l) => (l.length > 1 || /^[㐀-鿿豈-﫿]$/.test(l)) && l.length <= 200 && !/[：:]$/.test(l))
     .slice(0, 60)
 }
 
 /** A pasted ingredient list in, the same draft as from a link (no name, no servings). */
-export async function importRecipeFromText(db: Db, userId: string, text: string) {
+export async function importRecipeFromText(db: Db, userId: string, text: string, locale?: string) {
   const lines = pastedLines(text)
   if (!lines.length) throw new HttpError(422, 'no_recipe', 'No ingredients in that text')
   const ingredients = []
-  for (const line of lines) ingredients.push(await matchLine(db, userId, line))
+  for (const line of lines) ingredients.push(await matchLine(db, userId, line, { locale }))
   return { name: '', servings: null, url: null, ingredients }
 }

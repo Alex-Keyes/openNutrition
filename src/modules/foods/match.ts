@@ -44,14 +44,26 @@ export async function matchLine(db: Db, userId: string, line: string, opts: { pl
 // "com" is Portuguese for "with" but also unaccented Vietnamese "cơm" (rice), so Vietnamese gets its own list
 const SEPARATOR = /\n|;|,(?!\d)|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i
 const SEPARATOR_VI = /\n|;|,(?!\d)|\s+(?:and|with|plus|và|với|\+|&)\s+/i
-// Chinese puts no spaces around a word, so the fullwidth marks carry the break; 和 / 与 / 跟 only split when a
-// number follows, which keeps 和牛 (wagyu) and 和面 together. One character is a whole food in Chinese ("鱼", "蛋").
-const SEPARATOR_ZH = /\n|;|；|,(?!\d)|，|、|以及|还有|外加|[和与跟](?=[0-9一二三四五六七八九十两半几每])|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i
+// Chinese puts no spaces around a word, so the fullwidth marks carry the break. 和 / 与 / 跟 are
+// conjunctions too, but 和牛 (wagyu), 和面 (dough) and 和风 (Japanese style) keep theirs; splitMeal
+// protects those words before splitting and restores them. One character is a whole food ("鱼", "蛋").
+const SEPARATOR_ZH = /\n|;|；|,(?!\d)|，|、|以及|还有|外加|[和与跟]|\s+(?:and|und|with|mit|plus|et|avec|e|con|y|com|và|với|\+|&)\s+/i
+// "鸡蛋和牛奶" is two foods, not 和牛 + 奶: only protect 和牛 when 奶 does not follow.
+const ZH_KEEP = /和牛(?!奶)|和面(?!包|粉|团|条|筋|饼|食|糊|酱)|和风/g
 const isChinese = (locale?: string) => !!locale && /^zh(-|$)/i.test(locale)
 export function splitMeal(text: string, locale?: string): string[] {
+  if (isChinese(locale)) {
+    const keep: string[] = []
+    const marked = text.replace(ZH_KEEP, (m) => `\u0000${keep.push(m) - 1}\u0000`)
+    return marked
+      .split(SEPARATOR_ZH)
+      .map((s) => s.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[Number(i)]).trim())
+      .filter((s) => s.length >= 1)
+      .slice(0, 20)
+  }
   return text
-    .split(locale === 'vi' ? SEPARATOR_VI : isChinese(locale) ? SEPARATOR_ZH : SEPARATOR)
+    .split(locale === 'vi' ? SEPARATOR_VI : SEPARATOR)
     .map((s) => s.trim())
-    .filter((s) => s.length >= (isChinese(locale) ? 1 : 2))
+    .filter((s) => s.length >= 2)
     .slice(0, 20)
 }
