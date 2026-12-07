@@ -154,6 +154,7 @@ export function NumberInput({
 }) {
   const [text, setText] = useState(value === null || Number.isNaN(value) ? '' : String(value))
   const last = useRef(value)
+  const fresh = useRef(false)
   useEffect(() => {
     if (value !== last.current) {
       setText(value === null ? '' : String(value))
@@ -170,6 +171,24 @@ export function NumberInput({
       aria-label={ariaLabel}
       autoFocus={autoFocus}
       value={text}
+      // the old amount is selected, so the first digit replaces it (and a tap away without typing loses nothing). The tap
+      // that gives the focus also places the caret when it ends, which would undo the selection, so it is made again on the
+      // click that follows; Safari on iPhone also drops a select() made inside the focus event itself
+      onFocus={(e) => {
+        const el = e.currentTarget
+        fresh.current = true
+        window.setTimeout(() => {
+          if (document.activeElement === el) el.select()
+        }, 0)
+      }}
+      onClick={(e) => {
+        if (!fresh.current) return
+        fresh.current = false
+        e.currentTarget.select()
+      }}
+      onBlur={() => {
+        fresh.current = false
+      }}
       onChange={(e) => {
         const s = e.target.value.replace(',', '.')
         if (!/^\d*\.?\d*$/.test(s)) return
