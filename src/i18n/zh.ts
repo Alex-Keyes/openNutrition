@@ -1,8 +1,7 @@
-// Deutsche Texte. Jeder Schlüssel aus en.ts muss hier stehen (der Compiler prüft das).
+// Simplified Chinese strings. Every key from en.ts must be here (the compiler checks it).
 import type { MessageKey } from './en'
 
 const zh: Record<MessageKey, string> = {
-// English strings. Keys are flat; German (de.ts) must define every key (checked by the compiler).
 // Tone: plain, human, a little warm. No em dashes in UI copy.
   'app.name': 'openNutrition',
   'app.tagline': '营养、补充剂和体重。你的数据，你的服务器。',

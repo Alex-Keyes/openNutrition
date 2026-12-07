@@ -40,10 +40,15 @@ describe('describe your meal', () => {
     expect(splitMeal('frango com arroz', 'pt')).toEqual(['frango', 'arroz'])
     expect(splitMeal('thit kho com trung', 'vi')).toEqual(['thit kho com trung'])
     expect(splitMeal('cơm tấm với trứng', 'vi')).toEqual(['cơm tấm', 'trứng'])
-    // Chinese: 、 and ， separate, and 和 splits only when a count follows it, so 和牛 stays whole
+    // Chinese: 、 and ， separate, and 和/与/跟 are conjunctions too; 和牛, 和面 and 和风 stay whole
     expect(splitMeal('两个鸡蛋、200克米饭和一片面包', 'zh-Hans')).toEqual(['两个鸡蛋', '200克米饭', '一片面包'])
     expect(splitMeal('鸡胸肉，西兰花、糙米', 'zh-Hans')).toEqual(['鸡胸肉', '西兰花', '糙米'])
+    expect(splitMeal('鸡蛋和牛奶', 'zh-Hans')).toEqual(['鸡蛋', '牛奶'])
+    expect(splitMeal('鸡胸肉和西兰花', 'zh-Hans')).toEqual(['鸡胸肉', '西兰花'])
+    expect(splitMeal('鸡蛋 和 牛奶', 'zh-Hans')).toEqual(['鸡蛋', '牛奶'])
+    expect(splitMeal('鸡蛋与牛奶', 'zh-Hans')).toEqual(['鸡蛋', '牛奶'])
     expect(splitMeal('和牛', 'zh-Hans')).toEqual(['和牛'])
+    expect(splitMeal('和牛和鸡蛋', 'zh-Hans')).toEqual(['和牛', '鸡蛋'])
     // a Chinese-locale user may still type English; keep the English conjunctions
     expect(splitMeal('2 eggs and 200 g rice', 'zh-Hans')).toEqual(['2 eggs', '200 g rice'])
   })

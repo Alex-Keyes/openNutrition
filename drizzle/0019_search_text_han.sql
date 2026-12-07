@@ -17,11 +17,11 @@ WITH "food_candidates" AS (
   SELECT "id",
     btrim(regexp_replace(regexp_replace(translate(replace(lower(regexp_replace(normalize(concat_ws(' ', "name", "brand", (SELECT string_agg(v, ' ') FROM jsonb_each_text("names") AS t(k, v) WHERE v <> "name")), NFD),
       '[̀-ͯ]', '', 'g')), 'ß', 'ss'), 'đĐ', 'dd'),
-      '[^a-z0-9%.,+ 々㐀-䶿一-鿿豈-﫿]+', ' ', 'g'), '[[:space:]]+', ' ', 'g')) AS "new_key",
+      '[^a-z0-9%.,+ 々㐀-䶿一-鿿豈-﫿]+', ' ', 'g'), '[[:space:]]+', ' ', 'g')) AS "new_key",
     "search_text"
   FROM "foods"
-  WHERE concat_ws(' ', "name", "brand", "names"::text) ~ '[々㐀-䶿一-鿿豈-﫿]'
-    AND "search_text" !~ '[々㐀-䶿一-鿿豈-﫿]'
+  WHERE concat_ws(' ', "name", "brand", "names"::text) ~ '[々㐀-䶿一-鿿豈-﫿]'
+    AND "search_text" !~ '[々㐀-䶿一-鿿豈-﫿]'
 )
 UPDATE "foods" AS f
 SET "search_text" = left(
@@ -36,11 +36,11 @@ WITH "supplement_candidates" AS (
   SELECT "id",
     btrim(regexp_replace(regexp_replace(translate(replace(lower(regexp_replace(normalize(concat_ws(' ', "name", "brand"), NFD),
       '[̀-ͯ]', '', 'g')), 'ß', 'ss'), 'đĐ', 'dd'),
-      '[^a-z0-9%.,+ 々㐀-䶿一-鿿豈-﫿]+', ' ', 'g'), '[[:space:]]+', ' ', 'g')) AS "new_key",
+      '[^a-z0-9%.,+ 々㐀-䶿一-鿿豈-﫿]+', ' ', 'g'), '[[:space:]]+', ' ', 'g')) AS "new_key",
     "search_text"
   FROM "supplements"
-  WHERE concat_ws(' ', "name", "brand") ~ '[々㐀-䶿一-鿿豈-﫿]'
-    AND "search_text" !~ '[々㐀-䶿一-鿿豈-﫿]'
+  WHERE concat_ws(' ', "name", "brand") ~ '[々㐀-䶿一-鿿豈-﫿]'
+    AND "search_text" !~ '[々㐀-䶿一-鿿豈-﫿]'
 )
 UPDATE "supplements" AS s
 SET "search_text" = left(
