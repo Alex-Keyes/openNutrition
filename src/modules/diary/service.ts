@@ -346,6 +346,45 @@ export async function recentFoods(db: Db, userId: string, limit = 20) {
     return f ? [{ ...foodDto(f), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
   })
 }
+/** How far back "Most often" counts. */
+export const FREQUENT_DAYS = 90
+
+/**
+ * The foods logged most often in the last 90 days up to `today` (days planned ahead do not count
+ * yet), at least twice, with how many times and the amount used last. With a meal, that meal only
+ * (#61, idea by @Borgna02).
+ */
+export async function frequentFoods(db: Db, userId: string, opts: { today: string; meal?: string; limit?: number }) {
+  const from = new Date(Date.parse(opts.today + 'T12:00:00Z') - FREQUENT_DAYS * 86_400_000).toISOString().slice(0, 10)
+  const inMeal = opts.meal ? sql`and meal_slot = ${opts.meal}` : sql``
+  const res = (await db.execute(sql`
+    with counted as (
+      select food_id, count(*)::int as times, max(created_at) as latest
+      from diary_entries
+      where user_id = ${userId} and food_id is not null and date >= ${from} and date <= ${opts.today} ${inMeal}
+      group by food_id having count(*) >= 2
+      order by times desc, latest desc limit ${opts.limit ?? 20}
+    ), last as (
+      select distinct on (food_id) food_id, amount, unit, meal_slot
+      from diary_entries
+      where user_id = ${userId} and food_id in (select food_id from counted) and date <= ${opts.today} ${inMeal}
+      order by food_id, created_at desc
+    )
+    select c.food_id, c.times, l.amount, l.unit, l.meal_slot
+    from counted c join last l using (food_id)
+    order by c.times desc, c.latest desc`)) as unknown as { rows?: FrequentRow[] } | FrequentRow[]
+  const top = Array.isArray(res) ? res : (res.rows ?? [])
+  if (!top.length) return []
+  const rows = await db.select().from(foods).where(inArray(foods.id, top.map((r) => r.food_id)))
+  const byId = new Map(rows.map((f) => [f.id, f]))
+  return top.flatMap((r) => {
+    const f = byId.get(r.food_id)
+    return f ? [{ ...foodDto(f), times: Number(r.times), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
+  })
+}
+interface FrequentRow extends LastRow {
+  times: number | string
+}
 interface LastRow {
   food_id: string
   amount: number | string

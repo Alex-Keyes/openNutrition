@@ -121,7 +121,7 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
         // not in the catalogue: the AI's numbers for the whole portion, as one estimated entry
         else await api('/api/v1/diary/entries', { hint: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, body: { date, mealSlot: meal, custom: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
       }
-      invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/analytics/')
+      invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
       toast(t('add.multiLogged', { n: chosen.length }))
       onClose()
       router.push(date === localISO() ? '/' : `/?date=${date}`)

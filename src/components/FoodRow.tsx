@@ -21,6 +21,7 @@ export function FoodRow({ food, onClick, onQuick, checked, showDensity }: { food
       <span className="lrow-m">
         <span className="lrow-t clamp2" title={food.name}>{foodName(food, user.locale)}</span>
         <span className="lrow-s truncate">
+          {food.times ? <span className="text-acc-ink num">{t('add.times', { n: food.times })} · </span> : null}
           {food.brand ? `${food.brand} · ` : ''}
           {t(`source.${food.source}` as MessageKey)}
           {food.status === 'pending' && ` · ${t('food.pending').split('.')[0]}`}

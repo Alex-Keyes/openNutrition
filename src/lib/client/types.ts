@@ -79,6 +79,8 @@ export interface Food {
   updatedAt: string
   /** recent foods: the portion logged last */
   last?: { amount: number; unit: string; mealSlot: string }
+  /** how many times it was logged lately (the "Most often" list) */
+  times?: number
 }
 
 export interface Totals {

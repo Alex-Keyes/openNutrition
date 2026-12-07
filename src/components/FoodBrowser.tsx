@@ -52,6 +52,12 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   const [multi, setMulti] = useState(false)
   const [byProtein, setByProtein] = useState(false)
   const [picked, setPicked] = useState<Food[]>([])
+  // Recent in two orders: the latest first, or what you log most often (#61, in a meal: that meal)
+  const [often, setOftenState] = useState(() => typeof window !== 'undefined' && localStorage.getItem('on.recentOrder') === 'often')
+  const setOften = (v: boolean) => {
+    setOftenState(v)
+    localStorage.setItem('on.recentOrder', v ? 'often' : 'latest')
+  }
   const favs = useApi<{ items: Food[] }>('/api/v1/favourites')
   const favIds = new Set(favs.data?.items.map((f) => f.id))
   const dq = useDebounced(q.trim(), 220)
@@ -152,7 +158,24 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
           </div>
           {view === 'categories' && <Categories onPick={setCategory} />}
           {view === 'recent' && <Tip id="swipe-food" icon="plus">{t('tip.swipeFood')}</Tip>}
-          {view === 'recent' && <FoodList path="/api/v1/foods/recent" favIds={favIds} empty={t('add.noRecent')} icon="history" onPick={(f) => pick(f, 'recent')} pickedIds={pickedIds} onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))} />}
+          {view === 'recent' && (
+            <div className="chips mb-2" role="group" aria-label={t('add.order')}>
+              <button type="button" className={'chip' + (often ? '' : ' on')} aria-pressed={!often} onClick={() => setOften(false)}>{t('add.order.latest')}</button>
+              <button type="button" className={'chip' + (often ? ' on' : '')} aria-pressed={often} onClick={() => setOften(true)}>{t('add.order.often')}</button>
+            </div>
+          )}
+          {view === 'recent' && (
+            <FoodList
+              key={often ? 'often' : 'latest'}
+              path={often ? `/api/v1/foods/frequent?today=${localISO()}${mode === 'log' && meal !== 'drinks' ? `&meal=${meal}` : ''}` : '/api/v1/foods/recent'}
+              favIds={favIds}
+              empty={often ? t(mode === 'log' ? 'add.noFrequentMeal' : 'add.noFrequent') : t('add.noRecent')}
+              icon={often ? 'chartLine' : 'history'}
+              onPick={(f) => pick(f, 'recent')}
+              pickedIds={pickedIds}
+              onQuick={(f) => void logLast(f, date, meal, t).catch((e) => toast(errorText(e, t), true))}
+            />
+          )}
           {view === 'favourites' && <FoodList path="/api/v1/favourites" favIds={favIds} empty={t('add.noFavourites')} icon="star" onPick={(f) => pick(f, 'favourite')} pickedIds={pickedIds} />}
           {view === 'mine' && <FoodList path="/api/v1/foods?mine=true&pageSize=50" favIds={favIds} empty={t('foods.noMine')} icon="plusCircle" onPick={(f) => pick(f, 'search')} action={<Link href="/contribute" className="btn tinted sm">{t('foods.addProduct')}</Link>} />}
           {view === 'recipes' && <Recipes onPick={(food) => setSelected({ food, kind: 'recipe' })} />}
@@ -201,7 +224,7 @@ function MultiBar({ picked, date, meal, onDone }: { picked: Food[]; date: string
     try {
       // one after the other, through the same queue as single logs (works offline too)
       for (const r of rows) await api('/api/v1/diary/entries', { hint: { name: r.f.name, nutrients: r.nutrients }, body: { date, mealSlot: meal, foodId: r.f.id, amount: r.p.amount, unit: r.p.unit, sourceKind: r.f.last ? 'recent' : 'search' } })
-      invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/analytics/')
+      invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
       toast(t('add.multiLogged', { n: rows.length }))
       onDone()
       router.push(date === localISO() ? '/' : `/?date=${date}`)
