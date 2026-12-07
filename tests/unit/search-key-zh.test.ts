@@ -25,7 +25,7 @@ describe('search keys with Han', () => {
     expect(chineseFor('糙米饭')).toContain('rice brown')
     expect(chineseFor('西兰花')).toEqual(['broccoli'])
     // the words apply to Chinese searches only, like the Vietnamese table
-    expect(englishFor('鸡胸肉', 'zh')).toEqual(['chicken breast'])
+    expect(englishFor('鸡胸肉', 'zh-Hans')).toEqual(['chicken breast'])
     expect(englishFor('鸡胸肉', 'en')).toEqual([])
   })
 })

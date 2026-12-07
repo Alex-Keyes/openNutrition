@@ -39,7 +39,7 @@ const zh: Record<MessageKey, string> = {
   'common.unknown': '未知',
   'common.of': '/',
   'common.servings': '份',
-  'meta.locale': 'zh',
+  'meta.locale': 'zh-Hans',
   'manifest.description': '自托管的营养、补充剂和体重记录。',
   'manifest.addFood': '添加食物',
   'manifest.scan': '扫描条形码',
@@ -1597,4 +1597,3 @@ const zh: Record<MessageKey, string> = {
 }
 
 export default zh
-

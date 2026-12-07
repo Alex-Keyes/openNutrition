@@ -53,6 +53,10 @@ describe('Open Food Facts normalisation', () => {
     expect(f.nutrients.energy).toBeCloseTo(400)
     expect(f.qualityFlags).toContain('per_serving_only')
   })
+  it('keeps the Chinese label name for the Simplified interface', () => {
+    const f = normalizeOffProduct({ code: '4006381333931', product_name: 'Oat flakes', product_name_zh: '燕麦片', nutriments: { 'energy-kcal_100g': 380 } })!
+    expect(f.names?.['zh-Hans']).toBe('燕麦片')
+  })
 })
 
 describe('USDA FoodData Central normalisation', () => {

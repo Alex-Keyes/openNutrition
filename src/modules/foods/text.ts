@@ -9,8 +9,10 @@ export function searchKey(...parts: (string | null | undefined)[]): string {
     .replace(/ß/g, 'ss')
     // đ has no accent to strip under NFD, so it would be dropped as punctuation ("đậu" -> " au")
     .replace(/đ/g, 'd')
-    // Han is kept: CJK names carry no separators, so dropping them left the key empty and gave every Chinese name the same (useless) key.
-    .replace(/[^\p{Script=Han}a-z0-9%.,+ ]+/gu, ' ')
+    // Han is kept (the same ranges as migration 0019): CJK iteration mark, extension A, unified
+    // ideographs and the compatibility block. CJK names carry no separators, so dropping them left
+    // the key empty and gave every Chinese name the same (useless) key.
+    .replace(/[^々㐀-䶿一-鿿豈-﫿a-z0-9%.,+ ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }

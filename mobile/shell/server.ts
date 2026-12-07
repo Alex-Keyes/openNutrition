@@ -75,13 +75,22 @@ export function isOpenNutritionManifest(body: unknown): boolean {
   return !!b && [b.name, b.short_name].some((v) => typeof v === 'string' && /opennutrition/i.test(v))
 }
 
-export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh'] as const
+export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh-Hans'] as const
 export type Locale = (typeof LOCALES)[number]
 
 /** The first of the phone's languages the picker speaks, English otherwise. */
 export function pickLocale(languages: readonly string[]): Locale {
   for (const l of languages) {
-    const base = l.toLowerCase().split('-')[0] as Locale
+    const tag = l.trim().toLowerCase()
+    if (tag === 'zh' || tag.startsWith('zh-')) {
+      // Chinese by script: Hans is Simplified; Hant and the Taiwan/Hong Kong/Macao regions are
+      // Traditional, which falls back to Simplified while the picker has no zh-Hant pack.
+      const wanted = /^zh-(hant|tw|hk|mo)(-|$)/.test(tag) ? 'zh-Hant' : 'zh-Hans'
+      if ((LOCALES as readonly string[]).includes(wanted)) return wanted as Locale
+      if ((LOCALES as readonly string[]).includes('zh-Hans')) return 'zh-Hans'
+      continue
+    }
+    const base = tag.split('-')[0] as Locale
     if ((LOCALES as readonly string[]).includes(base)) return base
   }
   return 'en'
@@ -331,7 +340,7 @@ const PACKS: Record<Locale, Pack> = {
     localNote: 'Nhật ký của bạn nằm trên điện thoại này, không cần máy chủ.',
     otherLabel: 'Máy chủ khác',
   },
-  zh: {
+  'zh-Hans': {
     title: '连接你的服务器',
     lead: 'openNutrition 把你的日记保存在你自己的服务器上。输入服务器地址即可登录。',
     label: '服务器地址',

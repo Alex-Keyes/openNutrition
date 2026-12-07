@@ -154,7 +154,7 @@ const ZH: Record<string, string[]> = {
 
 /** Longest Chinese word in ZH, in characters: the most a run is worth looking at in one step. */
 const ZH_MAX = Object.keys(ZH).reduce((n, k) => Math.max(n, k.length), 2)
-const HAN = /\p{Script=Han}/u
+const HAN = /[々㐀-䶿一-鿿豈-﫿]/
 
 /**
  * English alternatives for one run of Han characters, longest word first: "鸡胸肉丝" matches 鸡胸肉, then 丝
@@ -207,10 +207,10 @@ export function vietnameseTokens(tokens: string[]): string[] {
   return tokens.filter((t, i) => !(t === 'thit' && VI_MEATS.has(tokens[i + 1] ?? '')))
 }
 
-/** The English alternatives for one search word, or none. `locale` 'vi' adds the Vietnamese words, 'zh' the Chinese. */
+/** The English alternatives for one search word, or none. `locale` 'vi' adds the Vietnamese words, a Chinese locale the Chinese ones. */
 export function englishFor(token: string, locale?: string): string[] {
   if (locale === 'vi' && VI[token]) return VI[token]
   // a Chinese run is looked up whole: "鸡胸肉" finds 鸡胸肉, then 鸡胸
-  if (locale === 'zh' && HAN.test(token)) return chineseFor(token)
+  if (locale && /^zh(-|$)/i.test(locale) && HAN.test(token)) return chineseFor(token)
   return DE[token] ?? DE[plain(token)] ?? []
 }

@@ -10,7 +10,7 @@ import zh from '@/i18n/zh'
 import { translator } from '@/i18n'
 import { intlLocale, pickLocale } from '@/i18n/locales'
 
-const PACKS = { de, fr, it: it_, es, pt, vi, zh }
+const PACKS = { de, fr, it: it_, es, pt, vi, 'zh-Hans': zh }
 
 describe('translations', () => {
   for (const [lang, pack] of Object.entries(PACKS)) {
@@ -37,9 +37,13 @@ describe('translations', () => {
     expect(pickLocale(['it-CH', 'de-CH'])).toBe('it')
     expect(pickLocale('pt-BR,pt;q=0.9,en;q=0.8')).toBe('pt')
     expect(pickLocale('vi-VN,vi;q=0.9,en;q=0.8')).toBe('vi')
-    expect(pickLocale('zh-CN,zh;q=0.9,en;q=0.8')).toBe('zh')
-    expect(pickLocale(['zh-Hant-TW'])).toBe('zh')
+    expect(pickLocale('zh-CN,zh;q=0.9,en;q=0.8')).toBe('zh-Hans')
+    expect(pickLocale(['zh-Hans-CN'])).toBe('zh-Hans')
+    // Traditional tags fall back to Simplified until a zh-Hant pack exists
+    expect(pickLocale(['zh-Hant-TW'])).toBe('zh-Hans')
+    expect(pickLocale(['zh-TW'])).toBe('zh-Hans')
     expect(pickLocale(['ja-JP'])).toBe('en')
+    expect(intlLocale('zh-Hans')).toBe('zh-CN')
     expect(intlLocale('fr')).toBe('fr-CH')
     expect(intlLocale('xx')).toBe('en-GB')
   })
