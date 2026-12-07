@@ -4,7 +4,8 @@ import { GET as list, POST as upload } from '@/app/api/v1/imports/route'
 import { DELETE as undo } from '@/app/api/v1/imports/[id]/route'
 import { GET as day } from '@/app/api/v1/diary/[date]/route'
 import { POST as weigh } from '@/app/api/v1/body-weights/route'
-import { GET as foodSearch } from '@/app/api/v1/foods/route'
+import { POST as addEntry } from '@/app/api/v1/diary/entries/route'
+import { GET as foodSearch, POST as contribute } from '@/app/api/v1/foods/route'
 import { GET as pending } from '@/app/api/v1/admin/contributions/route'
 import { GET as me } from '@/app/api/v1/me/route'
 import { resetRateLimits } from '@/server/ratelimit'
@@ -200,6 +201,13 @@ describe('foods behind the imported rows', () => {
     expect(mine[0]).toMatchObject({ name: 'White bread', basisUnit: 'g' })
     expect(mine[0].nutrients.energy).toBeCloseTo(312.5)
     expect(await foodIds()).toEqual([mine[0].id, mine[0].id])
+    // a linked row is an amount of the food, like any entry (80 g), so putting back one that was deleted works
+    const rows = await h.db.select({ amount: diaryEntries.amount, unit: diaryEntries.unit, snap: diaryEntries.snapshot }).from(diaryEntries).where(eq(diaryEntries.userId, dave.id))
+    expect(rows.map((x) => [x.amount, x.unit])).toEqual([[80, 'g'], [80, 'g']])
+    expect(rows[0].snap.foodId).toBe(mine[0].id)
+    const back = await call(addEntry, 'POST', '/x', { cookie: dave.cookie, body: { date: '2026-09-08', mealSlot: 'lunch', foodId: mine[0].id, amount: 80, unit: 'g' } })
+    expect(back.status).toBe(201)
+    await h.db.delete(diaryEntries).where(eq(diaryEntries.id, back.json.entry?.id ?? back.json.id))
     // the entries keep the numbers of the export: linking changes nothing in the day
     expect((await call(day, 'GET', '/x', { cookie: dave.cookie, params: { date: '2026-09-08' } })).json.totals.food.totals.energy).toBe(500)
   })
@@ -214,5 +222,18 @@ describe('foods behind the imported rows', () => {
     expect((await call(undo, 'DELETE', '/x', { cookie: dave.cookie, params: { id: first.id } })).json).toEqual({ entries: 2, weights: 0, foods: 0 })
     expect(await foodIds()).toEqual([ids[0], ids[0]])
     expect((await call(foodSearch, 'GET', '/x?mine=true&q=white', { cookie: dave.cookie })).json.items).toHaveLength(1)
+    // and when the last import that used it is undone too, the food goes with it
+    const second = runs.find((x: { id: string }) => x.id !== first.id)
+    expect((await call(undo, 'DELETE', '/x', { cookie: dave.cookie, params: { id: second.id } })).json).toEqual({ entries: 2, weights: 0, foods: 1 })
+    expect((await call(foodSearch, 'GET', '/x?mine=true&q=white', { cookie: dave.cookie })).json.items).toHaveLength(0)
+  })
+
+  it('links to an own food of the same name whatever its brand, and not to a longer name', async () => {
+    const made = await call(contribute, 'POST', '/x', { cookie: dave.cookie, body: { name: 'White bread', brand: 'Acme', basisUnit: 'g', nutrients: { energy: 300 } } })
+    expect(made.status).toBe(201)
+    const r = await call(upload, 'POST', '/x', { cookie: dave.cookie, body: form([['c.csv', FATSECRET.replace(/Tuesday, September 8/g, 'Thursday, September 10')]]) })
+    expect(r.json.import.stats).toMatchObject({ entries: 2, foods: 0, linked: 2 })
+    const longer = FATSECRET.replace(/Tuesday, September 8/g, 'Friday, September 11').replace(/White bread/g, 'White bread Acme')
+    expect((await call(upload, 'POST', '/x', { cookie: dave.cookie, body: form([['d.csv', longer]]) })).json.import.stats).toMatchObject({ foods: 1, linked: 2 })
   })
 })

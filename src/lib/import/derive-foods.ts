@@ -27,10 +27,13 @@ const MAX_QUANTITY = 5000
 export function quantityOf(amount: string | null): { qty: number; unit: 'g' | 'ml' } | null {
   if (!amount) return null
   const s = amount.toLowerCase().replace(/\s+/g, ' ').trim()
-  if (/^\d+(?:[.,]\d+)?\s?x\s?\d+(?:[.,]\d+)?\s?[a-z ]+$/.test(s)) return null
+  // "2 x 100 g", "2 × 100 g": a multiplier says nothing about what the weight at the end is
+  if (/^\d+(?:[.,]\d+)?\s?[x×✕✖*]\s?\d+(?:[.,]\d+)?\s?[a-z ]+$/.test(s)) return null
   const m = /(?:^|[(,;]\s*|\s)(\d+(?:[.,]\d+)?)\s?(fl oz|kg|oz|lb|ml|cl|dl|g|l)\)?$/.exec(s)
   if (!m) return null
-  const n = /,\d{3}$/.test(m[1]) ? Number(m[1].replace(',', '')) : Number(m[1].replace(',', '.'))
+  // "1,200 g" and "1.200 g" are a thousand and two hundred in one country and one and a fifth in another: not guessed
+  if (/^[1-9]\d{0,2}[.,]\d{3}$/.test(m[1])) return null
+  const n = Number(m[1].replace(',', '.'))
   const u = UNITS[m[2]]
   const qty = Math.round(n * u.factor * 100) / 100
   return Number.isFinite(qty) && qty > 0 && qty <= MAX_QUANTITY ? { qty, unit: u.unit } : null
@@ -50,10 +53,10 @@ export interface DerivedFood {
 const isNamed = (f: FoodRow, app: ImportApp) => f.name !== appName(app) && !f.name.startsWith(`${appName(app)}: `)
 
 /**
- * `foodOf[i]` is the index in `foods` of the food row i belongs to, or null. A name whose rows disagree (the same
+ * `foodOf[i]` is the index in `foods` of the food row i belongs to, or null, and `qtyOf[i]` the amount of that row in the food's unit. A name whose rows disagree (the same
  * "Beer" at 4 and at 500 kcal per 100 ml) or are not credible (over 950 kcal per 100 g) gives no food.
  */
-export function deriveFoods(rows: FoodRow[], app: ImportApp): { foods: DerivedFood[]; foodOf: (number | null)[] } {
+export function deriveFoods(rows: FoodRow[], app: ImportApp): { foods: DerivedFood[]; foodOf: (number | null)[]; qtyOf: (number | null)[] } {
   const groups = new Map<string, { name: string; items: { i: number; qty: number; unit: 'g' | 'ml'; per100: NutrientMap }[] }>()
   rows.forEach((f, i) => {
     const q = quantityOf(f.amount)
@@ -69,6 +72,7 @@ export function deriveFoods(rows: FoodRow[], app: ImportApp): { foods: DerivedFo
   })
   const foods: DerivedFood[] = []
   const foodOf: (number | null)[] = rows.map(() => null)
+  const qtyOf: (number | null)[] = rows.map(() => null)
   for (const g of groups.values()) {
     // one basis per food: the unit most rows use
     const byUnit = { g: g.items.filter((x) => x.unit === 'g'), ml: g.items.filter((x) => x.unit === 'ml') }
@@ -86,7 +90,10 @@ export function deriveFoods(rows: FoodRow[], app: ImportApp): { foods: DerivedFo
     for (const x of items) count.set(x.qty, (count.get(x.qty) ?? 0) + 1)
     const portion = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]
     const idx = foods.push({ name: g.name.slice(0, 200), basisUnit: unit, nutrients, portion, rows: items.length }) - 1
-    for (const x of items) foodOf[x.i] = idx
+    for (const x of items) {
+      foodOf[x.i] = idx
+      qtyOf[x.i] = x.qty
+    }
   }
-  return { foods, foodOf }
+  return { foods, foodOf, qtyOf }
 }
