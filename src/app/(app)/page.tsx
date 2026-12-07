@@ -14,6 +14,8 @@ import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { PlanDaySheet } from '@/components/PlanDaySheet'
+import { dayText } from '@/lib/aiText'
+import { copyText } from '@/lib/client/clipboard'
 import { DayNote } from '@/components/DayNote'
 import { WhatsNew } from '@/components/WhatsNew'
 import { UpdateCard } from '@/components/UpdateCard'
@@ -348,6 +350,22 @@ export default function TodayPage() {
       </>
     ),
   }
+  // the day as text for the person's own AI chat (Discord); the same lines paste back in through Describe
+  async function copyDay() {
+    if (!day.data) return
+    const d = day.data
+    const entries = (list: Entry[]) => list.map((e) => ({ name: e.name, amount: formatAmount(e, fmt, t), nutrients: e.nutrients }))
+    const text = dayText({
+      title: fmt.date(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+      meals: [...d.meals.map((m) => ({ name: m.name, entries: entries(m.entries) })), { name: t('drinks.title'), entries: entries(d.drinks.entries) }],
+      totals: d.totals.combined.totals,
+      targets: targets.data?.current ?? null,
+      waterMl: d.drinks.ml,
+      note: d.note,
+    })
+    const ok = await copyText(text)
+    toast(ok ? t('day.copied') : t('common.copyFailed'), !ok)
+  }
   const hiddenToday = todayHidden(user.settings.today)
 
   return (
@@ -396,6 +414,11 @@ export default function TodayPage() {
         <span><span className="est">●</span> {t('dash.legend.estimated')}</span>
         <span><span className="miss">≥</span> {t('dash.legend.missing')}</span>
       </p>
+      {day.data && (day.data.meals.some((m) => m.entries.length) || day.data.drinks.entries.length > 0) && (
+        <button type="button" className="btn plain dim small !w-auto mt-2 inline-flex items-center gap-1.5" onClick={() => void copyDay()}>
+          <Icon name="copy" /> {t('day.copyText')}
+        </button>
+      )}
 
       <FoodSheet
         open={!!editing}
