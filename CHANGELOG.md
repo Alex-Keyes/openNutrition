@@ -23,6 +23,7 @@ Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you
 - The goal screen shows your own ring colours. (#45, thanks @loewe312)
 
 **Your own server**
+- Import a food table of your own from CSV (`npm run import:csv`, see docs/data-sources.md): regional foods, a national table, with its licence shown on the about page. (#64, idea and first version by @crackedpotato007, thanks!)
 - Migrations 0019 (Chinese search keys) and 0020 (diary entries remember their saved meal) run on start with AUTO_MIGRATE.
 
 ## v0.3.1 (2026-12-06)

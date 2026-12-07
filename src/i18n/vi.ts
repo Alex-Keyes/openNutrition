@@ -790,6 +790,7 @@ const vi: Record<MessageKey, string> = {
   'source.off': 'Open Food Facts',
   'source.swiss': 'CSDL Thụy Sĩ',
   'source.tfda': 'CSDL Đài Loan',
+  'source.csv': "Bảng dinh dưỡng",
   'source.user': 'Cộng đồng',
   'source.dsld': 'NIH DSLD',
   'source.custom': 'Nhập nhanh',

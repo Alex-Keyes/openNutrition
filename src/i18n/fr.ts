@@ -817,6 +817,7 @@ const fr: Record<MessageKey, string> = {
   'source.off': 'Open Food Facts',
   'source.swiss': 'Base suisse',
   'source.tfda': 'Base taïwanaise',
+  'source.csv': "Table nutritionnelle",
   'source.user': 'Communauté',
   'source.dsld': 'NIH DSLD',
   'source.custom': 'Saisie rapide',

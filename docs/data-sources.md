@@ -13,6 +13,7 @@ energy within 10 %) are listed for a moderator, who can link them (`duplicate_of
 | USDA FoodData Central | generic foods, detailed nutrients | public domain / CC0 | Foundation Foods 2026-04 (`seed/`) |
 | Swiss Food Composition Database (FSVO) | Swiss generic foods | free use incl. commercial, with source acknowledgement | not bundled; import the workbook |
 | Taiwan Food Nutrient Database (TFDA) | Taiwanese generic foods, cooked staples, local dishes | Open Government Data License 1.0 (Taiwan), with its attribution notice | six foods in a test fixture; import the CSV |
+| Your own food tables (CSV) | regional foods, a national table, a canteen menu | whatever licence the table has: only import what you may share with your users | none; `npm run import:csv` |
 | NIH Dietary Supplement Label Database | supplement labels | US government work, public domain | 14 labels (`seed/dsld/`) |
 | Community contributions | missing products | stored on your server | none |
 
@@ -65,6 +66,30 @@ energy within 10 %) are listed for a moderator, who can link them (`duplicate_of
   on condition of the attribution notice the licence prescribes (agency, year, dataset name and version, its
   release statement and the licence link). Every record's attribution carries that notice; the release date in
   it comes from `--version=YYYY-MM-DD` or, without it, from the CSV file's date.
+
+## Your own food tables (CSV)
+
+For foods no other source has (regional dishes, a national composition table under an open licence), a
+server admin imports a CSV: one food per row and a header row.
+
+```sh
+npm run import:csv -- ./foods.csv --name="Indian Food Composition Tables 2017" --license=CC-BY-4.0 \
+  --id=ifct --attribution="National Institute of Nutrition, Hyderabad" --url=https://www.nin.res.in
+npm run import:csv -- ./foods.csv --name=... --license=... --dry-run   # what would happen, nothing written
+npm run import:csv -- --delete --id=ifct                               # the whole table out again
+```
+
+- Columns are found by their header, loosely ("Energy (kcal)", `energy_kcal` and "Calories" are one column):
+  `name` (required; also `food`, `description`), `id` (keeps a food the same food when you import again;
+  without it the name is the key), `brand`, `category`, `barcode`, `serving` (grams of one serving) with
+  `serving_name`, energy in kcal or kJ, `protein`, `carbs`, `fat`, `saturated_fat`, `sugars`, `fibre`, `salt`
+  (turned into sodium) and any nutrient under its code from `src/lib/nutrients/registry.ts` (`sodium`,
+  `iron`, `vitamin_c`, ...), in that nutrient's unit (mg for sodium and most minerals).
+- Values are per 100 g. `--per=ml` makes them per 100 ml, `--per=serving` per serving. Commas, semicolons or
+  tabs between fields; with semicolons or tabs a decimal comma works too. `tr` is a trace; an empty cell stays
+  unknown. Without energy, it is worked out from protein, carbs and fat (4/4/9) and marked as calculated.
+- Every food carries the table's name, licence and attribution; the about page lists each table. Rerunning
+  updates the same foods. Diary entries keep their numbers when a table is deleted.
 
 ## NIH DSLD
 

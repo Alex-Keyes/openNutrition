@@ -278,7 +278,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         )}
         <div className="min-w-0 flex-1">
           <h3 className="!mb-0.5 leading-tight">{food.names?.[user.locale] ?? food.name}</h3>
-          <div className="small muted truncate">{[food.brand, t(`source.${food.source}` as MessageKey) ?? food.source].filter(Boolean).join(' · ')}</div>
+          <div className="small muted truncate">{[food.brand, food.source === 'csv' && food.attribution ? food.attribution.split(': ')[0] : (t(`source.${food.source}` as MessageKey) ?? food.source)].filter(Boolean).join(' · ')}</div>
           {avoid.length > 0 && (
             <div className="banner bad mt-1.5 !mb-0" role="alert"><Icon name="warning" /><span>{t('allergen.warn', { list: avoid.map((a) => t(`allergen.${a}` as MessageKey)).join(', ') })}</span></div>
           )}
