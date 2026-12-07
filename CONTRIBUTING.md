@@ -67,5 +67,6 @@ npm run build && npm run test:e2e   # the Playwright flows run against a product
 - `npm test`, `npm run typecheck` and `npm run lint` pass.
 - Screenshots for anything you can see, ideally in both themes.
 
-By opening a pull request you agree that your contribution is licensed under the project's licence,
-AGPL-3.0-or-later.
+Before a pull request can be merged, you sign the [Contributor License Agreement](CLA.md) once, by
+posting the sentence the CLA bot asks for as a comment. It covers all your contributions, past and future.
+Your contribution stays available under the project's licence, AGPL-3.0-or-later.
