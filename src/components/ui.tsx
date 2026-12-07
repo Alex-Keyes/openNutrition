@@ -184,8 +184,10 @@ export function NumberInput({
         // only for the tap that gave the focus: after Tab, a later click places the caret as usual
         fresh.current = pressed.current
         pressed.current = false
+        // unless something was typed in the meantime: selecting then would make the next digit replace that one
+        const was = el.value
         window.setTimeout(() => {
-          if (document.activeElement === el) el.select()
+          if (document.activeElement === el && el.value === was) el.select()
         }, 0)
       }}
       onClick={(e) => {
