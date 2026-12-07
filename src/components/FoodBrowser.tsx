@@ -331,14 +331,14 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
           {live('off') && countryName && (
             <button className="lrow tap" onClick={() => searchOnline('off', true)} disabled={onlineBusy}>
               <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="mapPin" /></span>
-              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchIn', { country: countryName })}</span><span className="lrow-s">{t('add.searchOnlineHint')}</span></span>
+              <span className="lrow-m"><span className="lrow-t">{onlineBusy ? t('common.loading') : t('add.searchIn', { country: countryName })}</span></span>
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
           )}
           {live('off') && (
             <button className="lrow tap" onClick={() => searchOnline('off')} disabled={onlineBusy}>
               <span className="lrow-i" style={{ '--tint': 'var(--blue)' } as React.CSSProperties}><Icon name="globe" /></span>
-              <span className="lrow-m"><span className="lrow-t">{onlineBusy && !countryName ? t('common.loading') : countryName ? t('add.searchEverywhere') : t('add.searchOnline')}</span>{!countryName && <span className="lrow-s">{t('add.searchOnlineHint')}</span>}</span>
+              <span className="lrow-m"><span className="lrow-t">{onlineBusy && !countryName ? t('common.loading') : countryName ? t('add.searchEverywhere') : t('add.searchOnline')}</span><span className="lrow-s">{t('add.searchOnlineHint')}</span></span>
               <span className="lrow-c"><Icon name="chevronRight" /></span>
             </button>
           )}
