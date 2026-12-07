@@ -8,6 +8,7 @@ that section. Written for the people using the app: what changed for them, short
 Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you!
 
 **New**
+- A meal plan you tick off: put your saved meals on set weekdays (a meal's ··· menu on Today, or Settings, Meals, Meal plan). On those days each one waits in its meal on Today, and one tap on its circle logs it. (An idea sent by email, thank you!)
 - Stats is yours to arrange: hide the cards you never look at and put the rest in your order (Settings, Look & Today, Stats screen). (#47, thanks @seals187)
 - Copy your day as text, at the bottom of Today, to ask any AI chat what it thinks.
 - Describe your meal reads an answer pasted from any AI chat (lines, JSON or CSV) and logs it. "Copy a prompt" gives the chat the format.
@@ -20,7 +21,7 @@ Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you
 - The goal screen shows your own ring colours. (#45, thanks @loewe312)
 
 **Your own server**
-- Migration 0019 (Chinese search keys) runs on start with AUTO_MIGRATE.
+- Migrations 0019 (Chinese search keys) and 0020 (diary entries remember their saved meal) run on start with AUTO_MIGRATE.
 
 ## v0.3.1 (2026-12-06)
 

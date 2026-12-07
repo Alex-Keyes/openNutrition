@@ -25,6 +25,7 @@ export interface User {
     accent?: string
     today?: { order: string[]; hidden: string[] } | null
     stats?: { order: string[]; hidden: string[] } | null
+    mealPlan?: { id: string; mealId: string; slot: string; days: number[] }[]
     quietHours?: { enabled: boolean; from: string; to: string }
     proteinNudge?: { enabled: boolean; time: string }
     weighInReminder?: { enabled: boolean; time: string }
@@ -95,6 +96,8 @@ export interface Entry {
   mealSlot: string
   foodId: string | null
   recipeId: string | null
+  /** the saved meal it came from (a planned meal is eaten when one is there) */
+  savedMealId?: string | null
   sourceKind: string
   name: string
   brand: string | null

@@ -3,7 +3,7 @@ import { unitWord } from '@/components/units'
 // Today: energy and macros against the user's own targets, the meal timeline, quick actions
 // and today's supplements. Tracked, estimated and missing values are always told apart.
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, lastPortion, logLast, sheetFoodFromEntry, sheetFoodFromFood } from '@/components/FoodSheet'
@@ -35,6 +35,8 @@ import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
 import { proteinFeedings, sessionKcal, usualStartMinutes } from '@/lib/training'
 import { todayHidden, todayVisible, type TodayCard } from '@/lib/todayLayout'
+import { isLogged, newPlanId, plannedOn, weekdayOf, type MealPlanItem } from '@/lib/mealPlan'
+import { usePatchMe } from './settings/usePatchMe'
 
 /** Undo a delete: the same food, amount, meal and day again (from the entry's own snapshot). */
 async function logAgain(e: Entry) {
@@ -128,6 +130,33 @@ export default function TodayPage() {
   const tg = targets.data?.current ?? null
   const totals: Totals | undefined = day.data ? (scope === 'combined' ? day.data.totals.combined : day.data.totals.food) : undefined
   const hasSupplements = !!day.data && day.data.totals.supplements.count > 0
+  // the meal plan: saved meals set to this weekday, each in its meal until eaten
+  const onPlan = plannedOn(user.settings.mealPlan, date)
+  const savedMeals = useApi<{ items: { id: string; name: string; items: { name: string }[]; totals: Totals }[] }>(onPlan.length ? '/api/v1/saved-meals' : null)
+  const [ticking, setTicking] = useState<string | null>(null)
+  const openPlan = (slot: string) =>
+    onPlan.flatMap((p) => {
+      const m = p.slot === slot && day.data && !isLogged(p, day.data.meals.flatMap((x) => x.entries)) ? savedMeals.data?.items.find((x) => x.id === p.mealId) : undefined
+      return m ? [{ p, m }] : []
+    })
+  async function logPlanned(p: MealPlanItem, name: string) {
+    setTicking(p.id)
+    try {
+      const r = await api<{ entries: { id: string }[] }>(`/api/v1/saved-meals/${p.mealId}/log`, { body: { date, mealSlot: p.slot } })
+      invalidate('/api/v1/diary', '/api/v1/analytics/')
+      toast(t('mplan.logged', { name }), false, {
+        label: t('common.undo'),
+        run: () =>
+          void Promise.all(r.entries.map((e) => api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })))
+            .then(() => invalidate('/api/v1/diary', '/api/v1/analytics/'))
+            .catch((e) => toast(errorText(e, t), true)),
+      })
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setTicking(null)
+    }
+  }
 
   async function removeEntry(e: Entry) {
     try {
@@ -256,7 +285,7 @@ export default function TodayPage() {
           )}
         </div>
         {day.data && day.data.meals.some((m) => m.entries.length > 0) && <Tip id="swipe-entry" icon="arrowsCycle">{t('tip.swipeEntry')}</Tip>}
-        {day.data && day.data.totals.food.count === 0 && (
+        {day.data && day.data.totals.food.count === 0 && !day.data.meals.some((m) => openPlan(m.id).length) && (
           <Empty icon="bowl" title={t('dash.emptyDay')} action={date === today ? <Link href="/settings/import" className="btn plain sm">{t('welcome.import')}</Link> : undefined}>
             {t('dash.emptyDayHint')}
           </Empty>
@@ -269,7 +298,8 @@ export default function TodayPage() {
         )}
         {day.data?.meals.map((m) => {
           // an empty meal with nothing to offer is one quiet row; neighbouring ones group into one list
-          const bare = !m.entries.length && !prev.data?.meals.find((x) => x.id === m.id)?.entries.length && !comp.data?.meals[m.id]?.length
+          const plan = openPlan(m.id)
+          const bare = !m.entries.length && !plan.length && !prev.data?.meals.find((x) => x.id === m.id)?.entries.length && !comp.data?.meals[m.id]?.length
           return (
           <section key={m.id} className={'card !p-0 overflow-hidden' + (m.entries.length ? '' : ' meal-empty') + (bare ? ' meal-bare' : '')} aria-label={m.name}>
             <div className={'flex items-center gap-3 px-4 ' + (m.entries.length ? 'pt-3 pb-2' : 'py-2.5')}>
@@ -293,7 +323,17 @@ export default function TodayPage() {
                 <Icon name="plus" />
               </Link>
             </div>
-            {m.entries.length === 0 && (() => {
+            {plan.map(({ p, m: sm }) => (
+              <button key={p.id} className="lrow tap meal-again plan-row" disabled={ticking === p.id} onClick={() => void logPlanned(p, sm.name)} aria-label={t('mplan.tick', { name: sm.name })}>
+                <span className="plan-tick" aria-hidden="true"><Icon name="check" /></span>
+                <span className="lrow-m">
+                  <span className="lrow-t clamp2">{sm.name}</span>
+                  <span className="lrow-s truncate">{t('mplan.planned')} · {sm.items.slice(0, 2).map((i) => i.name.split(',')[0]).join(', ')}{sm.items.length > 2 ? ` +${sm.items.length - 2}` : ''}</span>
+                </span>
+                {sm.totals.totals.energy !== undefined && <span className="lrow-v num muted">{fmt.energy(sm.totals.totals.energy)}</span>}
+              </button>
+            ))}
+            {m.entries.length === 0 && !plan.length && (() => {
               // an empty meal offers what was eaten there the day before: one tap, done
               const was = prev.data?.meals.find((x) => x.id === m.id)
               if (!was?.entries.length) return null
@@ -742,10 +782,18 @@ function SupplementsToday({ items, date }: { items?: StackItem[]; date: string }
   )
 }
 
+/** the week from Monday, as the chips show it (0 = Sunday) */
+const PLAN_WEEK = [1, 2, 3, 4, 5, 6, 0]
+
 function MealMenu({ mealId, day, date, onClose, onCopyYesterday }: { mealId: string | null; day?: Day; date: string; onClose: () => void; onCopyYesterday: (id: string) => void }) {
-  const { t, fmt } = useApp()
+  const { t, fmt, user } = useApp()
+  const patchMe = usePatchMe()
+  const router = useRouter()
   const [name, setName] = useState('')
   const [targets, setTargets] = useState<string[]>([])
+  // meal plan: this meal again on these weekdays (today's weekday ticked to start with)
+  const [planDays, setPlanDays] = useState<number[]>(() => [weekdayOf(date)])
+  const [planning, setPlanning] = useState(false)
   const [copying, setCopying] = useState(false)
   // meal prep: the same meal on the next days (up to the end of the planning window)
   const lastDay = addDays(localISO(), PLAN_DAYS)
@@ -763,6 +811,22 @@ function MealMenu({ mealId, day, date, onClose, onCopyYesterday }: { mealId: str
       onClose()
     } catch (e) {
       toast(errorText(e, t), true)
+    }
+  }
+  async function plan() {
+    if (!meal || !meal.entries.length || !planDays.length) return
+    setPlanning(true)
+    try {
+      const r = await api<{ meal: { id: string } }>('/api/v1/saved-meals', { body: { name: name.trim() || meal.name, entryIds: meal.entries.filter((e) => !e.pending).map((e) => e.id) } })
+      await patchMe({ settings: { mealPlan: [...(user.settings.mealPlan ?? []), { id: newPlanId(), mealId: r.meal.id, slot: meal.id, days: planDays }] } })
+      invalidate('/api/v1/saved-meals', '/api/v1/diary/')
+      toast(t('mplan.added', { n: planDays.length }), false, { label: t('mplan.see'), run: () => router.push('/settings/plan') })
+      setName('')
+      onClose()
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setPlanning(false)
     }
   }
   return (
@@ -810,6 +874,22 @@ function MealMenu({ mealId, day, date, onClose, onCopyYesterday }: { mealId: str
             <button className="btn tinted sm" onClick={save} disabled={!meal.entries.length}>{t('common.save')}</button>
           </div>
           <p className="small muted mt-2">{t('meal.save')} · {t('dash.entries', { n: meal.entries.length })}</p>
+        </div>
+      )}
+      {meal.entries.length > 0 && (
+        <div className="mt-3">
+          <span className="lbl">{t('mplan.every')}</span>
+          <div className="chips !flex-wrap">
+            {PLAN_WEEK.map((d) => (
+              <button key={d} className={'chip' + (planDays.includes(d) ? ' on' : '')} aria-pressed={planDays.includes(d)} onClick={() => setPlanDays((s) => (s.includes(d) ? s.filter((x) => x !== d) : [...s, d]))}>
+                {fmt.date(`2026-10-${18 + d}`, { weekday: 'short' })}
+              </button>
+            ))}
+          </div>
+          <button className="btn tinted mt-2" disabled={!planDays.length || planning} onClick={() => void plan()}>
+            <Icon name="calendar" /> {t('mplan.go', { n: planDays.length })}
+          </button>
+          <p className="small muted mt-2">{t('mplan.hint')}</p>
         </div>
       )}
     </Sheet>

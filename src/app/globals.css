@@ -817,6 +817,13 @@ button.train-chip::after { content: ''; position: absolute; inset: -9px 0; }
 .meal-again { border-top: 0.5px solid var(--sep); }
 .meal-again .lrow-t { color: var(--label); }
 .meal-again-i { width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center; color: var(--acc-ink); background: var(--acc-soft); font-size: 0.9375rem; margin-inline-end: 10px; }
+/* Settings, Meal plan: a line and its meal and days under it */
+.plan-line + .plan-line { border-top: 0.5px solid var(--sep); }
+.plan-edit { display: flex; flex-direction: column; gap: 10px; padding: 0 16px 14px; }
+/* a planned meal (meal plan): an open circle to tick; the tick logs it */
+.plan-tick { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; border: 2px solid var(--acc); color: transparent; font-size: 0.8125rem; margin-inline-end: 11px; transition: background 0.15s, color 0.15s; }
+.plan-row:active .plan-tick, .plan-row:disabled .plan-tick { background: var(--acc); color: var(--on-acc); }
+@media (hover: hover) { .plan-row:hover .plan-tick { color: var(--acc-ink); } }
 
 .tip { display: flex; align-items: center; gap: 10px; padding: 9px 8px 9px 12px; margin: 0 0 12px; border-radius: var(--r); font-size: 0.8438rem; line-height: 1.35; color: var(--label-2); background: color-mix(in srgb, var(--acc) 9%, var(--surface)); }
 .tip > .icn { color: var(--acc-ink); font-size: 1.125rem; flex: none; }

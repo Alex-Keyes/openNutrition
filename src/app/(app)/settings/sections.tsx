@@ -14,6 +14,7 @@ import { saveFromApi } from '@/lib/client/saveFile'
 import { PhoneBackup } from './PhoneBackup'
 import { LookPage, NotificationsPage, TodaySettingsPage, StatsSettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
+import { PlanPage } from './plan'
 import { NumberInput, Row, Section, Segmented, SelectRow, Sheet, Stepper, Switch, toast, errorText } from '@/components/ui'
 import { LOCALES } from '@/i18n'
 import { MEAL_TINT, mealIcon, nutrientIcon } from '@/lib/client/icons'
@@ -35,6 +36,7 @@ export const PAGES = {
   drinks: { title: 'drinks.title', icon: 'glass', tint: 'var(--rc-sky)' },
   notifications: { title: 'notif.title', icon: 'bell', tint: 'var(--red)' },
   meals: { title: 'settings.meals', icon: 'utensils', tint: 'var(--orange)' },
+  plan: { title: 'mplan.title', icon: 'calendar', tint: 'var(--green)', parent: 'meals' },
   general: { title: 'settings.general', icon: 'globe', tint: 'var(--teal)' },
   look: { title: 'look.title', icon: 'moon', tint: 'var(--indigo)' },
   // a page under Look & Today: its back button goes there, and the settings root does not list it
@@ -61,6 +63,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <DrinksPage />
     case 'meals':
       return <MealsPage />
+    case 'plan':
+      return <PlanPage />
     case 'general':
       return <GeneralPage />
     case 'look':
@@ -572,6 +576,9 @@ function MealsPage() {
   const dirty = JSON.stringify(slots) !== JSON.stringify(user.settings.mealSlots)
   return (
     <>
+      <Section>
+        <SettingsLink id="plan" value={user.settings.mealPlan?.length ? String(user.settings.mealPlan.length) : undefined} subtitle={t('mplan.sub')} />
+      </Section>
       <Section footer={t('settings.mealsHint')}>
         {slots.map((s, i) => (
           <div key={s.id} className="lrow">

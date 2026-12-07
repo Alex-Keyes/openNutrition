@@ -9,7 +9,7 @@ import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
-import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
+import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, users, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
@@ -382,6 +382,8 @@ export async function createSavedMeal(db: Db, userId: string, input: z.infer<typ
   if (entries.length !== new Set(input.entryIds).size) throw notFound('entry')
   const items: SavedMealItem[] = entries.map((e) => ({ foodId: e.foodId, recipeId: e.recipeId, name: e.name, amount: e.amount, unit: e.unit, snapshot: e.snapshot }))
   const [row] = await db.insert(savedMeals).values({ userId, name: input.name, items }).returning()
+  // the entries it was made from are that meal: planned on their own day, it shows as eaten
+  await db.update(diaryEntries).set({ savedMealId: row.id }).where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.id, input.entryIds)))
   return row
 }
 
@@ -397,6 +399,11 @@ export async function deleteSavedMeal(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('saved meal')
   const r = await db.delete(savedMeals).where(and(eq(savedMeals.id, id), eq(savedMeals.userId, userId))).returning({ id: savedMeals.id })
   if (!r.length) throw notFound('saved meal')
+  // a deleted meal leaves the meal plan too
+  const [u] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, userId)).limit(1)
+  const plan = u?.settings.mealPlan
+  if (plan?.some((p) => p.mealId === id))
+    await db.update(users).set({ settings: { ...u.settings, mealPlan: plan.filter((p) => p.mealId !== id) } }).where(eq(users.id, userId))
 }
 
 export async function logSavedMeal(db: Db, user: User, id: string, date: string, slot: string) {
@@ -411,7 +418,7 @@ export async function logSavedMeal(db: Db, user: User, id: string, date: string,
       .insert(diaryEntries)
       .values({
         userId: user.id, date, mealSlot: slot, position: await nextPosition(db, user.id, date, slot),
-        foodId: i.foodId, recipeId: i.recipeId, sourceKind: 'saved_meal', name: i.name, brand: i.snapshot.brand,
+        foodId: i.foodId, recipeId: i.recipeId, savedMealId: m.id, sourceKind: 'saved_meal', name: i.name, brand: i.snapshot.brand,
         amount: i.amount, unit: i.unit, ...computed, snapshot: i.snapshot,
       })
       .returning()

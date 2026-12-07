@@ -1,6 +1,7 @@
 import { rm } from 'node:fs/promises'
 import { ACCENT_IDS } from '@/lib/accent'
 import { cleanToday } from '@/lib/todayLayout'
+import { cleanPlan, MAX_PLAN } from '@/lib/mealPlan'
 import { cleanStats } from '@/lib/statsLayout'
 import path from 'node:path'
 import { count, eq, inArray } from 'drizzle-orm'
@@ -208,6 +209,12 @@ export const updateMeSchema = z.object({
         .object({ order: z.array(z.string().max(24)).max(24), hidden: z.array(z.string().max(24)).max(24) })
         .transform((v) => cleanStats(v))
         .nullable()
+        .optional(),
+      /** saved meals on certain weekdays, shown on Today until eaten (lib/mealPlan.ts) */
+      mealPlan: z
+        .array(z.object({ id: z.string().regex(/^[a-z0-9]{1,12}$/), mealId: z.uuid(), slot: z.string().regex(/^[a-z0-9_-]{1,32}$/), days: z.array(z.number().int().min(0).max(6)).max(7) }))
+        .max(MAX_PLAN * 2)
+        .transform((p) => cleanPlan(p))
         .optional(),
       /** no push inside this window, in the person's own time zone */
       quietHours: z.object({ enabled: z.boolean(), from: z.string().regex(CLOCK), to: z.string().regex(CLOCK) }).optional(),

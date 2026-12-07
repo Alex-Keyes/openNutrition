@@ -10,6 +10,7 @@ import type { MessageKey } from '@/i18n'
 
 export const NEWS_ID = '2026-12-07'
 const ITEMS: { icon: string; tint?: string; key: MessageKey; href: string }[] = [
+  { icon: 'calendar', tint: 'var(--green)', key: 'news.mealPlan', href: '/settings/plan' },
   { icon: 'chartLine', tint: 'var(--teal)', key: 'news.statsCustom', href: '/settings/stats' },
   { icon: 'sparkles', tint: 'var(--purple)', key: 'news.pasteAi', href: '/add' },
   // no tint: this tile wears the accent itself
