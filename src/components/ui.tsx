@@ -155,6 +155,8 @@ export function NumberInput({
   const [text, setText] = useState(value === null || Number.isNaN(value) ? '' : String(value))
   const last = useRef(value)
   const fresh = useRef(false)
+  // a press on a field that has no focus yet: the focus that follows comes from it
+  const pressed = useRef(false)
   useEffect(() => {
     if (value !== last.current) {
       setText(value === null ? '' : String(value))
@@ -174,9 +176,14 @@ export function NumberInput({
       // the old amount is selected, so the first digit replaces it (and a tap away without typing loses nothing). The tap
       // that gives the focus also places the caret when it ends, which would undo the selection, so it is made again on the
       // click that follows; Safari on iPhone also drops a select() made inside the focus event itself
+      onPointerDown={(e) => {
+        pressed.current = document.activeElement !== e.currentTarget
+      }}
       onFocus={(e) => {
         const el = e.currentTarget
-        fresh.current = true
+        // only for the tap that gave the focus: after Tab, a later click places the caret as usual
+        fresh.current = pressed.current
+        pressed.current = false
         window.setTimeout(() => {
           if (document.activeElement === el) el.select()
         }, 0)

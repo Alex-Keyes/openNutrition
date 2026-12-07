@@ -16,4 +16,12 @@ test('a tapped number field is selected: typing replaces it, and leaving it alon
   await servings.click()
   await page.locator('#r-cooked').click()
   await expect(servings).toHaveValue('5')
+  // reached with Tab, a later click only places the caret: what was typed is not selected again
+  await page.locator('#r-name').click()
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('12')
+  await expect(servings).toHaveValue('12')
+  await servings.click()
+  await page.keyboard.type('3')
+  await expect(servings).toHaveValue(/^(123|312|132)$/)
 })
