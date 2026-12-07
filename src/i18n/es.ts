@@ -1575,7 +1575,7 @@ const es: Record<MessageKey, string> = {
   'describe.hintAi': 'Escríbelo como se lo contarías a alguien, sin precisión si quieres. La IA saca los alimentos y las cantidades, y tú lo revisas antes de que se registre nada.',
   'describe.estimate': 'Estimación de la IA, no está en la base de datos',
   'describe.aiFailed': 'La IA no respondió, así que esta es la búsqueda normal.',
-  'describe.pasted': "Pegado por ti, no está en la base",
+  'describe.pasted': "Pegado por ti",
   'describe.pasteHint': "¿Le preguntaste a una IA? Pega aquí su respuesta.",
   'describe.copyPrompt': "Copiar un prompt",
   'describe.promptCopied': "Prompt copiado. Pégalo en tu chat de IA, describe tu comida y pega aquí la respuesta.",

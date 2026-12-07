@@ -354,7 +354,7 @@ export default function TodayPage() {
   async function copyDay() {
     if (!day.data) return
     const d = day.data
-    const entries = (list: Entry[]) => list.map((e) => ({ name: e.name, amount: formatAmount(e, fmt, t), nutrients: e.nutrients }))
+    const entries = (list: Entry[]) => list.map((e) => ({ name: e.name, amount: e.snapshot.source === 'custom' ? `1 × ${t('common.serving')}` : formatAmount(e, fmt, t), nutrients: e.nutrients }))
     const text = dayText({
       title: fmt.date(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
       meals: [...d.meals.map((m) => ({ name: m.name, entries: entries(m.entries) })), { name: t('drinks.title'), entries: entries(d.drinks.entries) }],

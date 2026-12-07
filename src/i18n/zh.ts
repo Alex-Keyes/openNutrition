@@ -1582,7 +1582,7 @@ const zh: Record<MessageKey, string> = {
   'describe.hintAi': '像跟朋友聊天那样写，怎么随意都行。AI 会算出食物和分量，写入之前由你确认。',
   'describe.estimate': 'AI 估算，不在食物数据库中',
   'describe.aiFailed': 'AI 没有响应，所以这里是普通搜索。',
-  'describe.pasted': '来自你粘贴的内容，不在食物数据库中',
+  'describe.pasted': '来自你粘贴的内容',
   'describe.pasteHint': '问过 AI 了？把它的回答粘贴到这里。',
   'describe.copyPrompt': '复制提示词',
   'describe.promptCopied': '提示词已复制。粘贴到你的 AI 聊天中，描述你的餐食，然后把回答粘贴到这里。',

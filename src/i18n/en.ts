@@ -1574,7 +1574,7 @@ const en = {
   'describe.hintAi': 'Write it the way you would tell a friend, as loosely as you like. The AI works out the foods and the amounts, and you check them before anything is logged.',
   'describe.estimate': 'AI estimate, not in the food database',
   'describe.aiFailed': 'The AI did not answer, so this is the plain search.',
-  'describe.pasted': "From your paste, not in the food database",
+  'describe.pasted': "From your paste",
   'describe.pasteHint': "Asked an AI chat? Paste its answer here.",
   'describe.copyPrompt': "Copy a prompt",
   'describe.promptCopied': "Prompt copied. Paste it into your AI chat, add your meal, then paste the answer here.",

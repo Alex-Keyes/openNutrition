@@ -1534,7 +1534,7 @@ const vi: Record<MessageKey, string> = {
   'describe.hintAi': 'Viết như khi bạn kể với một người bạn, thoải mái tùy ý. AI sẽ xác định các món và lượng ăn, và bạn kiểm tra lại trước khi ghi.',
   'describe.estimate': 'Ước tính bằng AI, không có trong cơ sở dữ liệu thực phẩm',
   'describe.aiFailed': 'AI không trả lời, nên đây là kết quả tìm kiếm thông thường.',
-  'describe.pasted': "Từ nội dung bạn dán, không có trong cơ sở dữ liệu",
+  'describe.pasted': "Từ nội dung bạn dán",
   'describe.pasteHint': "Đã hỏi một AI? Dán câu trả lời vào đây.",
   'describe.copyPrompt': "Sao chép câu lệnh",
   'describe.promptCopied': "Đã sao chép câu lệnh. Dán vào chat AI, mô tả bữa ăn rồi dán câu trả lời vào đây.",

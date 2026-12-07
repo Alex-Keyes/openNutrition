@@ -1575,7 +1575,7 @@ const de: Record<MessageKey, string> = {
   'describe.hintAi': 'Schreib es so, wie du es jemandem erzählen würdest, ruhig ungenau. Die KI ermittelt die Lebensmittel und Mengen, und du schaust drüber, bevor etwas eingetragen wird.',
   'describe.estimate': 'KI-Schätzung, nicht in der Datenbank',
   'describe.aiFailed': 'Die KI hat nicht geantwortet, das ist darum die normale Suche.',
-  'describe.pasted': "Aus deinem Einfügen, nicht in der Datenbank",
+  'describe.pasted': "Aus deinem Einfügen",
   'describe.pasteHint': "Schon eine KI gefragt? Füg ihre Antwort hier ein.",
   'describe.copyPrompt': "Prompt kopieren",
   'describe.promptCopied': "Prompt kopiert. Füg ihn in deinen KI-Chat ein, beschreib dein Essen und füg die Antwort hier ein.",
