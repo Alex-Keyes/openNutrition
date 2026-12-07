@@ -75,7 +75,7 @@ export function isOpenNutritionManifest(body: unknown): boolean {
   return !!b && [b.name, b.short_name].some((v) => typeof v === 'string' && /opennutrition/i.test(v))
 }
 
-export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi'] as const
+export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh'] as const
 export type Locale = (typeof LOCALES)[number]
 
 /** The first of the phone's languages the picker speaks, English otherwise. */
@@ -330,6 +330,40 @@ const PACKS: Record<Locale, Pack> = {
     found: '{host} là một máy chủ openNutrition.',
     localNote: 'Nhật ký của bạn nằm trên điện thoại này, không cần máy chủ.',
     otherLabel: 'Máy chủ khác',
+  },
+  zh: {
+    title: '连接你的服务器',
+    lead: 'openNutrition 把你的日记保存在你自己的服务器上。输入服务器地址即可登录。',
+    label: '服务器地址',
+    placeholder: 'yingyang.example.org',
+    connect: '连接',
+    checking: '正在检查…',
+    opening: '正在打开 {host}…',
+    'err.empty': '请输入你的 openNutrition 服务器地址。',
+    'err.invalid': '这看起来不像一个网址。',
+    'err.insecure': '公网服务器请用 https://。纯 http:// 只在家庭网络里可用。',
+    'err.credentials': '不要把用户名和密码写进地址，下一步再登录。',
+    'err.unreachable': '{host} 没有响应。请检查地址，并确认这台手机能连上它（VPN、Wi-Fi）。',
+    'err.down': '{host} 是 openNutrition，但它的数据库暂时没有响应。请稍后再试。',
+    'err.other': '{host} 有响应，但它不是 openNutrition 服务器。',
+    offlineTitle: '你的服务器没有响应',
+    offlineLead: 'openNutrition 连不上 {host}。请检查网络或 VPN 后重试。',
+    retry: '重试',
+    change: '换一个服务器',
+    or: '或',
+    local: '只在这台手机上使用',
+    localHint: '不需要服务器，也不需要账户。一切数据都留在这台手机上，没有网络也能用。其他设备看不到它。此时照片分析需要你自己的 AI 密钥。',
+    localOpening: '正在准备你的手机…',
+    selfHost: '还没有服务器？openNutrition 是用 Docker 自行搭建的自由软件。',
+    selfHostLink: '如何搭建',
+    current: '当前服务器',
+    currentLocal: '仅在这台手机上',
+    continueTo: '继续前往 {host}',
+    continueLocal: '继续在这台手机上使用',
+    'st.ok': 'openNutrition 正在响应。',
+    found: '{host} 是 openNutrition 服务器。',
+    localNote: '你的日记留在这台手机上，不需要服务器。',
+    otherLabel: '另一个服务器',
   },
 }
 
