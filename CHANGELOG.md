@@ -16,6 +16,7 @@ Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes
 - Setup asks in your units: a cm · kg / ft · lb switch right where you type height and weight, with height in feet and inches. Browsers set to the US start in feet and pounds. (An idea sent by email, thank you!)
 - Copy your day as text, at the bottom of Today, to ask any AI chat what it thinks.
 - Describe your meal reads an answer pasted from any AI chat (lines, JSON or CSV) and logs it. "Copy a prompt" gives the chat the format.
+- Number fields select their value when you tap them, so you just type the new one. (#54, thanks @Borgna02)
 - Imports make foods of their own from rows with a weight, so they turn up in search and "Eat again" works. (#52, thanks @Borgna02)
 - Simplified Chinese, with Chinese food search. (#50, thanks @KuanKan410)
 - Traditional Chinese, on the same Chinese search, with Taiwanese food names and amounts. (#49, thanks @kcwang-tw)
