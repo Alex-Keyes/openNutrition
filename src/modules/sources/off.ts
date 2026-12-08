@@ -218,8 +218,9 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     name: name.slice(0, 200),
     // the label's name in each app language, when Open Food Facts has it
     names: Object.fromEntries(
-      // Open Food Facts has no zh-Hans field; product_name_zh is the Chinese label name it has
-      ([['en', 'en'], ['de', 'de'], ['fr', 'fr'], ['it', 'it'], ['es', 'es'], ['pt', 'pt'], ['vi', 'vi'], ['zh-Hans', 'zh']] as [string, string][])
+      // Open Food Facts has no zh-Hans or zh-Hant field; product_name_zh is the one Chinese label name it
+      // has, in whichever script the label is printed, so both Chinese languages get it
+      ([['en', 'en'], ['de', 'de'], ['fr', 'fr'], ['it', 'it'], ['es', 'es'], ['pt', 'pt'], ['vi', 'vi'], ['zh-Hans', 'zh'], ['zh-Hant', 'zh']] as [string, string][])
         .map(([l, off]) => [l, String(p[`product_name_${off}`] ?? '').trim().slice(0, 200)])
         .filter(([, v]) => v),
     ),

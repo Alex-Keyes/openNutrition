@@ -75,7 +75,7 @@ export function isOpenNutritionManifest(body: unknown): boolean {
   return !!b && [b.name, b.short_name].some((v) => typeof v === 'string' && /opennutrition/i.test(v))
 }
 
-export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh-Hans'] as const
+export const LOCALES = ['en', 'de', 'fr', 'it', 'es', 'pt', 'vi', 'zh-Hans', 'zh-Hant'] as const
 export type Locale = (typeof LOCALES)[number]
 
 /** The first of the phone's languages the picker speaks, English otherwise. */
@@ -84,7 +84,7 @@ export function pickLocale(languages: readonly string[]): Locale {
     const tag = l.trim().toLowerCase()
     if (tag === 'zh' || tag.startsWith('zh-')) {
       // Chinese by script: Hans is Simplified; Hant and the Taiwan/Hong Kong/Macao regions are
-      // Traditional, which falls back to Simplified while the picker has no zh-Hant pack.
+      // Traditional; without a zh-Hant pack they would fall back to Simplified.
       const wanted = /^zh-(hant|tw|hk|mo)(-|$)/.test(tag) ? 'zh-Hant' : 'zh-Hans'
       if ((LOCALES as readonly string[]).includes(wanted)) return wanted as Locale
       if ((LOCALES as readonly string[]).includes('zh-Hans')) return 'zh-Hans'
@@ -373,6 +373,40 @@ const PACKS: Record<Locale, Pack> = {
     found: '{host} 是 openNutrition 服务器。',
     localNote: '你的日记留在这台手机上，不需要服务器。',
     otherLabel: '另一个服务器',
+  },
+  'zh-Hant': {
+    title: '連線到你的伺服器',
+    lead: 'openNutrition 把你的飲食日記存在你自己的伺服器上。輸入伺服器網址來登入。',
+    label: '伺服器網址',
+    placeholder: 'food.example.org',
+    connect: '連線',
+    checking: '檢查中…',
+    opening: '正在開啟 {host}…',
+    'err.empty': '請輸入你的 openNutrition 伺服器網址。',
+    'err.invalid': '這看起來不像網址。',
+    'err.insecure': '網路上的伺服器請用 https://。http:// 只能在家裡的網路使用。',
+    'err.credentials': '網址裡不要放帳號和密碼，下一個畫面再登入。',
+    'err.unreachable': '{host} 沒有回應。請檢查網址，以及這支手機連不連得到它（VPN、Wi-Fi）。',
+    'err.down': '{host} 是 openNutrition，但資料庫目前沒有回應。請過一分鐘再試。',
+    'err.other': '{host} 有回應，但它不是 openNutrition 伺服器。',
+    offlineTitle: '你的伺服器沒有回應',
+    offlineLead: 'openNutrition 連不到 {host}。請檢查網路或 VPN，再試一次。',
+    retry: '再試一次',
+    change: '改用其他伺服器',
+    or: '或',
+    local: '只在這支手機上使用',
+    localHint: '不需要伺服器，也不需要帳號。所有資料都留在這支手機上，沒有網路也能用，其他裝置看不到。這時餐點照片分析需要你自己的 AI 金鑰。',
+    localOpening: '正在準備你的手機…',
+    selfHost: '還沒有伺服器？openNutrition 是自由軟體，可以用 Docker 自己架。',
+    selfHostLink: '架設方式',
+    current: '目前的伺服器',
+    currentLocal: '只在這支手機上',
+    continueTo: '繼續前往 {host}',
+    continueLocal: '在這支手機上繼續',
+    'st.ok': 'openNutrition 有回應。',
+    found: '{host} 是 openNutrition 伺服器。',
+    localNote: '你的飲食日記留在這支手機上，不需要伺服器。',
+    otherLabel: '其他伺服器',
   },
 }
 

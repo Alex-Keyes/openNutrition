@@ -56,6 +56,8 @@ describe('Open Food Facts normalisation', () => {
   it('keeps the Chinese label name for the Simplified interface', () => {
     const f = normalizeOffProduct({ code: '4006381333931', product_name: 'Oat flakes', product_name_zh: '燕麦片', nutriments: { 'energy-kcal_100g': 380 } })!
     expect(f.names?.['zh-Hans']).toBe('燕麦片')
+    // one Chinese label name, in whichever script it is printed: both Chinese languages show it
+    expect(f.names?.['zh-Hant']).toBe('燕麦片')
   })
 })
 
