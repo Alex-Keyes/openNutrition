@@ -103,6 +103,8 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('一個半貝果')).toMatchObject({ amount: 1.5, unit: null, food: '貝果' })
     expect(parseIngredientLine('一杯半鮮奶')).toMatchObject({ amount: 1.5, unit: 'cup', food: '鮮奶' })
     expect(parseIngredientLine('一顆半熟蛋')).toMatchObject({ amount: 1, unit: null, food: '半熟蛋' })
+    expect(parseIngredientLine('200克半肥瘦肉')).toMatchObject({ amount: 200, unit: 'g', food: '半肥瘦肉' })
+    expect(parseIngredientLine('1杯半脫脂牛奶')).toMatchObject({ amount: 1, unit: 'cup', food: '半脫脂牛奶' })
     // a number word that is part of a name is not an amount
     expect(parseIngredientLine('三明治')).toMatchObject({ amount: null, food: '三明治' })
     expect(parseIngredientLine('四季豆')).toMatchObject({ amount: null, food: '四季豆' })

@@ -111,8 +111,9 @@ function zhCount(w: string): string {
   if (ten < 0) return ZH_NUMBER[w]
   return String((ten ? Number(ZH_NUMBER[w[0]]) : 1) * 10 + (w[ten + 1] ? Number(ZH_NUMBER[w[ten + 1]]) : 0))
 }
-// "一个半", "一杯半": the half after the classifier or unit adds to the count; 半熟蛋 or 半糖 is a name
-const ZH_HALF_AFTER = /^半(?!熟|糖|生|筋|成品)\s*/
+// "一个半", "一杯半": the half after the classifier or unit adds to the count; 半熟蛋, 半糖, 半肥瘦肉 or
+// 半脫脂牛奶 is a name
+const ZH_HALF_AFTER = /^半(?!熟|糖|生|筋|成品|肥|瘦|脫|脱|乾|干|硬|軟|软|脂|透明)\s*/
 const ZH_NOISE = /适量|適量|少许|少許|可选|可選|若干|少量|切碎|切丁|切丝|切絲|切片|去皮|去骨|去核|新鲜|新鮮|大号|大號|小号|小號|中号|中號|按口味|装饰用|裝飾用|备用|備用/g
 // Number-prefixed dish names are names, not amounts: 三杯鸡 is a dish, not three cups of chicken.
 // The prefix form also protects 三杯鸡翅 and keeps the tail amount in "三杯鸡 500克".

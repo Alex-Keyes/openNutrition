@@ -29,6 +29,14 @@ export function localeFor(tag: string): Locale | null {
   return existing(t.slice(0, 2))
 }
 
+/**
+ * A record's name in the app language, if its source has one. Traditional Chinese also reads a name
+ * stored under the region tag zh-TW (the Taiwan Food Nutrient Database writes its names that way).
+ */
+export function localName(names: Partial<Record<string, string>> | null | undefined, locale: string): string | undefined {
+  return names?.[locale] ?? (locale === 'zh-Hant' ? names?.['zh-TW'] : undefined)
+}
+
 /** The first of the browser's (or Accept-Language's) languages we speak, else English. */
 export function pickLocale(langs: readonly string[] | string | null | undefined): Locale {
   const list = typeof langs === 'string' ? langs.split(',').map((x) => x.split(';')[0]) : (langs ?? [])

@@ -13,6 +13,7 @@ import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIn
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound } from '@/server/http'
+import { localName } from '@/i18n/locales'
 import type { User } from '@/server/session'
 import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
@@ -120,7 +121,7 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
     const food = await getFood(db, user.id, input.foodId)
     const snap = withMyServings(snapshotFromFood(food), await listMyServings(db, user.id, input.foodId))
     // the diary shows the food in the person's language when the source has that name
-    const local = food.names?.[user.locale]
+    const local = localName(food.names, user.locale)
     return local ? { ...snap, name: local } : snap
   }
   if (input.recipeId) {

@@ -9,7 +9,7 @@ import vi from '@/i18n/vi'
 import zh from '@/i18n/zh'
 import zhHant from '@/i18n/zh-Hant'
 import { translator } from '@/i18n'
-import { intlLocale, pickLocale } from '@/i18n/locales'
+import { intlLocale, localName, pickLocale } from '@/i18n/locales'
 
 const PACKS = { de, fr, it: it_, es, pt, vi, 'zh-Hans': zh, 'zh-Hant': zhHant }
 
@@ -54,6 +54,10 @@ describe('translations', () => {
     expect(pickLocale(['ja-JP'])).toBe('en')
     expect(intlLocale('zh-Hans')).toBe('zh-CN')
     expect(intlLocale('zh-Hant')).toBe('zh-TW')
+    // a Taiwan source's name stored under zh-TW shows in Traditional Chinese, not in Simplified
+    expect(localName({ 'zh-TW': '雞胸肉' }, 'zh-Hant')).toBe('雞胸肉')
+    expect(localName({ 'zh-Hant': '雞胸肉(生)', 'zh-TW': '雞胸肉' }, 'zh-Hant')).toBe('雞胸肉(生)')
+    expect(localName({ 'zh-TW': '雞胸肉' }, 'zh-Hans')).toBeUndefined()
     expect(intlLocale('fr')).toBe('fr-CH')
     expect(intlLocale('xx')).toBe('en-GB')
   })

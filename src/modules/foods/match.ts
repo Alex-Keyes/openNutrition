@@ -50,8 +50,10 @@ const ONE_HAN = /^[々㐀-䶿一-鿿豈-﫿]$/
  */
 function reliable(hit: Food, query: string): boolean {
   if (!ONE_HAN.test(query) || hit.searchText.includes(query)) return true
-  const words = new Set(hit.searchText.replace(/,/g, ' ').split(' '))
-  const has = (w: string) => words.has(w) || words.has(`${w}s`) || words.has(`${w}es`)
+  // compared without a plural ending on either side: the word list says "mushrooms", a key may say "mushroom"
+  const one = (w: string) => w.replace(/(es|s)$/, '')
+  const words = new Set(hit.searchText.replace(/,/g, ' ').split(' ').flatMap((w) => [w, one(w)]))
+  const has = (w: string) => words.has(w) || words.has(one(w))
   return englishFor(query, 'zh').some((en) => en.split(' ').every(has))
 }
 
