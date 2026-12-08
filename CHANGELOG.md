@@ -3,9 +3,9 @@
 Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the release notes on GitHub are
 that section. Written for the people using the app: what changed for them, short.
 
-## v0.3.2 (unreleased)
+## v0.3.2 (2026-12-08)
 
-Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you!
+Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes, and a new language. Thank you!
 
 **New**
 - A meal plan you tick off: put your saved meals on set weekdays (a meal's ··· menu on Today, or Settings, Meals, Meal plan). On those days each one waits in its meal on Today, and one tap on its circle logs it. (An idea sent by email, thank you!)
