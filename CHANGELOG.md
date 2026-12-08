@@ -5,7 +5,7 @@ that section. Written for the people using the app: what changed for them, short
 
 ## v0.3.2 (2026-12-08)
 
-Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes, and a new language. Thank you!
+Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes, and Chinese, both Simplified and Traditional. Thank you!
 
 **New**
 - A meal plan you tick off: put your saved meals on set weekdays (a meal's ··· menu on Today, or Settings, Meals, Meal plan). On those days each one waits in its meal on Today, and one tap on its circle logs it. (An idea sent by email, thank you!)
@@ -18,6 +18,7 @@ Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes
 - Describe your meal reads an answer pasted from any AI chat (lines, JSON or CSV) and logs it. "Copy a prompt" gives the chat the format.
 - Imports make foods of their own from rows with a weight, so they turn up in search and "Eat again" works. (#52, thanks @Borgna02)
 - Simplified Chinese, with Chinese food search. (#50, thanks @KuanKan410)
+- Traditional Chinese, on the same Chinese search, with Taiwanese food names and amounts. (#49, thanks @kcwang-tw)
 - Server admins can import the Taiwan Food Nutrient Database (`npm run import:tfda`). (#48, thanks @kcwang-tw)
 - A food with gaps (a scan without carbs, say) can be copied and filled in as your own: "Gaps? Copy it and fill them in" under its numbers. Your copy keeps the barcode, so the next scan finds it. (TestFlight, thank you!)
 
@@ -29,6 +30,7 @@ Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes
 - Linking openGym from its web page works when openGym runs on its own subdomain, without setting OPENGYM_URL. (#70, thanks @ke5jzm)
 - USDA survey foods offer real portions ("1 large") instead of codes like "60710". Server admins: rerun `npm run import:usda` to fix the stored ones.
 - Describe your meal and meal photos pick a food you saved yourself before a catalogue entry with a similar name, also when yours is named in your own language. (#69, thanks @2104k0)
+- The camera icon and "Start camera" sit properly centred on the Scan barcode screen. (#72, thanks @Alex-Keyes)
 - Chinese search finds rarer characters too. (#73, thanks @KuanKan410)
 
 **Your own server**
