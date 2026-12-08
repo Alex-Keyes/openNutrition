@@ -28,4 +28,17 @@ describe('search keys with Han', () => {
     expect(englishFor('鸡胸肉', 'zh-Hans')).toEqual(['chicken breast'])
     expect(englishFor('鸡胸肉', 'en')).toEqual([])
   })
+
+  it('reads Traditional (Taiwan) words with the same lookup', () => {
+    expect(searchKey('雞胸肉（生）', 'Brand')).toBe('雞胸肉 生 brand')
+    expect(searchKey('Häagen-Dazs 香草冰淇淋')).toBe('haagen dazs 香草冰淇淋')
+    expect(chineseFor('雞胸肉')).toEqual(['chicken breast'])
+    expect(chineseFor('燕麥牛奶')).toEqual(['oats', 'milk'])
+    expect(chineseFor('希臘優格')).toEqual(['greek', 'yogurt'])
+    expect(chineseFor('芭樂')).toEqual(['guava'])
+    // a word both scripts write the same way keeps the Simplified entry
+    expect(chineseFor('牛奶')).toEqual(['milk'])
+    expect(englishFor('雞胸肉', 'zh-Hant')).toEqual(['chicken breast'])
+    expect(englishFor('雞胸肉', 'en')).toEqual([])
+  })
 })

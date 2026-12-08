@@ -1,3 +1,5 @@
+import { ZH_HANT } from './terms-zh'
+
 // German food words -> the English words USDA and most Open Food Facts records use. The
 // catalogue is largely English; with this a German search ("Haferflocken", "Hähnchenbrust",
 // "Vollmilch") still finds "Oats", "Chicken breast", "Milk, whole". Keys are search keys
@@ -151,6 +153,9 @@ const ZH: Record<string, string[]> = {
   生: ['raw'], 熟: ['cooked'], 煮: ['boiled'], 炒: ['fried'], 烤: ['roasted', 'grilled'], 蒸: ['steamed'], 炸: ['fried'],
   新鲜: ['fresh'], 冷冻: ['frozen'], 干: ['dried'], 脱脂: ['skim', 'nonfat'], 全脂: ['whole'], 低脂: ['low fat'], 无糖: ['unsweetened'], 加糖: ['sweetened'], 盐: ['salt'],
 }
+
+// Traditional (Taiwan) words; a word written the same in both scripts keeps the entry above
+for (const [k, v] of Object.entries(ZH_HANT)) if (!ZH[k]) ZH[k] = v
 
 /** Longest Chinese word in ZH, in characters: the most a run is worth looking at in one step. */
 const ZH_MAX = Object.keys(ZH).reduce((n, k) => Math.max(n, k.length), 2)

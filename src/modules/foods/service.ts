@@ -59,7 +59,7 @@ function toRow(raw: NormalizedFood, importRunId: number | null) {
     scores: f.scores ?? {},
     names: f.names ?? {},
     // every language's name finds the food: "lait" finds the carton labelled "Milch"
-    searchText: searchKey(f.name, f.brand, ...(f.synonyms ?? []), ...Object.values(f.names ?? {}).filter((n) => n && n !== f.name)).slice(0, 2000),
+    searchText: searchKey(f.name, f.brand, ...(f.synonyms ?? []), ...new Set(Object.values(f.names ?? {}).filter((n) => n && n !== f.name))).slice(0, 2000),
     importRunId,
     importedAt: new Date(),
     sourceUpdatedAt: f.sourceUpdatedAt,

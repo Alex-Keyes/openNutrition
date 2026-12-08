@@ -7,10 +7,11 @@ import es from '@/i18n/es'
 import pt from '@/i18n/pt'
 import vi from '@/i18n/vi'
 import zh from '@/i18n/zh'
+import zhHant from '@/i18n/zh-Hant'
 import { translator } from '@/i18n'
 import { intlLocale, pickLocale } from '@/i18n/locales'
 
-const PACKS = { de, fr, it: it_, es, pt, vi, 'zh-Hans': zh }
+const PACKS = { de, fr, it: it_, es, pt, vi, 'zh-Hans': zh, 'zh-Hant': zhHant }
 
 describe('translations', () => {
   for (const [lang, pack] of Object.entries(PACKS)) {
@@ -42,11 +43,17 @@ describe('translations', () => {
     expect(pickLocale('vi-VN,vi;q=0.9,en;q=0.8')).toBe('vi')
     expect(pickLocale('zh-CN,zh;q=0.9,en;q=0.8')).toBe('zh-Hans')
     expect(pickLocale(['zh-Hans-CN'])).toBe('zh-Hans')
-    // Traditional tags fall back to Simplified until a zh-Hant pack exists
-    expect(pickLocale(['zh-Hant-TW'])).toBe('zh-Hans')
-    expect(pickLocale(['zh-TW'])).toBe('zh-Hans')
+    // Traditional by script or by region: Taiwan, Hong Kong and Macao
+    expect(pickLocale(['zh-Hant-TW'])).toBe('zh-Hant')
+    expect(pickLocale(['zh-Hant'])).toBe('zh-Hant')
+    expect(pickLocale(['zh-TW'])).toBe('zh-Hant')
+    expect(pickLocale('zh-TW,zh;q=0.9,en;q=0.8')).toBe('zh-Hant')
+    expect(pickLocale(['zh-HK'])).toBe('zh-Hant')
+    expect(pickLocale(['zh-MO'])).toBe('zh-Hant')
+    expect(pickLocale(['zh-CN', 'zh-TW'])).toBe('zh-Hans')
     expect(pickLocale(['ja-JP'])).toBe('en')
     expect(intlLocale('zh-Hans')).toBe('zh-CN')
+    expect(intlLocale('zh-Hant')).toBe('zh-TW')
     expect(intlLocale('fr')).toBe('fr-CH')
     expect(intlLocale('xx')).toBe('en-GB')
   })

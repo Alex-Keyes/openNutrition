@@ -83,6 +83,41 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('三杯鸡 500克')).toMatchObject({ amount: 500, unit: 'g', food: '三杯鸡' })
     expect(parseIngredientLine('三杯鸡翅')).toMatchObject({ amount: null, food: '三杯鸡翅' })
   })
+  it('reads Traditional Chinese (Taiwan) amounts the same way', () => {
+    expect(parseIngredientLine('200克雞胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '雞胸肉' })
+    expect(parseIngredientLine('三十公克燕麥')).toMatchObject({ amount: 30, unit: 'g', food: '燕麥' })
+    expect(parseIngredientLine('300 毫升鮮奶')).toMatchObject({ amount: 300, unit: 'ml', food: '鮮奶' })
+    expect(parseIngredientLine('300cc豆漿')).toMatchObject({ amount: 300, unit: 'ml', food: '豆漿' })
+    expect(parseIngredientLine('1公升水')).toMatchObject({ amount: 1000, unit: 'ml', food: '水' })
+    expect(parseIngredientLine('1 大匙花生醬')).toMatchObject({ amount: 1, unit: 'tbsp', food: '花生醬' })
+    expect(parseIngredientLine('兩湯匙橄欖油')).toMatchObject({ amount: 2, unit: 'tbsp', food: '橄欖油' })
+    // classifiers in Traditional characters, and 兩 as the number two
+    expect(parseIngredientLine('兩顆蛋')).toMatchObject({ amount: 2, unit: null, food: '蛋' })
+    expect(parseIngredientLine('兩個雞蛋')).toMatchObject({ amount: 2, unit: null, food: '雞蛋' })
+    expect(parseIngredientLine('雞蛋 2個')).toMatchObject({ amount: 2, unit: null, food: '雞蛋' })
+    expect(parseIngredientLine('約200克雞胸肉')).toMatchObject({ amount: 200, unit: 'g', food: '雞胸肉' })
+    // tens, and a half after the classifier or unit
+    expect(parseIngredientLine('十二顆杏仁')).toMatchObject({ amount: 12, unit: null, food: '杏仁' })
+    expect(parseIngredientLine('十顆杏仁')).toMatchObject({ amount: 10, unit: null, food: '杏仁' })
+    expect(parseIngredientLine('半碗白飯')).toMatchObject({ amount: 0.5, unit: null, food: '白飯' })
+    expect(parseIngredientLine('一個半貝果')).toMatchObject({ amount: 1.5, unit: null, food: '貝果' })
+    expect(parseIngredientLine('一杯半鮮奶')).toMatchObject({ amount: 1.5, unit: 'cup', food: '鮮奶' })
+    expect(parseIngredientLine('一顆半熟蛋')).toMatchObject({ amount: 1, unit: null, food: '半熟蛋' })
+    // a number word that is part of a name is not an amount
+    expect(parseIngredientLine('三明治')).toMatchObject({ amount: null, food: '三明治' })
+    expect(parseIngredientLine('四季豆')).toMatchObject({ amount: null, food: '四季豆' })
+    expect(parseIngredientLine('三杯雞')).toMatchObject({ amount: null, food: '三杯雞' })
+    expect(parseIngredientLine('200克三杯雞')).toMatchObject({ amount: 200, unit: 'g', food: '三杯雞' })
+    expect(parseIngredientLine('適量鹽')).toMatchObject({ amount: null, unit: null, food: '鹽' })
+    // a decimal comma keeps its value next to Chinese
+    expect(parseIngredientLine('0,5 kg 雞胸肉')).toMatchObject({ amount: 500, unit: 'g', food: '雞胸肉' })
+    // long runs of whitespace or digits do not make the patterns backtrack for long
+    const t0 = Date.now()
+    parseIngredientLine('1' + ' '.repeat(50_000) + '蛋' + ' '.repeat(50_000) + '!')
+    parseIngredientLine('雞胸肉' + ' '.repeat(50_000) + '200' + ' '.repeat(50_000) + 'x')
+    parseIngredientLine('雞胸肉' + '1'.repeat(50_000) + 'x')
+    expect(Date.now() - t0).toBeLessThan(500)
+  })
 })
 
 describe('public fetch guard', () => {
