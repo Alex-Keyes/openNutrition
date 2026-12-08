@@ -5,6 +5,8 @@ import { PATCH as patchMe } from '@/app/api/v1/me/route'
 import { splitMeal } from '@/modules/foods/match'
 import { resetConfig } from '@/server/config'
 import { upsertFoods } from '@/modules/foods/service'
+import { POST as contribute } from '@/app/api/v1/foods/route'
+import { matchCandidate } from '@/modules/ai/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
 const base = (o: Partial<NormalizedFood>): NormalizedFood => ({
@@ -60,6 +62,17 @@ describe('describe your meal', () => {
     expect(banana).toMatchObject({ food: { name: 'Bananas, ripe and slightly ripe, raw' }, amount: 1, unit: 'serving:p2' })
     expect(yogurt).toMatchObject({ food: { name: 'Yogurt, Greek, plain, nonfat' }, amount: 200, unit: 'g' })
     expect(rock.food).toBeNull()
+  })
+  it('your own food comes before the catalogue, found by its everyday name too (#69)', async () => {
+    const bob = await signUp('bob-tvorog')
+    await upsertFoods(h.db, [base({ sourceId: 'cc', name: 'Cheese, cottage, lowfat, 2% milkfat', nutrients: { energy: 81 } })])
+    const mine = await call(contribute, 'POST', '/api/v1/foods', { cookie: bob.cookie, body: { name: 'Творог 2%', basisUnit: 'g', nutrients: { energy: 103, protein: 18 }, servings: [] } })
+    expect(mine.status).toBe(201)
+    const [first] = await matchCandidate(h.db, bob.id, { name: 'Cottage cheese, 2%', label: 'Творог 2%', searchTerms: ['cottage cheese'] })
+    expect(first.id).toBe(mine.json.food.id)
+    // someone else's food is not theirs: alice still gets the catalogue entry
+    const [hers] = await matchCandidate(h.db, alice.id, { name: 'Cottage cheese, 2%', label: 'Творог 2%', searchTerms: ['cottage cheese'] })
+    expect(hers.name).toBe('Cheese, cottage, lowfat, 2% milkfat')
   })
   it('matches a food written as one Chinese character', async () => {
     const zh = await signUp('zh-one')

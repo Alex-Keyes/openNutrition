@@ -28,6 +28,7 @@ Your ideas from Discord, GitHub, TestFlight and email, a handful of iPhone fixes
 - iPhone: the strip under the clock above the search bars is filled, so the list no longer scrolls by behind it. (TestFlight)
 - Linking openGym from its web page works when openGym runs on its own subdomain, without setting OPENGYM_URL. (#70, thanks @ke5jzm)
 - USDA survey foods offer real portions ("1 large") instead of codes like "60710". Server admins: rerun `npm run import:usda` to fix the stored ones.
+- Describe your meal and meal photos pick a food you saved yourself before a catalogue entry with a similar name, also when yours is named in your own language. (#69, thanks @2104k0)
 - Chinese search finds rarer characters too. (#73, thanks @KuanKan410)
 
 **Your own server**
