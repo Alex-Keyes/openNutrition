@@ -18,14 +18,20 @@ Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you
 - Imports make foods of their own from rows with a weight, so they turn up in search and "Eat again" works. (#52, thanks @Borgna02)
 - Simplified Chinese, with Chinese food search. (#50, thanks @KuanKan410)
 - Server admins can import the Taiwan Food Nutrient Database (`npm run import:tfda`). (#48, thanks @kcwang-tw)
+- A food with gaps (a scan without carbs, say) can be copied and filled in as your own: "Gaps? Copy it and fill them in" under its numbers. Your copy keeps the barcode, so the next scan finds it. (TestFlight, thank you!)
 
 **Fixed**
 - The swipe back from the left edge works in the iPhone app. (#44, thanks @loewe312)
 - The goal screen shows your own ring colours. (#45, thanks @loewe312)
+- iPhone: tapping a text field no longer zooms the whole app in and leaves it there, cut off on the right. (#65, thanks @hariharan-ingersal, and TestFlight)
+- iPhone: the strip under the clock above the search bars is filled, so the list no longer scrolls by behind it. (TestFlight)
+- Linking openGym from its web page works when openGym runs on its own subdomain, without setting OPENGYM_URL. (#70, thanks @ke5jzm)
+- USDA survey foods offer real portions ("1 large") instead of codes like "60710". Server admins: rerun `npm run import:usda` to fix the stored ones.
+- Chinese search finds rarer characters too. (#73, thanks @KuanKan410)
 
 **Your own server**
 - Import a food table of your own from CSV (`npm run import:csv`, see docs/data-sources.md): regional foods, a national table, with its licence shown on the about page. (#64, idea and first version by @crackedpotato007, thanks!)
-- Migrations 0019 (Chinese search keys) and 0020 (diary entries remember their saved meal) run on start with AUTO_MIGRATE.
+- Migrations 0019 and 0021 (Chinese search keys) and 0020 (diary entries remember their saved meal) run on start with AUTO_MIGRATE.
 
 ## v0.3.1 (2026-12-06)
 
