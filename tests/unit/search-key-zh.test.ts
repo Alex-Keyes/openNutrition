@@ -8,6 +8,9 @@ describe('search keys with Han', () => {
   it('keeps Chinese names instead of folding them away', () => {
     expect(searchKey('鸡胸肉')).toBe('鸡胸肉')
     expect(searchKey('番茄 炒蛋')).toBe('番茄 炒蛋')
+    // CJK extension B+ is Han too; the old BMP-only range dropped it.
+    expect(searchKey('𠮷野家')).toBe('𠮷野家')
+    expect(searchKey('鸡𠮷')).toBe('鸡𠮷')
     // punctuation still separates, and the other folds still apply
     expect(searchKey('鸡胸肉，去皮')).toBe('鸡胸肉 去皮')
     expect(searchKey('Müsli')).toBe('musli')
