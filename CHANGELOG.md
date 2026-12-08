@@ -13,6 +13,7 @@ Your ideas from Discord and GitHub, two bug fixes, and a new language. Thank you
 - Open Food Facts can search in your country: pick it in Settings, General, and searches offer "Search in Italy" next to "Search everywhere". (#59, idea and first version by @Borgna02, thanks!)
 - Make a recipe from a meal: in a meal's ··· menu, its foods become the recipe's ingredients, and one portion of the recipe can take their place in the diary. (#53, idea and first version by @Borgna02, thanks!)
 - Stats is yours to arrange: hide the cards you never look at and put the rest in your order (Settings, Look & Today, Stats screen). (#47, thanks @seals187)
+- Setup asks in your units: a cm · kg / ft · lb switch right where you type height and weight, with height in feet and inches. Browsers set to the US start in feet and pounds. (An idea sent by email, thank you!)
 - Copy your day as text, at the bottom of Today, to ask any AI chat what it thinks.
 - Describe your meal reads an answer pasted from any AI chat (lines, JSON or CSV) and logs it. "Copy a prompt" gives the chat the format.
 - Imports make foods of their own from rows with a weight, so they turn up in search and "Eat again" works. (#52, thanks @Borgna02)
