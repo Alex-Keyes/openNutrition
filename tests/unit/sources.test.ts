@@ -81,6 +81,15 @@ describe('USDA FoodData Central normalisation', () => {
     const bread = normalizeFdcFood({ fdcId: 3, description: 'Bread', foodNutrients: [], foodPortions: [{ id: 1, amount: 1, measureUnit: { name: 'slice' }, gramWeight: 30 }] })!
     expect(bread.density).toBeNull()
   })
+  it('survey portions read their words, not the code in modifier (Egg, whole, raw showed "60710")', () => {
+    const egg = normalizeFdcFood({ fdcId: 4, description: 'Egg, whole, raw', foodNutrients: [], foodPortions: [
+      { id: 297263, modifier: '60710', portionDescription: '1 large', gramWeight: 50, measureUnit: { name: 'undetermined' } },
+      { id: 297265, modifier: '90000', portionDescription: 'Quantity not specified', gramWeight: 50, measureUnit: { name: 'undetermined' } },
+      { id: 297264, modifier: '10205', portionDescription: '1 cup', gramWeight: 245, measureUnit: { name: 'undetermined' } },
+      { id: 9, amount: 1, modifier: 'egg whole without shell', gramWeight: 50.3, measureUnit: { name: 'undetermined' } },
+    ] })!
+    expect(egg.servings.map((s) => s.label)).toEqual(['1 large', '1 cup', '1 egg whole without shell'])
+  })
   it('reads the flattened API search shape', () => {
     const f = normalizeFdcFood({ fdcId: 1, description: 'X', foodNutrients: [{ nutrientId: 1008, unitName: 'KCAL', value: 50 }, { nutrientId: 1087, unitName: 'MG', value: 12 }, { nutrientId: 1114, unitName: 'UG', value: 2 }] })!
     expect(f.nutrients).toEqual({ energy: 50, calcium: 12, vitamin_d: 2 })

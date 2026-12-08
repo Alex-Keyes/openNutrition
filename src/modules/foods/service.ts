@@ -367,7 +367,8 @@ async function localBarcode(db: Db, userId: string, keys: string[]): Promise<Foo
     .from(foodBarcodes)
     .innerJoin(foods, eq(foods.id, foodBarcodes.foodId))
     .where(and(inArray(foodBarcodes.barcode, keys), visibleTo(userId)))
-    .orderBy(sql`(case when ${foods.duplicateOf} is null then 0 else 1 end)`, desc(foods.completeness))
+    // your own product first (a copy you filled in wins over the catalogue's gaps), then originals, then the most complete
+    .orderBy(sql`(case when ${foods.createdBy} = ${userId} then 0 else 1 end)`, sql`(case when ${foods.duplicateOf} is null then 0 else 1 end)`, desc(foods.completeness))
     .limit(1)
   return rows[0]?.food ?? null
 }
@@ -480,6 +481,8 @@ export const contributionSchema = z.object({
   packageQuantity: z.number().positive().max(1_000_000).nullish(),
   density: z.number().positive().max(5).nullish(),
   ingredientsText: z.string().max(4000).nullish(),
+  /** a copy of a catalogue food, filled in by hand (TestFlight: "copy and edit it as your own"): it may share the barcode */
+  copyOf: z.string().uuid().nullish(),
 })
 
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
@@ -488,7 +491,9 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
     bc = normalizeBarcode(input.barcode)
     if (!bc) throw new HttpError(400, 'invalid_barcode', 'That barcode is not a valid EAN/UPC code')
     const existing = await localBarcode(db, user.id, allBarcodeKeys(bc))
-    if (existing) throw new HttpError(409, 'barcode_exists', 'A product with this barcode already exists', { foodId: existing.id })
+    // a copy may keep the barcode of the food it copies; your own product with it stays one of a kind
+    if (existing && !(input.copyOf && existing.createdBy !== user.id))
+      throw new HttpError(409, 'barcode_exists', 'A product with this barcode already exists', { foodId: existing.id })
   }
   const nutrients = cleanNutrients(input.nutrients)
   if (nutrients.energy === undefined) throw new HttpError(400, 'energy_required', 'Energy (kcal) is required')

@@ -671,6 +671,7 @@ button.hm-c { cursor: pointer; }
 .fs-energy { display: flex; flex-direction: column; flex: none; min-width: 92px; }
 .fs-energy .num { font-size: 2.125rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .fs-energy small { color: var(--label-2); font-size: 0.8125rem; margin-top: 4px; }
+.fs-copy { margin: -4px 0 12px; }
 .fs-macros { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .fs-macro { display: flex; flex-direction: column; gap: 2px; padding-inline-start: 8px; border-inline-start: 3px solid var(--c); }
 .fs-macro-v { font-size: 1.0625rem; font-weight: 600; white-space: nowrap; }
