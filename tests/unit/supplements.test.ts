@@ -73,18 +73,21 @@ describe('supplement nutrient contribution', () => {
 })
 
 describe('repeatIntakePayload', () => {
-  it('reuses supplement, servings and countsTowardTotals on the target date', () => {
-    expect(repeatIntakePayload({ supplementId: 'supp-1', servings: 1.5, countsTowardTotals: true }, '2026-12-09')).toEqual({
+  const now = '2026-12-09T23:00:00.000Z'
+  it('reuses supplement, servings and countsTowardTotals on the target date with takenAt', () => {
+    expect(repeatIntakePayload({ supplementId: 'supp-1', servings: 1.5, countsTowardTotals: true }, '2026-12-09', [], now)).toEqual({
       supplementId: 'supp-1',
       servings: 1.5,
       date: '2026-12-09',
+      takenAt: now,
       scheduledTime: null,
       countsTowardTotals: true,
     })
-    expect(repeatIntakePayload({ supplementId: 'supp-1', servings: 2, countsTowardTotals: false }, '2026-12-09')).toEqual({
+    expect(repeatIntakePayload({ supplementId: 'supp-1', servings: 2, countsTowardTotals: false }, '2026-12-09', [], now)).toEqual({
       supplementId: 'supp-1',
       servings: 2,
       date: '2026-12-09',
+      takenAt: now,
       scheduledTime: null,
       countsTowardTotals: false,
     })

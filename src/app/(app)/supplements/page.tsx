@@ -99,8 +99,9 @@ export default function SupplementsPage() {
         body: payload,
         hint: { name: h.snapshot.name },
       })
-      if (r.intake && history.data) {
-        history.setData({ items: [r.intake, ...history.data.items.filter((x) => x.id !== r.intake!.id)] })
+      if (r.intake) {
+        const added = r.intake
+        history.setData((prev) => ({ items: [added, ...(prev?.items.filter((x) => x.id !== added.id) ?? [])] }))
       }
       refresh()
       toast(
